@@ -414,11 +414,11 @@
         });
 
         const confirmHukumBtn = $('confirmOnlineHukum');
-        if (confirmHukumBtn && hukumConfirmed) {
+        if (confirmHukumBtn && (hukumConfirmed || state.bid2HukumDone?.[mySeat])) {
           confirmHukumBtn.disabled = true;
           confirmHukumBtn.textContent = 'Hukum Color Confirmed ✓';
         }
-        if (confirmHukumBtn && !hukumConfirmed) confirmHukumBtn.onclick = () => {
+        if (confirmHukumBtn && !hukumConfirmed && !state.bid2HukumDone?.[mySeat]) confirmHukumBtn.onclick = () => {
           if (!finalHukumSuit) {
             if (preview) preview.textContent = 'Right table mein pehle Hukum rang chunein.';
             return;
@@ -430,20 +430,30 @@
           hukumConfirmed = true;
           confirmHukumBtn.textContent = 'Hukum Color Confirmed ✓';
           confirmHukumBtn.disabled = true;
+          if (preview) preview.textContent = 'Hukum Color alag se save ho gaya. Run table bhi alag se confirm karein.';
           sendAction({ type: 'bid2hukum', finalHukumSuit, finalHukumBid });
-          if (preview) preview.textContent = 'Hukum Color alag se confirm ho gaya. Run table ko alag se confirm karein.';
         };
 
-        $('confirmOnlineRun').onclick = () => {
-          if (selRun === null || selRun < minRunBid || selRun > 13) {
-            if (preview) preview.textContent = `Pehle left table se apna Run ${minRunBid}–13 select karein.`;
-            return;
+        const runConfirmBtn = $('confirmOnlineRun');
+        if (state.bid2RunDone?.[mySeat]) {
+          if (runConfirmBtn) {
+            runConfirmBtn.disabled = true;
+            runConfirmBtn.textContent = `Run ${Number(state.bidTargets?.[mySeat] || selRun || minRunBid)} Confirmed ✓`;
           }
-          // Like Offline Mode, the right panel is a separate visual selection;
-          // the round's actual Hukum remains the one fixed by the first-five-card choice.
-          modal.classList.remove('show');
-          sendAction({ type: 'bid2run', run: selRun });
-        };
+        } else if (runConfirmBtn) {
+          runConfirmBtn.onclick = () => {
+            if (selRun === null || selRun < minRunBid || selRun > 13) {
+              if (preview) preview.textContent = `Pehle left table se apna Run ${minRunBid}–13 select karein.`;
+              return;
+            }
+            runConfirmBtn.disabled = true;
+            runConfirmBtn.textContent = `Run ${selRun} Confirmed ✓`;
+            if (preview) preview.textContent = `Aapka Run ${selRun} save ho gaya. Ab right wali Hukum Color table alag se confirm karein.`;
+            // Keep the modal open: the two tables are independent and each has
+            // its own confirmation. Host state will persist this choice.
+            sendAction({ type: 'bid2run', run: selRun });
+          };
+        }
       }
       modal.classList.add('show');
     }
