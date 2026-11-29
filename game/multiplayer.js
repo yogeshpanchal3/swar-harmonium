@@ -264,7 +264,7 @@
       const btn = resetBtn('confirmBidBtn');
       if (!modal || !content || !btn) return;
 
-      let selSuit = null, passed = false, selRun = null;
+      let selSuit = null, passed = false, selRun = null, selColorBid = null;
       let finalHukumSuit = state.trumpSuit || '♠';
       let finalHukumBid = null;
       let hukumConfirmed = false;
@@ -281,42 +281,61 @@
         if (dialog) dialog.classList.remove('run-choice-compact');
         if (title) title.style.display = '';
         if (desc) desc.style.display = '';
-        const minBid = (state.colorHighBid || 0) + 1;
-        if (title) title.textContent = 'Step 1: Rang aur Bol chunein';
-        if (desc) desc.textContent = state.colorHighBid
-          ? `Abhi sabse badi boli ${state.colorHighBid} hai. Aap ${minBid}–13 mein se badi boli laga sakte hain ya PASS karein.`
-          : 'Pehle 5 patte dekhkar rang aur 5–13 ki pehli boli chunein, ya PASS karein.';
+        if (title) title.textContent = 'Step 1: Hukum Chunein ya PASS';
+        if (desc) desc.textContent = 'Pehle 5 patte dekhkar Hukum chunein ya PASS karein.';
         content.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-            ${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n]) => `<button class="tool stage1-suit" data-suit="${su}">${su} ${n}</button>`).join('')}
+            <button type="button" class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
+            <button type="button" class="tool stage1-suit" data-suit="♥">♥ Paan</button>
+            <button type="button" class="tool stage1-suit" data-suit="♦">♦ Eent</button>
+            <button type="button" class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
           </div>
-          <div style="font-weight:800;margin:8px 0">Rang ki boli</div>
+          <h3 style="margin:8px 0;text-align:center">RANG KI BOL • 5–13</h3>
           <div class="bid-number-grid" style="grid-template-columns:repeat(3,1fr)">
-            ${Array.from({length: Math.max(0,14-minBid)}, (_,i)=>i+minBid).map(n=>`<button type="button" class="tool stage1-bid-number" data-val="${n}" ${n>13?'disabled':''}>${n}</button>`).join('')}
+            ${Array.from({length:9}, (_, i) => i + 5).map(n => `<button type="button" class="tool online-color-bid" data-val="${n}">${n}</button>`).join('')}
           </div>
-          <button class="tool" id="onlinePass1" style="width:100%;margin-top:9px">PASS</button>`;
+          <div class="hint" style="text-align:center;margin:8px 0">Pehle rang aur phir 5–13 mein se apni boli chunein.</div>
+          <button type="button" class="tool" id="onlinePass1" style="width:100%">PASS</button>`;
+        const updateColorConfirm = () => {
+          const ready = !!selSuit && selColorBid !== null;
+          btn.disabled = !ready;
+          btn.style.display = 'block';
+          btn.textContent = ready ? `Confirm ${SUIT_NAME(selSuit)} • Bol ${selColorBid}` : 'Rang aur 5–13 ki Bol chunein';
+          if (preview) preview.textContent = ready
+            ? `${SUIT_NAME(selSuit)} select hai • Bol ${selColorBid}. Confirm dabayein.`
+            : 'Rang aur 5–13 mein se ek number select karein.';
+        };
         content.querySelectorAll('.stage1-suit').forEach(b => b.onclick = () => {
           selSuit = b.dataset.suit; passed = false;
           content.querySelectorAll('.stage1-suit').forEach(x => x.classList.toggle('active', x === b));
-          if (preview) preview.textContent = `Selected Hukum: ${SUIT_NAME(selSuit)}. Ab ${minBid}–13 mein boli chunein.`;
-          btn.disabled = true; btn.style.display = 'block'; btn.textContent = 'Rang aur Bol Confirm karein';
+          $('onlinePass1').classList.remove('active');
+          updateColorConfirm();
         });
-        content.querySelectorAll('.stage1-bid-number').forEach(b => b.onclick = () => {
-          selRun = Number(b.dataset.val);
-          content.querySelectorAll('.stage1-bid-number').forEach(x => x.classList.toggle('active', x === b));
-          if (preview) preview.textContent = `${selRun} ki boli select hai.`;
-          btn.disabled = !selSuit; btn.style.display = 'block'; btn.textContent = 'Rang aur Bol Confirm karein';
+        content.querySelectorAll('.online-color-bid').forEach(b => b.onclick = () => {
+          selColorBid = Number(b.dataset.val); passed = false;
+          content.querySelectorAll('.online-color-bid').forEach(x => x.classList.toggle('active', x === b));
+          $('onlinePass1').classList.remove('active');
+          updateColorConfirm();
         });
         $('onlinePass1').onclick = () => {
-          passed = true; selSuit = null; selRun = null;
-          content.querySelectorAll('.stage1-suit,.stage1-bid-number').forEach(x => x.classList.remove('active'));
+          passed = true; selSuit = null; selColorBid = null;
+          content.querySelectorAll('.stage1-suit,.online-color-bid').forEach(x => x.classList.remove('active'));
           $('onlinePass1').classList.add('active');
           if (preview) preview.textContent = 'PASS selected';
-          btn.disabled = false; btn.style.display = 'block'; btn.textContent = 'Confirm PASS';
+          btn.disabled = false;
+          btn.style.display = 'block';
+          btn.textContent = 'Confirm PASS';
         };
-        btn.onclick = () => {
+        btn.onclick = (ev) => {
+          ev.preventDefault();
+          if (!passed && (!selSuit || selColorBid === null || selColorBid < 5 || selColorBid > 13)) {
+            if (preview) preview.textContent = 'Pehle rang aur 5–13 ki bol select karein.';
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = 'Confirm ho raha hai…';
           modal.classList.remove('show');
-          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, colorBid: passed ? 0 : selRun });
+          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, colorBid: passed ? 0 : selColorBid });
         };
       } else {
         // Match Offline Mode: show BOTH final decision tables together.
@@ -328,8 +347,6 @@
           ? (seatsMeta[state.colorChooser]?.name || 'Player')
           : 'किसी ने नहीं';
         const noOneChoseColor = state.colorChooser < 0;
-        const isColorChooser = state.colorChooser === mySeat;
-        const minRunForMe = isColorChooser ? Math.max(5, Number(state.colorHighBid) || 5) : 2;
         const trumpText = noOneChoseColor ? 'हुकुम में बोलें' : `${state.trumpSuit} ${SUIT_NAME(state.trumpSuit)}`;
         content.innerHTML = `
           <div class="bid-choice-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
@@ -344,12 +361,12 @@
                 ${noOneChoseColor ? '<div style="font-size:11px;margin-top:4px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>' : ''}
               </div>
               <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
-                ${Array.from({length:14-minRunForMe}, (_, i) => i + minRunForMe).map(n => `<button type="button" class="tool online-run-number" data-val="${n}">${n}</button>`).join('')}
+                ${Array.from({length:14 - ((state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2)}, (_, i) => i + ((state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2)).map(n => `<button type="button" class="tool online-run-number" data-val="${n}">${n}</button>`).join('')}
               </div>
-              <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum ${minRunForMe} Run • Maximum 13 Run</div>
+              <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum ${(state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2} Run • Maximum 13 Run per player • Total par koi limit nahi</div>
               <button type="button" class="tool" id="confirmOnlineRun" style="width:100%;margin-top:8px">Confirm Run</button>
             </section>
-            <section class="bid-panel" style="text-align:center;${isColorChooser ? 'display:none' : ''}">
+            <section class="bid-panel" style="text-align:center">
               <h3>FINAL HUKUM COLOR • 10–13</h3>
               <div class="bid-color-grid" style="grid-template-columns:1fr 1fr">
                 ${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n]) => `<button type="button" class="tool final-hukum-suit" data-suit="${su}">${su} ${n}</button>`).join('')}
@@ -407,8 +424,8 @@
         };
 
         $('confirmOnlineRun').onclick = () => {
-          if (selRun === null || selRun < minRunForMe || selRun > 13) {
-            if (preview) preview.textContent = `Pehle left table se apna Run ${minRunForMe}–13 select karein.`;
+          if (selRun === null || selRun < 2 || selRun > 13) {
+            if (preview) preview.textContent = 'Pehle left table se apna Run 2–13 select karein.';
             return;
           }
           // Like Offline Mode, the right panel is a separate visual selection;
@@ -448,12 +465,10 @@
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
+      state.colorBid = 0;
       state.bidOrder = order;
       state.bidIndex = 0;
       state.turn = order[0];
-      state.colorHighBid = 0;
-      state.colorHighSuit = null;
-      state.colorPassCount = 0;
       state.bids = ['-', '-', '-', '-'];
       state.bidTargets = [0, 0, 0, 0];
       state.tricksWon = [0, 0, 0, 0];
@@ -470,31 +485,24 @@
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
         if (act.choice !== 'PASS') {
-          const offered = Number(act.colorBid) || 0;
-          if (!act.choice || offered <= (state.colorHighBid || 0) || offered > 13 || offered < 5) return;
           state.colorChooser = act.seat;
-          state.colorHighBid = offered;
-          state.colorHighSuit = act.choice;
           state.trumpSuit = act.choice;
-          state.colorPassCount = 0;
-        } else {
-          state.colorPassCount = (state.colorPassCount || 0) + 1;
-        }
-        // No bid: all four pass -> default Hukam. With a bid: three opponents pass -> winner.
-        if ((!state.colorHighBid && state.colorPassCount >= 4) || (state.colorHighBid && state.colorPassCount >= 3)) {
-          if (!state.colorHighBid) { state.colorChooser = -1; state.trumpSuit = '♠'; }
+          state.colorBid = Math.max(5, Math.min(13, Number(act.colorBid) || 5));
           dealRestAndBid2();
         } else {
-          state.bidIndex = (state.bidIndex + 1) % 4;
-          state.turn = state.bidOrder[state.bidIndex];
-          state.notice = `${seatsMeta[state.turn].name} rang ki boli lagayein ya PASS karein...`;
-          pushState(); renderOnline(); scheduleBot();
+          state.bidIndex++;
+          if (state.bidIndex >= 4) { state.trumpSuit = '♠'; dealRestAndBid2(); }
+          else {
+            state.turn = state.bidOrder[state.bidIndex];
+            state.notice = `${seatsMeta[state.turn].name} Hukum chun raha hai...`;
+            pushState(); renderOnline(); scheduleBot();
+          }
         }
         return;
       }
 
       if (state.phase === 'bid2' && act.type === 'bid2') {
-        const minR = (state.colorChooser === act.seat) ? Math.max(5, Number(state.colorHighBid) || 5) : 2;
+        const minR = (state.colorChooser === act.seat) ? Math.max(5, Number(state.colorBid) || 5) : 2;
         const run = Math.max(minR, Math.min(13, Number(act.run) || minR));
         state.bidTargets[act.seat] = run;
         state.bids[act.seat] = String(run);
@@ -556,9 +564,6 @@
       allHands.forEach(h => sortHand(h, state.trumpSuit));
       state.handCounts = [13, 13, 13, 13];
       state.phase = 'bid2';
-      const runStarter = state.colorChooser >= 0 ? state.colorChooser : state.roundStarter;
-      state.bidOrder = [runStarter];
-      for (let i = 1; i < 4; i++) state.bidOrder.push(nextSeat(state.bidOrder[i - 1]));
       state.bidIndex = 0;
       state.turn = state.bidOrder[0];
       state.notice = `Hukum: ${SUIT_NAME(state.trumpSuit)} • ${seatsMeta[state.turn].name} Bol laga raha hai...`;
@@ -569,7 +574,7 @@
     function hostFinishRound() {
       for (let s = 0; s < 4; s++) {
         const t = state.bidTargets[s];
-        state.totalScores[s] += (state.tricksWon[s] >= t) ? t : -t;
+        state.totalScores[s] += (state.tricksWon[s] === t) ? t : -t;
       }
       const winIdx = state.totalScores.findIndex(sc => sc >= state.targetScore);
       state.phase = winIdx >= 0 ? 'gameOver' : 'roundOver';
@@ -598,12 +603,8 @@
       if (seatsMeta[state.turn]?.type !== 'bot') return;
       botTimer = setTimeout(() => {
         const s = state.turn;
-        if (state.phase === 'bid1') {
-          const suit = botChooseSuit(allHands[s]);
-          const bid = Math.max(5, Math.min(13, estimateStrength(allHands[s], suit === 'PASS' ? null : suit)));
-          handleHostAction({ type: 'bid1', seat: s, choice: (suit === 'PASS' || bid <= (state.colorHighBid || 0)) ? 'PASS' : suit, colorBid: bid });
-        }
-        else if (state.phase === 'bid2') handleHostAction({ type: 'bid2', seat: s, run: Math.max(state.colorChooser === s ? Math.max(5, Number(state.colorHighBid) || 5) : 2, estimateStrength(allHands[s], state.trumpSuit)) });
+        if (state.phase === 'bid1') { const botSuit = botChooseSuit(allHands[s]); handleHostAction({ type: 'bid1', seat: s, choice: botSuit, colorBid: Math.max(5, Math.min(13, estimateStrength(allHands[s], botSuit))) }); }
+        else if (state.phase === 'bid2') handleHostAction({ type: 'bid2', seat: s, run: Math.max(state.colorChooser === s ? 5 : 2, estimateStrength(allHands[s], state.trumpSuit)) });
         else if (state.phase === 'play') {
           const c = botPickCard(s);
           if (c) handleHostAction({ type: 'play', seat: s, card: c });
@@ -715,7 +716,7 @@
         isOnlineActive = true;
         state = {
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
-          trumpSuit: null, colorChooser: -1, colorHighBid: 0, colorHighSuit: null, colorPassCount: 0, bidOrder: [0, 3, 1, 2], bidIndex: 0,
+          trumpSuit: null, colorChooser: -1, colorBid: 0, bidOrder: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
