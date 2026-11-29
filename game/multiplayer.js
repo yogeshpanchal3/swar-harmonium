@@ -388,7 +388,7 @@
           };
         });
         if (state.bid2RunDone?.[mySeat]) {
-          const runConfirm = $('confirmOnlineRun');
+          const runConfirm = content.querySelector('#confirmOnlineRun');
           if (runConfirm) { runConfirm.disabled = true; runConfirm.textContent = `Run ${selRun} Confirmed ✓`; }
         }
 
@@ -399,7 +399,7 @@
             finalHukumSuit = b.dataset.suit;
             hukumConfirmed = false;
             suitButtons.forEach(x => x.classList.toggle('active', x === b));
-            $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
+            content.querySelector('#confirmOnlineHukum').textContent = 'Confirm Hukum Color';
             if (preview) preview.textContent = `Final Hukum rang ${SUIT_NAME(finalHukumSuit)} select hua. Ab 10–13 mein se number chunein.`;
           };
         });
@@ -409,11 +409,11 @@
           finalHukumBid = Number(b.dataset.val);
           hukumConfirmed = false;
           numberButtons.forEach(x => x.classList.toggle('active', x === b));
-          $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
+          content.querySelector('#confirmOnlineHukum').textContent = 'Confirm Hukum Color';
           if (preview) preview.textContent = `Hukum Bol ${finalHukumBid} select hua. Hukum Color confirm karein.`;
         });
 
-        const confirmHukumBtn = $('confirmOnlineHukum');
+        const confirmHukumBtn = content.querySelector('#confirmOnlineHukum');
         if (confirmHukumBtn && (hukumConfirmed || state.bid2HukumDone?.[mySeat])) {
           confirmHukumBtn.disabled = true;
           confirmHukumBtn.textContent = 'Hukum Color Confirmed ✓';
@@ -434,7 +434,7 @@
           sendAction({ type: 'bid2hukum', finalHukumSuit, finalHukumBid });
         };
 
-        const runConfirmBtn = $('confirmOnlineRun');
+        const runConfirmBtn = content.querySelector('#confirmOnlineRun');
         if (state.bid2RunDone?.[mySeat]) {
           if (runConfirmBtn) {
             runConfirmBtn.disabled = true;
@@ -448,7 +448,7 @@
             }
             runConfirmBtn.disabled = true;
             runConfirmBtn.textContent = `Run ${selRun} Confirmed ✓`;
-            if (preview) preview.textContent = `Aapka Run ${selRun} save ho gaya. Ab right wali Hukum Color table alag se confirm karein.`;
+            if (preview) preview.textContent = `Run ${selRun} Firebase ko bhej diya ja raha hai. Confirmation ka intezaar karein...`;
             // Keep the modal open: the two tables are independent and each has
             // its own confirmation. Host state will persist this choice.
             sendAction({ type: 'bid2run', run: selRun });
@@ -512,7 +512,15 @@
     }
 
     function handleHostAction(act) {
-      if (!state || act.seat !== state.turn || animBusy) return;
+      if (!state || animBusy) return;
+      // During the final bidding phase, Run and Hukum Color are independent
+      // confirmations. Accept each pending confirmation from its own seat;
+      // do not let a stale turn pointer silently discard the action.
+      if (state.phase !== 'bid2' && act.seat !== state.turn) return;
+      if (state.phase === 'bid2') {
+        if (!Number.isInteger(Number(act.seat)) || Number(act.seat) < 0 || Number(act.seat) > 3) return;
+        if (!state.bidOrder?.includes(Number(act.seat))) return;
+      }
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
         // A player who passes is out of the color auction and must not be asked again.
@@ -570,9 +578,13 @@
 
         // RUN table: its confirmation is independent from Hukum Color.
         if (act.type === 'bid2run' || act.type === 'bid2') {
+          if (state.bid2RunDone[seat]) return;
           const minR = state.colorChooser === seat ? Math.max(5, Number(state.highColorBid || 5)) : 2;
           const requestedRun = Number(act.run);
-          if (!Number.isInteger(requestedRun) || requestedRun < minR || requestedRun > 13) return;
+          if (!Number.isInteger(requestedRun) || requestedRun < minR || requestedRun > 13) {
+            state.notice = `${seatsMeta[seat].name}: Run ${minR}–13 ke beech select karein.`;
+            pushState(); renderOnline(); return;
+          }
           state.bidTargets[seat] = requestedRun;
           state.bids[seat] = String(requestedRun);
           state.bid2RunDone[seat] = true;
@@ -580,7 +592,7 @@
 
         // HUKUM COLOR table: save its choice separately; it never blocks RUN confirmation.
         if (act.type === 'bid2hukum' || (act.type === 'bid2' && act.finalHukumSuit)) {
-          if (state.colorChooser === seat) return; // Rang auction winner does not get this table.
+          if (state.colorChooser === seat || state.bid2HukumDone[seat]) return; // Winner/confirmed seat does not get this table.
           const suit = act.finalHukumSuit;
           const hukumBid = Number(act.finalHukumBid);
           if (!SUITS.includes(suit) || !Number.isInteger(hukumBid) || hukumBid < 10 || hukumBid > 13) return;
