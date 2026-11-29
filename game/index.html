@@ -2898,7 +2898,7 @@ window.addEventListener('DOMContentLoaded',()=>{
 
  // Clockwise order:
  // Cherry -> Johnny -> B-4 -> You
- const NEXT_PLAYER=[3,2,0,1];
+ const NEXT_PLAYER=[2,3,1,0];
  const nextPlayer=p=>NEXT_PLAYER[p];
 
  let hands=[[],[],[],[]];
@@ -5828,5 +5828,57 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 
 <style>#onlineLobbyModal .dialog{max-height:90dvh;overflow-y:auto}#onlineLobbyModal input{font:inherit;box-sizing:border-box}#playModeChoices .tool.active{background:#ffd45b;color:#153c5d}</style>
 <script src="multiplayer.js"></script>
+
+<style id="baazigar-mobile-compact-rang-selector">
+/* Compact Rang/Bol selector on phones so PASS and Confirm stay visible above hand. */
+@media screen and (max-width:700px) and (orientation:portrait){
+  #bidModal .dialog.rang-bid-compact{
+    width:min(92vw,430px)!important;max-width:430px!important;
+    max-height:calc(100dvh - clamp(188px,24vh,215px))!important;
+    padding:6px 7px!important;margin:0 auto!important;
+    overflow-x:hidden!important;overflow-y:auto!important;
+  }
+  #bidModal .dialog.rang-bid-compact #bidTitle{font-size:15px!important;line-height:1.15!important;margin:0 0 3px!important}
+  #bidModal .dialog.rang-bid-compact #bidDescription{font-size:9px!important;line-height:1.2!important;margin:2px 0 5px!important}
+  #bidModal .dialog.rang-bid-compact #bidStageContent>div:first-child{font-size:9px!important;margin:0 0 3px!important}
+  #bidModal .dialog.rang-bid-compact #bidStageContent>div[style*="grid-template-columns:repeat(2,1fr)"]{
+    gap:4px!important;margin-bottom:5px!important;
+  }
+  #bidModal .dialog.rang-bid-compact #bidStageContent .stage1-suit{
+    min-height:27px!important;height:27px!important;padding:3px 2px!important;
+    margin:0!important;font-size:10px!important;line-height:1!important;
+  }
+  #bidModal .dialog.rang-bid-compact #bidStageContent>div[style*="font-size:13px"]{
+    font-size:10px!important;margin:3px 0!important;line-height:1.15!important;
+  }
+  #bidModal .dialog.rang-bid-compact #firstColorBidNumbers{
+    gap:3px!important;margin-bottom:5px!important;
+  }
+  #bidModal .dialog.rang-bid-compact #firstColorBidNumbers .tool{
+    min-height:27px!important;height:27px!important;padding:2px!important;
+    margin:0!important;font-size:11px!important;line-height:1!important;
+  }
+  #bidModal .dialog.rang-bid-compact #passHukumBtn{
+    min-height:27px!important;height:27px!important;padding:2px!important;
+    margin:0!important;font-size:10px!important;line-height:1!important;
+  }
+  #bidModal .dialog.rang-bid-compact #bidPreview{
+    font-size:9px!important;line-height:1.15!important;margin:3px 0 4px!important;
+  }
+  #bidModal .dialog.rang-bid-compact #confirmBidBtn{
+    min-height:31px!important;height:31px!important;padding:3px 5px!important;
+    margin:2px 0 0!important;font-size:11px!important;line-height:1!important;
+    position:sticky!important;bottom:0!important;z-index:5!important;
+  }
+}
+@media screen and (max-width:700px) and (orientation:landscape){
+  #bidModal .dialog.rang-bid-compact{max-height:calc(100dvh - 125px)!important;padding:5px 7px!important}
+  #bidModal .dialog.rang-bid-compact #bidStageContent .stage1-suit,
+  #bidModal .dialog.rang-bid-compact #firstColorBidNumbers .tool,
+  #bidModal .dialog.rang-bid-compact #passHukumBtn{min-height:25px!important;height:25px!important;padding:2px!important;margin:0!important}
+  #bidModal .dialog.rang-bid-compact #confirmBidBtn{min-height:29px!important;height:29px!important;position:sticky!important;bottom:0!important}
+}
+</style>
+
 </body>
 </html>
