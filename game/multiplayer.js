@@ -394,10 +394,9 @@
             if (preview) preview.textContent = 'Right table mein 10, 11, 12 ya 13 select karein.';
             return;
           }
-          // Hukum Color is an alternative action. Save only this table's
-          // selection; the host advances the turn and closes both tables.
-          modal.classList.remove('show');
-          sendAction({ type: 'bid2', choice: 'hukumColor', hukumSuit: finalHukumSuit, hukumBid: finalHukumBid });
+          hukumConfirmed = true;
+          $('confirmOnlineHukum').textContent = 'Hukum Color Confirmed ✓';
+          if (preview) preview.textContent = 'Hukum Color select ho gaya. Ab left table mein Run select karke Confirm Run dabayein.';
         };
 
         $('confirmOnlineRun').onclick = () => {
@@ -405,9 +404,10 @@
             if (preview) preview.textContent = 'Pehle left table se apna Run 2–13 select karein.';
             return;
           }
-          // Run confirmation also closes both tables; Hukum values are not saved.
+          // Like Offline Mode, the right panel is a separate visual selection;
+          // the round's actual Hukum remains the one fixed by the first-five-card choice.
           modal.classList.remove('show');
-          sendAction({ type: 'bid2', choice: 'run', run: selRun });
+          sendAction({ type: 'bid2', run: selRun });
         };
       }
       modal.classList.add('show');
@@ -476,21 +476,10 @@
       }
 
       if (state.phase === 'bid2' && act.type === 'bid2') {
-        let declaredBid;
-        if (act.choice === 'hukumColor') {
-          const validSuit = ['♠', '♥', '♦', '♣'].includes(act.hukumSuit);
-          const colorBid = Number(act.hukumBid);
-          if (!validSuit || !Number.isInteger(colorBid) || colorBid < 10 || colorBid > 13) return;
-          state.trumpSuit = act.hukumSuit;
-          declaredBid = colorBid;
-          state.bids[act.seat] = `${colorBid} ${SUIT_NAME(act.hukumSuit)} Color`;
-        } else {
-          const minR = (state.colorChooser === act.seat) ? 5 : 2;
-          declaredBid = Math.max(minR, Math.min(13, Number(act.run) || minR));
-          state.bids[act.seat] = String(declaredBid);
-        }
-        state.bidTargets[act.seat] = declaredBid;
-        state.notice = `${seatsMeta[act.seat].name} ka Bol confirm ho gaya`;
+        const minR = (state.colorChooser === act.seat) ? 5 : 2;
+        const run = Math.max(minR, Math.min(13, Number(act.run) || minR));
+        state.bidTargets[act.seat] = run;
+        state.bids[act.seat] = String(run);
         state.bidIndex++;
         if (state.bidIndex >= 4) {
           if (state.bidTargets.reduce((a, b) => a + b, 0) === 11) {
@@ -559,7 +548,7 @@
     function hostFinishRound() {
       for (let s = 0; s < 4; s++) {
         const t = state.bidTargets[s];
-        state.totalScores[s] += (state.tricksWon[s] === t) ? t : -t;
+        state.totalScores[s] += (state.tricksWon[s] >= t) ? t : -t;
       }
       const winIdx = state.totalScores.findIndex(sc => sc >= state.targetScore);
       state.phase = winIdx >= 0 ? 'gameOver' : 'roundOver';
