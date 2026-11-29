@@ -3641,16 +3641,16 @@ window.addEventListener('DOMContentLoaded',()=>{
     updateFallbackPreview();
    }else{
     const suit=firstHukumChoices[colorChooser];
-    desc.textContent=`Aap pehle 5 patton ke aadhar par ${getSuitName(suit)} Hukum chun chuke hain. Pehle 5 patte dekhkar apna pehla commitment 5 se 13 Run tak chunein. Baaki players apne 13 patte dekhkar alag Run declare karenge; total Run par 13 ki limit nahi hai.`;
+    desc.textContent=`Aapne pehle 5 patton se ${getSuitName(suit)} Rang chuna tha. Ab 13 patte milne ke baad apni poori hand dekhkar 5–13 mein se batayein ki aap kitne Run bana sakte hain. Is table mein sirf Run number hai, koi Rang/Color select nahi karna.`;
     const nums=Array.from({length:9},(_,i)=>i+5);
-    content.innerHTML=`<section class="bid-panel" style="width:100%;box-sizing:border-box"><h3>${getSuitName(suit)} Hukum — Pehla Run Commitment (5–13)</h3><div class="bid-number-grid">${nums.map(n=>`<button class="tool color-number" data-val="${n}">${n}</button>`).join('')}</div></section>`;
+    content.innerHTML=`<section class="bid-panel" style="width:100%;box-sizing:border-box"><h3>FINAL RUN — 13 Cards ke baad (5–13)</h3><div class="bid-number-grid">${nums.map(n=>`<button type="button" class="tool color-number" data-val="${n}">${n}</button>`).join('')}</div></section>`;
     content.querySelectorAll('.color-number').forEach(btn=>btn.addEventListener('click',()=>{
      selectedColorRun=Number(btn.dataset.val);
      content.querySelectorAll('.color-number').forEach(b=>b.classList.toggle('active',b===btn));
-     preview.textContent=`${getSuitName(suit)} Hukum: aapka pehla Run commitment ${selectedColorRun}`;
+     preview.textContent=`${getSuitName(suit)} Hukum pehle se final hai. Aapka Final Run ${selectedColorRun} select hai.`;
      confirm.textContent='Confirm Run';confirm.disabled=false;
     }));
-    preview.textContent=`Pehle 5 patton ko dekhkar 5–13 ka commitment chunein.`;
+    preview.textContent='Ab apne 13 patte dekhkar 5–13 mein se Final Run chunein. Ismein Rang select nahi karna hai.';
    }
   }else if(bidStage===3){
    title.textContent=`${playerName} — Final Run + Final Hukum Color`;
@@ -3850,10 +3850,14 @@ window.addEventListener('DOMContentLoaded',()=>{
    bids=['-','-','-','-'];bidTargets=[0,0,0,0];
    $('notice').textContent=`${names[colorChooser]} ne pehle 5 patton se ${getSuitName(trumpSuit)} Hukum chuna. Ab baaki players apne 13 patton ke hisaab se Run declare karenge.`;
    if(colorChooser===0){
-    if(!selectedColorRun||selectedColorRun<5||selectedColorRun>13){$('notice').textContent='Rang ki Bol 5–13 mein se select karein.';return;}
-    bidTargets[colorChooser]=selectedColorRun;bids[colorChooser]=`${selectedColorRun}`;chooserCommitmentLocked=true;
-    auctionCalls[colorChooser]=`${getSuitName(trumpSuit)} Hukum commitment: ${selectedColorRun}`;playerAuctionInfo[colorChooser]='Hukum chooser';
-    beginOtherRunDeclarations();return;
+    // Offline human selected the Hukum suit using the first five cards.
+    // After all 13 cards are dealt, ALWAYS ask them again for their actual
+    // Run declaration (5–13). This second table contains numbers only: no suit/color.
+    currentAuctionPlayer=colorChooser;
+    selectedColorRun=null;
+    chooserCommitmentLocked=false;
+    openBidStage(2);
+    return;
    }
    bidTargets[colorChooser]=selectedColorRun;
    bids[colorChooser]=`${selectedColorRun}`;
@@ -4090,7 +4094,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     playerAuctionInfo[colorChooser]='Hukum chooser';
    }else return;
    selectedColorRun=null;$('bidModal').classList.remove('show');
-   $('notice').textContent=`Aapka ${getSuitName(trumpSuit)} mein ${bidTargets[colorChooser]} Run final ho gaya. Ab baaki 3 players apne Run declare karenge.`;
+   $('notice').textContent=`Aapka Final Run ${bidTargets[colorChooser]} confirm ho gaya. Ab baaki players apne Run declare karenge.`;
    beginOtherRunDeclarations();return;
   }
   if(bidStage===3){return;} // Stage 3 uses independent Confirm Run and Confirm Hukum buttons.
