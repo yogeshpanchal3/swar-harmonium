@@ -336,8 +336,11 @@
           : 'किसी ने नहीं';
         const noOneChoseColor = state.colorChooser < 0;
         const iAmChooser = state.colorChooser === mySeat;
-        const showFinalColorPanel = noOneChoseColor && !state.finalHukumSuit;
-        const minRunBid = noOneChoseColor ? 2 : Math.max(2, Number(state.highColorBid || 2));
+        // The player who won the first-five-card Rang auction gets only the
+        // Run table, starting at their winning Rang bid. Every other player
+        // gets BOTH tables: Run 2-13 and Hukum Color 10-13.
+        const showFinalColorPanel = !iAmChooser;
+        const minRunBid = iAmChooser ? Math.max(5, Number(state.highColorBid || 5)) : 2;
         const trumpText = noOneChoseColor ? 'हुकुम में बोलें' : `${state.trumpSuit} ${SUIT_NAME(state.trumpSuit)}`;
         content.innerHTML = `
           <div class="bid-choice-grid" style="display:grid;grid-template-columns:${showFinalColorPanel ? '1fr 1fr' : '1fr'};gap:12px;align-items:start">
@@ -366,7 +369,7 @@
                 ${Array.from({length:4}, (_,i)=>i+10).map(n => `<button type="button" class="tool final-hukum-number" data-val="${n}">${n}</button>`).join('')}
               </div>
               <div class="hint" style="font-size:11px;font-weight:700;color:#17486f;margin-top:8px">
-                Sabhi players ne pehle PASS kiya hai. Default Hukum badalne ke liye 10–13 mein number chunein.
+                Aapne Rang auction nahi jeeta. Hukum Color ke liye rang aur 10–13 mein number chunein.
               </div>
               <button type="button" class="tool" id="confirmOnlineHukum" style="width:100%;margin-top:8px">Confirm Hukum Color</button>
             </section>` : ''}
