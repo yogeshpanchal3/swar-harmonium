@@ -11,7 +11,7 @@
     const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
     const SUIT_NAME = s => ({ '♠': 'Hukam', '♥': 'Paan', '♦': 'Eent', '♣': 'Chidi' }[s] || s);
     const CLOCKWISE = [0, 3, 1, 2]; // Bottom(0) -> Right(3) -> Top(1) -> Left(2)
-    const NEXT_SEAT = [3, 2, 0, 1];
+    const NEXT_SEAT = [2, 3, 1, 0];
     const nextSeat = s => NEXT_SEAT[s];
 
     let onlineUser = null;
