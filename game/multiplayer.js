@@ -259,15 +259,30 @@
     }
 
     function openOnlineBidModal() {
-      const modal = $('bidModal'), content = $('bidStageContent'), btn = resetBtn('confirmBidBtn');
+      const modal = $('bidModal');
+      const content = $('bidStageContent');
+      const btn = resetBtn('confirmBidBtn');
       if (!modal || !content || !btn) return;
+
       let selSuit = null, passed = false, selRun = null;
+      let finalHukumSuit = state.trumpSuit || '♠';
+      let finalHukumBid = null;
+      let hukumConfirmed = false;
+
       btn.disabled = true;
-      btn.style.display = 'block';
+      btn.style.display = 'none';
+
+      const dialog = modal.querySelector('.dialog');
+      const title = $('bidTitle');
+      const desc = $('bidDescription');
+      const preview = $('bidPreview');
 
       if (state.phase === 'bid1') {
-        $('bidTitle').textContent = 'Step 1: Hukum Chunein ya PASS';
-        $('bidDescription').textContent = 'Pehle 5 patte dekhkar Hukum chunein ya PASS karein.';
+        if (dialog) dialog.classList.remove('run-choice-compact');
+        if (title) title.style.display = '';
+        if (desc) desc.style.display = '';
+        if (title) title.textContent = 'Step 1: Hukum Chunein ya PASS';
+        if (desc) desc.textContent = 'Pehle 5 patte dekhkar Hukum chunein ya PASS karein.';
         content.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
             <button class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
@@ -280,35 +295,121 @@
           selSuit = b.dataset.suit; passed = false;
           content.querySelectorAll('.stage1-suit').forEach(x => x.classList.toggle('active', x === b));
           $('onlinePass1').classList.remove('active');
-          $('bidPreview').textContent = `Selected Hukum: ${SUIT_NAME(selSuit)}`;
+          if (preview) preview.textContent = `Selected Hukum: ${SUIT_NAME(selSuit)}`;
           btn.disabled = false;
+          btn.style.display = 'block';
+          btn.textContent = `Confirm ${SUIT_NAME(selSuit)}`;
         });
         $('onlinePass1').onclick = () => {
           passed = true; selSuit = null;
           content.querySelectorAll('.stage1-suit').forEach(x => x.classList.remove('active'));
           $('onlinePass1').classList.add('active');
-          $('bidPreview').textContent = 'PASS selected';
+          if (preview) preview.textContent = 'PASS selected';
           btn.disabled = false;
+          btn.style.display = 'block';
+          btn.textContent = 'Confirm PASS';
+        };
+        btn.onclick = () => {
+          modal.classList.remove('show');
+          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit });
         };
       } else {
-        const minR = (state.colorChooser === mySeat) ? 5 : 2;
-        $('bidTitle').textContent = `Step 2: Apna Bol Chunein (${minR}–13)`;
-        $('bidDescription').textContent = `Final Hukum: ${state.trumpSuit} ${SUIT_NAME(state.trumpSuit)}`;
-        const nums = Array.from({ length: 14 - minR }, (_, i) => i + minR);
-        content.innerHTML = `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${nums.map(n => `<button class="tool o-run" data-v="${n}">${n}</button>`).join('')}</div>`;
-        content.querySelectorAll('.o-run').forEach(b => b.onclick = () => {
-          selRun = Number(b.dataset.v);
-          content.querySelectorAll('.o-run').forEach(x => x.classList.toggle('active', x === b));
-          $('bidPreview').textContent = `Bol: ${selRun} Run`;
-          btn.disabled = false;
-        });
-      }
+        // Match Offline Mode: show BOTH final decision tables together.
+        if (dialog) dialog.classList.add('run-choice-compact');
+        if (title) title.style.display = 'none';
+        if (desc) desc.style.display = 'none';
 
-      btn.onclick = () => {
-        modal.classList.remove('show');
-        if (state.phase === 'bid1') sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit });
-        else sendAction({ type: 'bid2', run: selRun });
-      };
+        const chooserName = state.colorChooser >= 0
+          ? (seatsMeta[state.colorChooser]?.name || 'Player')
+          : 'किसी ने नहीं';
+        const noOneChoseColor = state.colorChooser < 0;
+        const trumpText = noOneChoseColor ? 'हुकुम में बोलें' : `${state.trumpSuit} ${SUIT_NAME(state.trumpSuit)}`;
+        content.innerHTML = `
+          <div class="bid-choice-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
+            <section class="bid-panel" style="text-align:center">
+              <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
+              <div style="margin:7px 0 10px;padding:10px 8px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:13px;font-weight:800;line-height:1.45">
+                <div>रंग चुनने वाला: <span style="color:#9a4b20">${chooserName}</span></div>
+                <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px">
+                  <span style="font-size:58px;line-height:1;font-weight:900;color:${state.trumpSuit === '♥' || state.trumpSuit === '♦' ? '#c5162e' : '#111'}">${state.trumpSuit || '♠'}</span>
+                  <span style="font-size:22px;font-weight:900">${trumpText}</span>
+                </div>
+                ${noOneChoseColor ? '<div style="font-size:11px;margin-top:4px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>' : ''}
+              </div>
+              <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
+                ${Array.from({length:12}, (_, i) => i + 2).map(n => `<button type="button" class="tool online-run-number" data-val="${n}">${n}</button>`).join('')}
+              </div>
+              <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum 2 Run • Maximum 13 Run per player • Total par koi limit nahi</div>
+              <button type="button" class="tool" id="confirmOnlineRun" style="width:100%;margin-top:8px">Confirm Run</button>
+            </section>
+            <section class="bid-panel" style="text-align:center">
+              <h3>FINAL HUKUM COLOR • 10–13</h3>
+              <div class="bid-color-grid" style="grid-template-columns:1fr 1fr">
+                ${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n]) => `<button type="button" class="tool final-hukum-suit" data-suit="${su}">${su} ${n}</button>`).join('')}
+              </div>
+              <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
+                ${[10,11,12,13].map(n => `<button type="button" class="tool final-hukum-number" data-val="${n}">${n}</button>`).join('')}
+              </div>
+              <div class="hint" style="font-size:11px;font-weight:700;color:#17486f;margin-top:8px">
+                Yahan final Hukum rang aur 10–13 ka number select karein. Ye Run wali table se alag hai.
+              </div>
+              <button type="button" class="tool" id="confirmOnlineHukum" style="width:100%;margin-top:8px">Confirm Hukum Color</button>
+            </section>
+          </div>`;
+
+        const runButtons = content.querySelectorAll('.online-run-number');
+        runButtons.forEach(b => b.onclick = () => {
+          selRun = Number(b.dataset.val);
+          runButtons.forEach(x => x.classList.toggle('active', x === b));
+          if (preview) preview.textContent = `Aapne ${selRun} Run select kiya. Confirm Run dabayein.`;
+        });
+
+        const suitButtons = content.querySelectorAll('.final-hukum-suit');
+        suitButtons.forEach(b => {
+          if (b.dataset.suit === finalHukumSuit) b.classList.add('active');
+          b.onclick = () => {
+            finalHukumSuit = b.dataset.suit;
+            hukumConfirmed = false;
+            suitButtons.forEach(x => x.classList.toggle('active', x === b));
+            $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
+            if (preview) preview.textContent = `Final Hukum rang ${SUIT_NAME(finalHukumSuit)} select hua. Ab 10–13 mein se number chunein.`;
+          };
+        });
+
+        const numberButtons = content.querySelectorAll('.final-hukum-number');
+        numberButtons.forEach(b => b.onclick = () => {
+          finalHukumBid = Number(b.dataset.val);
+          hukumConfirmed = false;
+          numberButtons.forEach(x => x.classList.toggle('active', x === b));
+          $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
+          if (preview) preview.textContent = `Color Bol ${finalHukumBid} select hua. Hukum Color confirm karein.`;
+        });
+
+        $('confirmOnlineHukum').onclick = () => {
+          if (!finalHukumSuit) {
+            if (preview) preview.textContent = 'Right table mein pehle Hukum rang chunein.';
+            return;
+          }
+          if (finalHukumBid === null) {
+            if (preview) preview.textContent = 'Right table mein 10, 11, 12 ya 13 select karein.';
+            return;
+          }
+          hukumConfirmed = true;
+          $('confirmOnlineHukum').textContent = 'Hukum Color Confirmed ✓';
+          if (preview) preview.textContent = 'Hukum Color select ho gaya. Ab left table mein Run select karke Confirm Run dabayein.';
+        };
+
+        $('confirmOnlineRun').onclick = () => {
+          if (selRun === null || selRun < 2 || selRun > 13) {
+            if (preview) preview.textContent = 'Pehle left table se apna Run 2–13 select karein.';
+            return;
+          }
+          // Like Offline Mode, the right panel is a separate visual selection;
+          // the round's actual Hukum remains the one fixed by the first-five-card choice.
+          modal.classList.remove('show');
+          sendAction({ type: 'bid2', run: selRun });
+        };
+      }
       modal.classList.add('show');
     }
 
