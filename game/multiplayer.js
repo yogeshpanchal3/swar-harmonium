@@ -264,7 +264,7 @@
       const btn = resetBtn('confirmBidBtn');
       if (!modal || !content || !btn) return;
 
-      let selSuit = null, passed = false, selRun = null, selColorBid = null;
+      let selSuit = null, passed = false, selRun = null, selOpeningBid = null;
       let finalHukumSuit = state.trumpSuit || '♠';
       let finalHukumBid = null;
       let hukumConfirmed = false;
@@ -278,68 +278,60 @@
       const preview = $('bidPreview');
 
       if (state.phase === 'bid1') {
-        if (dialog) dialog.classList.remove('run-choice-compact');
+        if (dialog) { dialog.classList.remove('run-choice-compact'); dialog.classList.add('rang-bid-compact'); }
         if (title) title.style.display = '';
         if (desc) desc.style.display = '';
-        if (title) title.textContent = 'Step 1: Hukum Chunein ya PASS';
-        if (desc) desc.textContent = 'Pehle 5 patte dekhkar Hukum chunein ya PASS karein.';
+        if (title) title.textContent = 'Step 1: Rang aur Bol chunein';
+        if (desc) desc.textContent = 'Pehle 5 patte dekhkar Rang aur 5–13 mein se Bol chunein, ya PASS karein.';
         content.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-            <button type="button" class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
-            <button type="button" class="tool stage1-suit" data-suit="♥">♥ Paan</button>
-            <button type="button" class="tool stage1-suit" data-suit="♦">♦ Eent</button>
-            <button type="button" class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
+            <button class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
+            <button class="tool stage1-suit" data-suit="♥">♥ Paan</button>
+            <button class="tool stage1-suit" data-suit="♦">♦ Eent</button>
+            <button class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
           </div>
-          <h3 style="margin:8px 0;text-align:center">RANG KI BOL • 5–13</h3>
-          <div class="bid-number-grid" style="grid-template-columns:repeat(3,1fr)">
-            ${Array.from({length:9}, (_, i) => i + 5).map(n => `<button type="button" class="tool online-color-bid" data-val="${n}">${n}</button>`).join('')}
+          <div style="font-size:13px;font-weight:900;text-align:center;margin:5px 0">RANG KI BOL • 5–13</div>
+          <div class="bid-number-grid" id="onlineOpeningNumbers" style="grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:8px">
+            ${Array.from({length:9}, (_, i) => i + 5).map(n => `<button type="button" class="tool online-opening-number" data-val="${n}">${n}</button>`).join('')}
           </div>
-          <div class="hint" style="text-align:center;margin:8px 0">Pehle rang aur phir 5–13 mein se apni boli chunein.</div>
-          <button type="button" class="tool" id="onlinePass1" style="width:100%">PASS</button>`;
-        const updateColorConfirm = () => {
-          const ready = !!selSuit && selColorBid !== null;
-          btn.disabled = !ready;
+          <button class="tool" id="onlinePass1" style="width:100%">PASS</button>`;
+        const updateOpeningConfirm = () => {
+          const ready = !!selSuit && selOpeningBid !== null;
+          btn.disabled = !(passed || ready);
           btn.style.display = 'block';
-          btn.textContent = ready ? `Confirm ${SUIT_NAME(selSuit)} • Bol ${selColorBid}` : 'Rang aur 5–13 ki Bol chunein';
-          if (preview) preview.textContent = ready
-            ? `${SUIT_NAME(selSuit)} select hai • Bol ${selColorBid}. Confirm dabayein.`
-            : 'Rang aur 5–13 mein se ek number select karein.';
+          btn.textContent = passed ? 'Confirm PASS' : (ready ? `Confirm ${SUIT_NAME(selSuit)}` : 'Rang aur 5–13 ki Bol chunein');
+          if (preview) preview.textContent = passed ? 'PASS selected' : (ready ? `${SUIT_NAME(selSuit)} mein ${selOpeningBid} ki Bol select hai.` : 'Pehle Rang aur 5–13 mein se Bol select karein.');
         };
         content.querySelectorAll('.stage1-suit').forEach(b => b.onclick = () => {
           selSuit = b.dataset.suit; passed = false;
           content.querySelectorAll('.stage1-suit').forEach(x => x.classList.toggle('active', x === b));
           $('onlinePass1').classList.remove('active');
-          updateColorConfirm();
+          updateOpeningConfirm();
         });
-        content.querySelectorAll('.online-color-bid').forEach(b => b.onclick = () => {
-          selColorBid = Number(b.dataset.val); passed = false;
-          content.querySelectorAll('.online-color-bid').forEach(x => x.classList.toggle('active', x === b));
+        content.querySelectorAll('.online-opening-number').forEach(b => b.onclick = () => {
+          selOpeningBid = Number(b.dataset.val); passed = false;
+          content.querySelectorAll('.online-opening-number').forEach(x => x.classList.toggle('active', x === b));
           $('onlinePass1').classList.remove('active');
-          updateColorConfirm();
+          updateOpeningConfirm();
         });
         $('onlinePass1').onclick = () => {
-          passed = true; selSuit = null; selColorBid = null;
-          content.querySelectorAll('.stage1-suit,.online-color-bid').forEach(x => x.classList.remove('active'));
+          passed = true; selSuit = null; selOpeningBid = null;
+          content.querySelectorAll('.stage1-suit').forEach(x => x.classList.remove('active'));
           $('onlinePass1').classList.add('active');
           if (preview) preview.textContent = 'PASS selected';
           btn.disabled = false;
           btn.style.display = 'block';
           btn.textContent = 'Confirm PASS';
+          updateOpeningConfirm();
         };
-        btn.onclick = (ev) => {
-          ev.preventDefault();
-          if (!passed && (!selSuit || selColorBid === null || selColorBid < 5 || selColorBid > 13)) {
-            if (preview) preview.textContent = 'Pehle rang aur 5–13 ki bol select karein.';
-            return;
-          }
-          btn.disabled = true;
-          btn.textContent = 'Confirm ho raha hai…';
+        btn.onclick = () => {
+          if (!passed && (!selSuit || selOpeningBid === null || selOpeningBid < 5 || selOpeningBid > 13)) return;
           modal.classList.remove('show');
-          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, colorBid: passed ? 0 : selColorBid });
+          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, run: passed ? null : selOpeningBid });
         };
       } else {
         // Match Offline Mode: show BOTH final decision tables together.
-        if (dialog) dialog.classList.add('run-choice-compact');
+        if (dialog) { dialog.classList.remove('rang-bid-compact'); dialog.classList.add('run-choice-compact'); }
         if (title) title.style.display = 'none';
         if (desc) desc.style.display = 'none';
 
@@ -361,9 +353,9 @@
                 ${noOneChoseColor ? '<div style="font-size:11px;margin-top:4px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>' : ''}
               </div>
               <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
-                ${Array.from({length:14 - ((state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2)}, (_, i) => i + ((state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2)).map(n => `<button type="button" class="tool online-run-number" data-val="${n}">${n}</button>`).join('')}
+                ${Array.from({length:12}, (_, i) => i + 2).map(n => `<button type="button" class="tool online-run-number" data-val="${n}">${n}</button>`).join('')}
               </div>
-              <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum ${(state.colorChooser === mySeat) ? Math.max(5, Number(state.colorBid) || 5) : 2} Run • Maximum 13 Run per player • Total par koi limit nahi</div>
+              <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum 2 Run • Maximum 13 Run per player • Total par koi limit nahi</div>
               <button type="button" class="tool" id="confirmOnlineRun" style="width:100%;margin-top:8px">Confirm Run</button>
             </section>
             <section class="bid-panel" style="text-align:center">
@@ -465,7 +457,6 @@
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
-      state.colorBid = 0;
       state.bidOrder = order;
       state.bidIndex = 0;
       state.turn = order[0];
@@ -485,9 +476,12 @@
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
         if (act.choice !== 'PASS') {
+          const openingRun = Number(act.run);
+          if (!Number.isInteger(openingRun) || openingRun < 5 || openingRun > 13) return;
           state.colorChooser = act.seat;
           state.trumpSuit = act.choice;
-          state.colorBid = Math.max(5, Math.min(13, Number(act.colorBid) || 5));
+          state.bidTargets[act.seat] = openingRun;
+          state.bids[act.seat] = String(openingRun);
           dealRestAndBid2();
         } else {
           state.bidIndex++;
@@ -502,12 +496,12 @@
       }
 
       if (state.phase === 'bid2' && act.type === 'bid2') {
-        const minR = (state.colorChooser === act.seat) ? Math.max(5, Number(state.colorBid) || 5) : 2;
+        const minR = 2;
         const run = Math.max(minR, Math.min(13, Number(act.run) || minR));
         state.bidTargets[act.seat] = run;
         state.bids[act.seat] = String(run);
         state.bidIndex++;
-        if (state.bidIndex >= 4) {
+        if (state.bidIndex >= (state.bid2Order || state.bidOrder).length) {
           if (state.bidTargets.reduce((a, b) => a + b, 0) === 11) {
             state.bidTargets[act.seat] += 1;
             state.bids[act.seat] = String(state.bidTargets[act.seat]);
@@ -516,7 +510,7 @@
           state.turn = state.colorChooser >= 0 ? state.colorChooser : state.roundStarter;
           state.notice = `${seatsMeta[state.turn].name} ki baari hai`;
         } else {
-          state.turn = state.bidOrder[state.bidIndex];
+          state.turn = (state.bid2Order || state.bidOrder)[state.bidIndex];
           state.notice = `${seatsMeta[state.turn].name} Bol laga raha hai...`;
         }
         pushState(); renderOnline(); scheduleBot();
@@ -564,8 +558,9 @@
       allHands.forEach(h => sortHand(h, state.trumpSuit));
       state.handCounts = [13, 13, 13, 13];
       state.phase = 'bid2';
+      state.bid2Order = state.colorChooser >= 0 ? state.bidOrder.filter(s => s !== state.colorChooser) : [...state.bidOrder];
       state.bidIndex = 0;
-      state.turn = state.bidOrder[0];
+      state.turn = state.bid2Order[0];
       state.notice = `Hukum: ${SUIT_NAME(state.trumpSuit)} • ${seatsMeta[state.turn].name} Bol laga raha hai...`;
       myHand = [...allHands[mySeat]];
       pushState(); renderOnline(); scheduleBot();
@@ -574,7 +569,7 @@
     function hostFinishRound() {
       for (let s = 0; s < 4; s++) {
         const t = state.bidTargets[s];
-        state.totalScores[s] += (state.tricksWon[s] === t) ? t : -t;
+        state.totalScores[s] += (state.tricksWon[s] >= t) ? t : -t;
       }
       const winIdx = state.totalScores.findIndex(sc => sc >= state.targetScore);
       state.phase = winIdx >= 0 ? 'gameOver' : 'roundOver';
@@ -603,7 +598,7 @@
       if (seatsMeta[state.turn]?.type !== 'bot') return;
       botTimer = setTimeout(() => {
         const s = state.turn;
-        if (state.phase === 'bid1') { const botSuit = botChooseSuit(allHands[s]); handleHostAction({ type: 'bid1', seat: s, choice: botSuit, colorBid: Math.max(5, Math.min(13, estimateStrength(allHands[s], botSuit))) }); }
+        if (state.phase === 'bid1') { const choice = botChooseSuit(allHands[s]); handleHostAction({ type: 'bid1', seat: s, choice, run: choice === 'PASS' ? null : Math.max(5, Math.min(13, estimateStrength(allHands[s], choice))) }); }
         else if (state.phase === 'bid2') handleHostAction({ type: 'bid2', seat: s, run: Math.max(state.colorChooser === s ? 5 : 2, estimateStrength(allHands[s], state.trumpSuit)) });
         else if (state.phase === 'play') {
           const c = botPickCard(s);
@@ -716,7 +711,7 @@
         isOnlineActive = true;
         state = {
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
-          trumpSuit: null, colorChooser: -1, colorBid: 0, bidOrder: [0, 3, 1, 2], bidIndex: 0,
+          trumpSuit: null, colorChooser: -1, bidOrder: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
