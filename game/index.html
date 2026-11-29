@@ -3565,6 +3565,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const bidDialog=$('bidModal').querySelector('.dialog');
   const isFinalChoice=(bidStage===3);
   bidDialog.classList.toggle('run-choice-compact',isFinalChoice);
+  bidDialog.classList.toggle('rang-bid-compact',bidStage===1);
   title.style.display=isFinalChoice?'none':'';
   desc.style.display=isFinalChoice?'none':'';
   content.innerHTML='';
@@ -3572,34 +3573,45 @@ window.addEventListener('DOMContentLoaded',()=>{
   confirm.style.display='block';
   const playerName=names[currentAuctionPlayer]||'Player';
   if(bidStage===1){
-   title.textContent=`${playerName} — Rang Chunein ya PASS`;
-   desc.textContent=`${playerName} apne pehle 5 patte dekhkar rang chunein ya PASS karein.`;
+   title.textContent=`${playerName} — Rang aur Bol Chunein`;
+   desc.textContent=`${playerName} pehle 5 patte dekhkar Rang aur 5–13 mein se Bol chunein, ya PASS karein.`;
    content.innerHTML=`
     <div style="font-size:12px;font-weight:bold;color:#777;text-align:left;margin-bottom:8px">Bidding turn ${auctionIndex+1} of 4</div>
-    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin-bottom:9px">
      <button type="button" class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
      <button type="button" class="tool stage1-suit" data-suit="♥">♥ Paan</button>
      <button type="button" class="tool stage1-suit" data-suit="♦">♦ Eent</button>
      <button type="button" class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
     </div>
+    <div style="font-size:13px;font-weight:900;text-align:center;margin:5px 0">Rang ki Bol • 5–13</div>
+    <div class="bid-number-grid" id="firstColorBidNumbers" style="grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:9px">${Array.from({length:9},(_,i)=>i+5).map(n=>`<button type="button" class="tool first-color-bid" data-val="${n}">${n}</button>`).join('')}</div>
     <button class="tool" id="passHukumBtn" style="width:100%">PASS</button>`;
    preview.textContent='Apne patte dekhkar ek rang chunein ya PASS karein.';
    content.querySelectorAll('.stage1-suit').forEach(btn=>{
     if(btn.dataset.suit===selectedTrump)btn.classList.add('active');
-    btn.addEventListener('click',()=>{selectedTrump=btn.dataset.suit;firstHukumPassed=false;renderBidStage()});
+    btn.addEventListener('click',()=>{selectedTrump=btn.dataset.suit;firstHukumPassed=false;updateFirstColorConfirm()});
    });
+   content.querySelectorAll('.first-color-bid').forEach(btn=>btn.addEventListener('click',()=>{
+    selectedColorRun=Number(btn.dataset.val);
+    content.querySelectorAll('.first-color-bid').forEach(b=>b.classList.toggle('active',b===btn));
+    firstHukumPassed=false;updateFirstColorConfirm();
+   }));
    const passBtn=$('passHukumBtn');
    if(firstHukumPassed)passBtn.classList.add('active');
-   passBtn.addEventListener('click',()=>{firstHukumPassed=true;selectedTrump=null;renderBidStage()});
-   confirm.textContent=firstHukumPassed?'Confirm PASS':selectedTrump?`Confirm ${getSuitName(selectedTrump)}`:'Select Rang / PASS';
-   confirm.disabled=!(firstHukumPassed||selectedTrump);
+   passBtn.addEventListener('click',()=>{firstHukumPassed=true;selectedTrump=null;selectedColorRun=null;content.querySelectorAll('.first-color-bid').forEach(b=>b.classList.remove('active'));updateFirstColorConfirm()});
+   function updateFirstColorConfirm(){
+    confirm.textContent=firstHukumPassed?'Confirm PASS':(selectedTrump&&selectedColorRun!==null?`Confirm ${getSuitName(selectedTrump)}`:'Rang aur 5–13 ki Bol chunein');
+    confirm.disabled=!(firstHukumPassed||(selectedTrump&&selectedColorRun>=5&&selectedColorRun<=13));
+    preview.textContent=firstHukumPassed?'Aapne PASS select kiya.':(selectedTrump&&selectedColorRun!==null?`${getSuitName(selectedTrump)} mein ${selectedColorRun} ki Bol select hai.`:'Pehle Rang aur 5–13 mein se Bol select karein.');
+   }
+   updateFirstColorConfirm();
   }else if(bidStage===2){
    title.textContent=`${playerName} — Bol Chunein`;
    if(fallbackAuction){
-    desc.textContent='Sabhi ne pehle rang par PASS kiya. Hukum 1–13 ya kisi bhi rang mein Color Bol 10–13 chunein.';
+    desc.textContent='Sabhi ne pehle rang par PASS kiya. Hukum Bol 5–13 ya kisi bhi rang mein Color Bol 10–13 chunein.';
     content.innerHTML=`
      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-      <section class="bid-panel"><h3>♠ Hukum Bol (1–13)</h3><div class="bid-number-grid" id="hukumNumbers">${Array.from({length:13},(_,i)=>i+1).map(n=>`<button class="tool hukum-number" data-val="${n}">${n}</button>`).join('')}</div></section>
+      <section class="bid-panel"><h3>♠ Hukum Bol (5–13)</h3><div class="bid-number-grid" id="hukumNumbers">${Array.from({length:9},(_,i)=>i+5).map(n=>`<button class="tool hukum-number" data-val="${n}">${n}</button>`).join('')}</div></section>
       <section class="bid-panel"><h3>Color Bol (10–13)</h3><div class="bid-color-grid" id="colorSuitChoices">${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([s,n])=>`<button class="tool color-pick" data-suit="${s}">${s} ${n}</button>`).join('')}</div><div class="bid-number-grid" id="colorNumbers">${[10,11,12,13].map(n=>`<button class="tool color-number" data-val="${n}">${n}</button>`).join('')}</div></section>
      </div><button class="tool" id="fallbackPassBtn" style="width:100%;margin-top:10px">PASS</button>`;
     content.querySelectorAll('.hukum-number').forEach(btn=>btn.addEventListener('click',()=>{
@@ -3790,7 +3802,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   for(let i=1;i<4;i++)rotatingOrder.push(nextPlayer(rotatingOrder[i-1]));
   auctionOrder=[0,...rotatingOrder.filter(p=>p!==0)];
   auctionIndex=0;currentAuctionPlayer=-1;firstHukumChoices=['PASS','PASS','PASS','PASS'];
-  selectedTrump=null;firstHukumPassed=false;fallbackAuction=false;
+  selectedTrump=null;selectedColorRun=null;firstHukumPassed=false;fallbackAuction=false;
   chooserCommitmentLocked=false;colorChooser=-1;selectedColorRun=null;
   processFirstChoiceTurn();
  }
@@ -3837,7 +3849,12 @@ window.addEventListener('DOMContentLoaded',()=>{
    hands.forEach(sortHand);
    bids=['-','-','-','-'];bidTargets=[0,0,0,0];
    $('notice').textContent=`${names[colorChooser]} ne pehle 5 patton se ${getSuitName(trumpSuit)} Hukum chuna. Ab baaki players apne 13 patton ke hisaab se Run declare karenge.`;
-   if(colorChooser===0){selectedColorRun=null;openBidStage(2);return;}
+   if(colorChooser===0){
+    if(!selectedColorRun||selectedColorRun<5||selectedColorRun>13){$('notice').textContent='Rang ki Bol 5–13 mein se select karein.';return;}
+    bidTargets[colorChooser]=selectedColorRun;bids[colorChooser]=`${selectedColorRun}`;chooserCommitmentLocked=true;
+    auctionCalls[colorChooser]=`${getSuitName(trumpSuit)} Hukum commitment: ${selectedColorRun}`;playerAuctionInfo[colorChooser]='Hukum chooser';
+    beginOtherRunDeclarations();return;
+   }
    bidTargets[colorChooser]=selectedColorRun;
    bids[colorChooser]=`${selectedColorRun}`;
    chooserCommitmentLocked=true;
@@ -4040,7 +4057,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   stopDecisionTimer();
   if(bidStage===1){
    firstHukumChoices[currentAuctionPlayer]=firstHukumPassed?'PASS':selectedTrump;
-   const choseColor=!firstHukumPassed&&!!selectedTrump;
+   const choseColor=!firstHukumPassed&&!!selectedTrump&&selectedColorRun>=5&&selectedColorRun<=13;
+   if(!firstHukumPassed&&!choseColor){$('bidPreview').textContent='Rang aur 5–13 ki Bol dono select karein.';return;}
    if(choseColor)colorChooser=currentAuctionPlayer;
    selectedTrump=null;firstHukumPassed=false;
    $('bidModal').classList.remove('show');
@@ -5724,6 +5742,14 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
     height: 112px !important;
   }
 }
+
+/* Compact first Rang + Bol selector */
+#bidModal .dialog.rang-bid-compact{width:min(92vw,650px)!important;max-width:650px!important;padding:11px 13px!important;max-height:78vh!important;overflow-y:auto!important}
+#bidModal .dialog.rang-bid-compact #bidStageContent .tool{padding:6px 5px!important;font-size:13px!important;min-height:32px!important}
+#bidModal .dialog.rang-bid-compact #bidStageContent .bid-number-grid{gap:5px!important}
+#bidModal .dialog.rang-bid-compact #bidTitle{font-size:18px!important;margin-bottom:4px!important}
+#bidModal .dialog.rang-bid-compact #bidDescription{font-size:11px!important;margin:4px 0 8px!important}
+@media(max-width:700px){#bidModal .dialog.rang-bid-compact{width:94vw!important;padding:8px!important;max-height:74dvh!important}#bidModal .dialog.rang-bid-compact #bidStageContent .tool{font-size:12px!important;padding:5px 3px!important;min-height:29px!important}}
 </style>
 
 
