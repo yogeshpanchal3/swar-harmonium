@@ -3701,23 +3701,36 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(selectedRunTarget===null){preview.textContent='Pehle left table se apna Run 2–13 select karein.';return;}
     if(selectedRunTarget<2||selectedRunTarget>13){preview.textContent='Har player 2 se 13 Run ke beech apna alag target chun sakta hai.';return;}
     runChoiceConfirmed=true;$('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
-    preview.textContent='Aapka Run confirm ho gaya. Ab isi pehle se tay Hukum ke saath game shuru ho raha hai.';
+    preview.textContent='Aapka Run confirm ho gaya. Selection panel band ho raha hai.';
     finishHumanRunAndHukumChoice();
    });
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
     if(!selectedFinalHukumSuit){preview.textContent='Right table mein pehle koi bhi ek Hukum rang chunein.';return;}
     if(selectedFinalHukumBid===null){preview.textContent='Right table mein 10, 11, 12 ya 13 mein se number chunein.';return;}
-    finalHukumConfirmed=true;$('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
-    if(runChoiceConfirmed){
-     preview.textContent='Hukum Color aur Run dono alag-alag confirm ho gaye. Game shuru ho raha hai.';
-     finishHumanRunAndHukumChoice();
-    }else{
-     preview.textContent='Aapka Hukum rang aur 10–13 confirm ho gaya. Ab left wali table mein apna Run chun kar Confirm Run dabayein. Is rang ka Hukum chaaron players par lagega.';
-     startDecisionTimer('bid');
-    }
+    finalHukumConfirmed=true;
+    // Hukum Color is an alternative to Run: save only this table's values,
+    // close the complete selection panel, and continue the round.
+    const chosenSuit=selectedFinalHukumSuit;
+    const chosenBid=selectedFinalHukumBid;
+    trumpSuit=chosenSuit;
+    auctionWinningSuit=chosenSuit;
+    bidTargets[currentAuctionPlayer]=chosenBid;
+    bids[currentAuctionPlayer]=`${chosenBid} ${getSuitName(chosenSuit)} Color`;
+    makerId=currentAuctionPlayer;
+    hands.forEach(sortHand);
+    const otherPlayers=[0,1,2,3].filter(p=>p!==currentAuctionPlayer);
+    otherPlayers.forEach(p=>{
+     const estimate=estimateHandStrength(hands[p],chosenSuit);
+     const target=Math.max(2,Math.min(13,estimate));
+     bidTargets[p]=target;bids[p]=`${target} Run`;
+    });
+    selectedRunTarget=null;selectedFinalHukumSuit=null;selectedFinalHukumBid=null;
+    runChoiceConfirmed=false;finalHukumConfirmed=false;runChoiceIndex++;
+    stopDecisionTimer();
+    $('bidModal').classList.remove('show');
+    finishRunChoicesAndStartPlay();
    });
-   // Either table may be confirmed first. Neither table changes the other's selection.
-   // The game begins only after both independent confirmations are complete.
+   // Either table is an alternative: confirming either one closes BOTH tables.
    confirm.textContent='Sirf Confirm Run dabakar game shuru karein';confirm.disabled=true;confirm.style.display='none';
 
   }
