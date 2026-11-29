@@ -265,8 +265,8 @@
       if (!modal || !content || !btn) return;
 
       let selSuit = null, passed = false, selRun = null;
-      let finalHukumSuit = state.trumpSuit || '♠';
-      let finalHukumBid = null;
+      let finalHukumSuit = state.finalHukumSuit || null;
+      let finalHukumBid = state.finalHukumBid || null;
       let hukumConfirmed = false;
 
       btn.disabled = true;
@@ -323,13 +323,15 @@
           ? (seatsMeta[state.colorChooser]?.name || 'Player')
           : 'किसी ने नहीं';
         const noOneChoseColor = state.colorChooser < 0;
+        const iAmChooser = state.colorChooser === mySeat;
+        const showFinalColorPanel = noOneChoseColor && !state.finalHukumSuit;
         const trumpText = noOneChoseColor ? 'हुकुम में बोलें' : `${state.trumpSuit} ${SUIT_NAME(state.trumpSuit)}`;
         content.innerHTML = `
-          <div class="bid-choice-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
+          <div class="bid-choice-grid" style="display:grid;grid-template-columns:${showFinalColorPanel ? '1fr 1fr' : '1fr'};gap:12px;align-items:start">
             <section class="bid-panel" style="text-align:center">
               <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
               <div style="margin:7px 0 10px;padding:10px 8px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:13px;font-weight:800;line-height:1.45">
-                <div>रंग चुनने वाला: <span style="color:#9a4b20">${chooserName}</span></div>
+                <div>${iAmChooser ? "तुमने रंग चुना" : `रंग चुनने वाला: ${chooserName}`}</div>
                 <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:3px">
                   <span style="font-size:58px;line-height:1;font-weight:900;color:${state.trumpSuit === '♥' || state.trumpSuit === '♦' ? '#c5162e' : '#111'}">${state.trumpSuit || '♠'}</span>
                   <span style="font-size:22px;font-weight:900">${trumpText}</span>
@@ -342,19 +344,19 @@
               <div class="hint" style="font-size:11px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum 2 Run • Maximum 13 Run per player • Total par koi limit nahi</div>
               <button type="button" class="tool" id="confirmOnlineRun" style="width:100%;margin-top:8px">Confirm Run</button>
             </section>
-            <section class="bid-panel" style="text-align:center">
-              <h3>FINAL HUKUM COLOR • 10–13</h3>
+            ${showFinalColorPanel ? `<section class="bid-panel" style="text-align:center">
+              <h3>FINAL HUKUM COLOR • 5–13</h3>
               <div class="bid-color-grid" style="grid-template-columns:1fr 1fr">
                 ${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n]) => `<button type="button" class="tool final-hukum-suit" data-suit="${su}">${su} ${n}</button>`).join('')}
               </div>
               <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr);margin-top:8px">
-                ${[10,11,12,13].map(n => `<button type="button" class="tool final-hukum-number" data-val="${n}">${n}</button>`).join('')}
+                ${Array.from({length:9}, (_,i)=>i+5).map(n => `<button type="button" class="tool final-hukum-number" data-val="${n}">${n}</button>`).join('')}
               </div>
               <div class="hint" style="font-size:11px;font-weight:700;color:#17486f;margin-top:8px">
-                Yahan final Hukum rang aur 10–13 ka number select karein. Ye Run wali table se alag hai.
+                Yahan final Hukum rang aur 5–13 ka number select karein. Ye Run wali table se alag hai.
               </div>
               <button type="button" class="tool" id="confirmOnlineHukum" style="width:100%;margin-top:8px">Confirm Hukum Color</button>
-            </section>
+            </section>` : ''}
           </div>`;
 
         const runButtons = content.querySelectorAll('.online-run-number');
@@ -366,13 +368,13 @@
 
         const suitButtons = content.querySelectorAll('.final-hukum-suit');
         suitButtons.forEach(b => {
-          if (b.dataset.suit === finalHukumSuit) b.classList.add('active');
+          if (finalHukumSuit && b.dataset.suit === finalHukumSuit) b.classList.add('active');
           b.onclick = () => {
             finalHukumSuit = b.dataset.suit;
             hukumConfirmed = false;
             suitButtons.forEach(x => x.classList.toggle('active', x === b));
             $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
-            if (preview) preview.textContent = `Final Hukum rang ${SUIT_NAME(finalHukumSuit)} select hua. Ab 10–13 mein se number chunein.`;
+            if (preview) preview.textContent = `Final Hukum rang ${SUIT_NAME(finalHukumSuit)} select hua. Ab 5–13 mein se number chunein.`;
           };
         });
 
@@ -382,10 +384,11 @@
           hukumConfirmed = false;
           numberButtons.forEach(x => x.classList.toggle('active', x === b));
           $('confirmOnlineHukum').textContent = 'Confirm Hukum Color';
-          if (preview) preview.textContent = `Color Bol ${finalHukumBid} select hua. Hukum Color confirm karein.`;
+          if (preview) preview.textContent = `Hukum Bol ${finalHukumBid} select hua. Hukum Color confirm karein.`;
         });
 
-        $('confirmOnlineHukum').onclick = () => {
+        const confirmHukumBtn = $('confirmOnlineHukum');
+        if (confirmHukumBtn) confirmHukumBtn.onclick = () => {
           if (!finalHukumSuit) {
             if (preview) preview.textContent = 'Right table mein pehle Hukum rang chunein.';
             return;
@@ -395,11 +398,15 @@
             return;
           }
           hukumConfirmed = true;
-          $('confirmOnlineHukum').textContent = 'Hukum Color Confirmed ✓';
+          confirmHukumBtn.textContent = 'Hukum Color Confirmed ✓';
           if (preview) preview.textContent = 'Hukum Color select ho gaya. Ab left table mein Run select karke Confirm Run dabayein.';
         };
 
         $('confirmOnlineRun').onclick = () => {
+          if (showFinalColorPanel && (!hukumConfirmed || !finalHukumSuit || finalHukumBid === null)) {
+            if (preview) preview.textContent = 'Pehle right table mein Hukum rang aur 5–13 ka number select karke Confirm Hukum Color dabayein.';
+            return;
+          }
           if (selRun === null || selRun < 2 || selRun > 13) {
             if (preview) preview.textContent = 'Pehle left table se apna Run 2–13 select karein.';
             return;
@@ -407,7 +414,7 @@
           // Like Offline Mode, the right panel is a separate visual selection;
           // the round's actual Hukum remains the one fixed by the first-five-card choice.
           modal.classList.remove('show');
-          sendAction({ type: 'bid2', run: selRun });
+          sendAction({ type: 'bid2', run: selRun, ...(showFinalColorPanel ? { finalHukumSuit, finalHukumBid } : {}) });
         };
       }
       modal.classList.add('show');
@@ -441,6 +448,9 @@
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
+      state.firstChoices = ['PASS','PASS','PASS','PASS'];
+      state.finalHukumSuit = null;
+      state.finalHukumBid = null;
       state.bidOrder = order;
       state.bidIndex = 0;
       state.turn = order[0];
@@ -459,18 +469,20 @@
       if (!state || act.seat !== state.turn || animBusy) return;
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
-        if (act.choice !== 'PASS') {
-          state.colorChooser = act.seat;
-          state.trumpSuit = act.choice;
+        // Har seat ko apne pehle 5 cards dekhkar Rang ya PASS chunne ka mauka.
+        if (!Array.isArray(state.firstChoices)) state.firstChoices = ['PASS','PASS','PASS','PASS'];
+        state.firstChoices[act.seat] = act.choice === 'PASS' ? 'PASS' : act.choice;
+        state.bidIndex++;
+        if (state.bidIndex >= 4) {
+          const chooser = state.bidOrder.find(seat => state.firstChoices[seat] !== 'PASS');
+          state.colorChooser = chooser === undefined ? -1 : chooser;
+          state.trumpSuit = chooser === undefined ? '♠' : state.firstChoices[chooser];
+          state.notice = chooser === undefined ? 'Kisi ne rang nahi chuna — default Hukum ♠.' : `${seatsMeta[chooser].name} ne ${SUIT_NAME(state.trumpSuit)} Hukum chuna.`;
           dealRestAndBid2();
         } else {
-          state.bidIndex++;
-          if (state.bidIndex >= 4) { state.trumpSuit = '♠'; dealRestAndBid2(); }
-          else {
-            state.turn = state.bidOrder[state.bidIndex];
-            state.notice = `${seatsMeta[state.turn].name} Hukum chun raha hai...`;
-            pushState(); renderOnline(); scheduleBot();
-          }
+          state.turn = state.bidOrder[state.bidIndex];
+          state.notice = `${seatsMeta[state.turn].name} apne pehle 5 patte dekhkar rang chun raha hai ya PASS kar raha hai...`;
+          pushState(); renderOnline(); scheduleBot();
         }
         return;
       }
@@ -478,6 +490,12 @@
       if (state.phase === 'bid2' && act.type === 'bid2') {
         const minR = (state.colorChooser === act.seat) ? 5 : 2;
         const run = Math.max(minR, Math.min(13, Number(act.run) || minR));
+        if (state.colorChooser < 0 && !state.finalHukumSuit && act.finalHukumSuit) {
+          state.finalHukumSuit = act.finalHukumSuit;
+          state.finalHukumBid = Math.max(5, Math.min(13, Number(act.finalHukumBid) || 5));
+          state.trumpSuit = state.finalHukumSuit;
+          allHands.forEach(h => sortHand(h, state.trumpSuit));
+        }
         state.bidTargets[act.seat] = run;
         state.bids[act.seat] = String(run);
         state.bidIndex++;
@@ -578,7 +596,11 @@
       botTimer = setTimeout(() => {
         const s = state.turn;
         if (state.phase === 'bid1') handleHostAction({ type: 'bid1', seat: s, choice: botChooseSuit(allHands[s]) });
-        else if (state.phase === 'bid2') handleHostAction({ type: 'bid2', seat: s, run: Math.max(state.colorChooser === s ? 5 : 2, estimateStrength(allHands[s], state.trumpSuit)) });
+        else if (state.phase === 'bid2') handleHostAction({
+          type: 'bid2', seat: s,
+          run: Math.max(state.colorChooser === s ? 5 : 2, estimateStrength(allHands[s], state.trumpSuit)),
+          ...(state.colorChooser < 0 && !state.finalHukumSuit ? { finalHukumSuit: (botChooseSuit(allHands[s]) === 'PASS' ? '♠' : botChooseSuit(allHands[s])), finalHukumBid: Math.max(5, estimateStrength(allHands[s], state.trumpSuit)) } : {})
+        });
         else if (state.phase === 'play') {
           const c = botPickCard(s);
           if (c) handleHostAction({ type: 'play', seat: s, card: c });
@@ -690,7 +712,7 @@
         isOnlineActive = true;
         state = {
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
-          trumpSuit: null, colorChooser: -1, bidOrder: [0, 3, 1, 2], bidIndex: 0,
+          trumpSuit: null, colorChooser: -1, firstChoices: ['PASS','PASS','PASS','PASS'], finalHukumSuit: null, finalHukumBid: null, bidOrder: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
