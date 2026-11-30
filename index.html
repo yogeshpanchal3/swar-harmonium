@@ -520,6 +520,16 @@
         const el = document.createElement('div');
         el.className = 'black-key absolute top-0 z-10 rounded-b-md select-none cursor-pointer';
         el.style.width = `${blackKeyWidth}px`; el.style.height = '62%';
+
+        const octaveBase = (key.octave - START_OCTAVE) * 7;
+        let p = key.pitchInOctave, inside = 0;
+        if (p === 1) inside = 1;
+        else if (p === 3) inside = 2;
+        else if (p === 6) inside = 4;
+        else if (p === 8) inside = 5;
+        else if (p === 10) inside = 6;
+
+        el.style.left = `${4 + ((octaveBase + inside) * currentKeyWidth) - (blackKeyWidth / 2)}px`;
         el.dataset.noteId = key.id;
         bindKeyEvents(el, key); container.appendChild(el);
       });
