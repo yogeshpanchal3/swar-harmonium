@@ -651,6 +651,30 @@
       const ind = document.getElementById('beatVisualIndicator');
       if(ind) ind.className = 'w-3.5 h-3.5 rounded-full bg-wood-700 border border-wood-500';
     }
+
+    // Computer Keyboard Support (A S D F G H J K L + Black Keys W E T Y U O)
+    const K_MAP = {
+      'KeyA': 0,  'KeyW': 1,  'KeyS': 2,  'KeyE': 3,
+      'KeyD': 4,  'KeyF': 5,  'KeyT': 6,  'KeyG': 7,
+      'KeyY': 8,  'KeyH': 9,  'KeyU': 10, 'KeyJ': 11,
+      'KeyK': 12, 'KeyO': 13, 'KeyL': 14
+    };
+    const pressedKeys = new Set();
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat || pressedKeys.has(e.code) || !K_MAP.hasOwnProperty(e.code)) return;
+      e.preventDefault();
+      pressedKeys.add(e.code);
+      const target = document.querySelector(`[data-note-id="key_${12 + K_MAP[e.code]}"]`);
+      if (target) target.dispatchEvent(new MouseEvent('mousedown'));
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (!K_MAP.hasOwnProperty(e.code)) return;
+      pressedKeys.delete(e.code);
+      const target = document.querySelector(`[data-note-id="key_${12 + K_MAP[e.code]}"]`);
+      if (target) target.dispatchEvent(new MouseEvent('mouseup'));
+    });
   </script>
 </body>
 </html>
