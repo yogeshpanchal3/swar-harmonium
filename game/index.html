@@ -6333,33 +6333,38 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 </style>
 
 
-<style id="baazigar-desktop-cards-plus-20">
+<style id="baazigar-correct-player-and-opponent-card-sizes">
 @media screen and (min-width:701px) {
-  /* Player's 13-card hand: 68x116 -> 82x139 */
-  body > .app-layout > .table .hand.bottom .card {
-    flex: 0 0 82px !important;
-    width: 82px !important;
-    min-width: 82px !important;
-    max-width: 82px !important;
-    height: 139px !important;
-    min-height: 139px !important;
-    margin-left: -15px !important;
+  /* YOU: player's own 13 cards, 20% larger than the original desktop dimensions. */
+  .hand.bottom .card {
+    width: clamp(72px, 7.8vw, 109px) !important;
+    min-width: clamp(72px, 7.8vw, 109px) !important;
+    max-width: clamp(72px, 7.8vw, 109px) !important;
+    height: clamp(109px, 11.52vw, 158px) !important;
+    margin-left: clamp(-33px, -2.16vw, -16px) !important;
   }
-  body > .app-layout > .table .hand.bottom .card:first-child {
-    margin-left: 0 !important;
+  .hand.bottom .card:first-child { margin-left: 0 !important; }
+
+  /* OTHER THREE PLAYERS: reduce card backs by 80% from their base sizes. */
+  .hand.top .card {
+    width: 12px !important;
+    min-width: 12px !important;
+    height: 17px !important;
+    margin-left: -5px !important;
+    border-width: 1px !important;
   }
-  /* Computer opponents' card backs */
-  body > .app-layout > .table .hand.top .card {
-    width: 62px !important;
-    min-width: 62px !important;
-    height: 91px !important;
+  .hand.top .card:first-child { margin-left: 0 !important; }
+
+  .hand.left .card,
+  .hand.right .card {
+    width: 16px !important;
+    min-width: 16px !important;
+    height: 23px !important;
+    margin-top: -13px !important;
+    border-width: 1px !important;
   }
-  body > .app-layout > .table .hand.left .card,
-  body > .app-layout > .table .hand.right .card {
-    width: 84px !important;
-    min-width: 84px !important;
-    height: 120px !important;
-  }
+  .hand.left .card:first-child,
+  .hand.right .card:first-child { margin-top: 0 !important; }
 }
 </style>
 
