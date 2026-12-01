@@ -5884,5 +5884,160 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
+
+<style id="baazigar-desktop-hand-fit-and-mobile-premium-theme">
+/* Desktop: fit all thirteen cards inside the hand tray; never crop the edge cards. */
+@media screen and (min-width:701px){
+  body > .app-layout > .table .hand.bottom{
+    left:50% !important;
+    width:calc(100% - 24px) !important;
+    max-width:calc(100% - 24px) !important;
+    padding:8px 12px 10px !important;
+    box-sizing:border-box !important;
+    display:flex !important;
+    justify-content:center !important;
+    align-items:flex-start !important;
+    overflow:visible !important;
+  }
+  body > .app-layout > .table .hand.bottom .card{
+    flex:0 1 clamp(48px,4.1vw,66px) !important;
+    width:clamp(48px,4.1vw,66px) !important;
+    min-width:0 !important;
+    max-width:66px !important;
+    height:clamp(82px,10.5vh,112px) !important;
+    min-height:0 !important;
+    margin-left:clamp(-10px,-.55vw,-5px) !important;
+    box-sizing:border-box !important;
+  }
+  body > .app-layout > .table .hand.bottom .card:first-child{margin-left:0 !important}
+}
+
+/* Mobile: compact premium card-table layout inspired by the supplied reference. */
+@media screen and (max-width:700px){
+  html,body{
+    width:100% !important;
+    min-width:0 !important;
+    overflow-x:hidden !important;
+    background:#edf3ff !important;
+  }
+  body{
+    padding:0 !important;
+    color:#18385e !important;
+    background:linear-gradient(180deg,#f5f7ef 0,#edf3ff 90px,#eaf1ff 100%) !important;
+  }
+  body > .app-layout{
+    width:100% !important;
+    max-width:100vw !important;
+    min-width:0 !important;
+    margin:0 auto !important;
+    padding:8px 10px 22px !important;
+    box-sizing:border-box !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:12px !important;
+    align-items:stretch !important;
+  }
+  body > .app-layout > .table{
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    height:auto !important;
+    min-height:clamp(430px,59vh,590px) !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:12px 10px 14px !important;
+    box-sizing:border-box !important;
+    border:6px solid transparent !important;
+    border-radius:34px !important;
+    background:
+      linear-gradient(145deg,#164a7e 0%,#123c6d 48%,#0c315b 100%) padding-box,
+      conic-gradient(from 20deg,#ef4e61,#f6c84a,#21b68b,#398ce9,#ef4e61) border-box !important;
+    box-shadow:0 9px 22px rgba(20,54,92,.22),inset 0 0 0 2px rgba(255,255,255,.18) !important;
+    overflow:visible !important;
+    position:relative !important;
+  }
+  body > .app-layout > .table:before{
+    content:"" !important;
+    position:absolute !important;
+    inset:8px !important;
+    border:1px solid rgba(218,235,255,.3) !important;
+    border-radius:25px !important;
+    pointer-events:none !important;
+    z-index:0 !important;
+  }
+  body > .app-layout > .table .topbar{z-index:5 !important}
+  body > .app-layout > .table .notice,
+  body > .app-layout > .table .status,
+  body > .app-layout > .table .trump-marker,
+  body > .app-layout > .table .seat,
+  body > .app-layout > .table .turn-countdown,
+  body > .app-layout > .table .play-slot{z-index:2 !important}
+  body > .app-layout > .table .seat .name,
+  body > .app-layout > .table .seat .score,
+  body > .app-layout > .table .seat .avatar{font-size:clamp(10px,2.8vw,13px) !important}
+  /* Keep the player's cards in a tidy two-row grid, all thirteen visible without horizontal clipping. */
+  body > .app-layout > .table .hand.bottom{
+    position:relative !important;
+    left:auto !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:none !important;
+    width:100% !important;
+    max-width:100% !important;
+    height:auto !important;
+    min-height:0 !important;
+    margin:clamp(118px,18vh,155px) auto 0 !important;
+    padding:10px 8px 12px !important;
+    box-sizing:border-box !important;
+    display:grid !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    grid-auto-rows:auto !important;
+    gap:7px !important;
+    justify-content:stretch !important;
+    align-items:stretch !important;
+    overflow:visible !important;
+    background:linear-gradient(180deg,rgba(242,247,255,.98),rgba(222,235,255,.98)) !important;
+    border:1px solid #a9c3e3 !important;
+    border-radius:16px !important;
+    box-shadow:0 5px 14px rgba(7,31,65,.18) !important;
+    z-index:30 !important;
+  }
+  body > .app-layout > .table .hand.bottom .card{
+    position:relative !important;
+    flex:none !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:clamp(76px,14vh,108px) !important;
+    min-height:0 !important;
+    margin:0 !important;
+    border-radius:9px !important;
+    box-shadow:0 3px 7px rgba(0,0,0,.2) !important;
+  }
+  body > .app-layout > .table .hand.bottom .card:first-child{margin:0 !important}
+  /* Score/info and promotional areas follow the table naturally on phones. */
+  body > .app-layout > :not(.table){
+    width:100% !important;
+    max-width:100% !important;
+    box-sizing:border-box !important;
+  }
+  body > .app-layout .sidebar,
+  body > .app-layout .side-panel{
+    width:100% !important;
+    max-width:100% !important;
+  }
+}
+@media screen and (max-width:390px){
+  body > .app-layout > .table .hand.bottom{
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    gap:5px !important;
+    padding:8px 6px 10px !important;
+  }
+  body > .app-layout > .table .hand.bottom .card{
+    height:clamp(68px,12vh,92px) !important;
+  }
+}
+</style>
+
 </body>
 </html>
