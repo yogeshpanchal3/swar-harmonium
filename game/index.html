@@ -6332,5 +6332,36 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
+
+<style id="baazigar-desktop-cards-plus-20">
+@media screen and (min-width:701px) {
+  /* Player's 13-card hand: 68x116 -> 82x139 */
+  body > .app-layout > .table .hand.bottom .card {
+    flex: 0 0 82px !important;
+    width: 82px !important;
+    min-width: 82px !important;
+    max-width: 82px !important;
+    height: 139px !important;
+    min-height: 139px !important;
+    margin-left: -15px !important;
+  }
+  body > .app-layout > .table .hand.bottom .card:first-child {
+    margin-left: 0 !important;
+  }
+  /* Computer opponents' card backs */
+  body > .app-layout > .table .hand.top .card {
+    width: 62px !important;
+    min-width: 62px !important;
+    height: 91px !important;
+  }
+  body > .app-layout > .table .hand.left .card,
+  body > .app-layout > .table .hand.right .card {
+    width: 84px !important;
+    min-width: 84px !important;
+    height: 120px !important;
+  }
+}
+</style>
+
 </body>
 </html>
