@@ -6041,3 +6041,90 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 
 </body>
 </html>
+
+<style id="baazigar-mobile-bid-selector-layer-fix-v2">
+/* Mobile fix: keep the player's hand below the bidding dialog so it never
+   covers Rang/number/Confirm controls. The dialog itself scrolls if needed. */
+@media screen and (max-width:700px){
+  #bidModal.modal.show{
+    position:fixed !important;
+    inset:0 !important;
+    z-index:10000 !important;
+    display:flex !important;
+    align-items:flex-start !important;
+    justify-content:center !important;
+    box-sizing:border-box !important;
+    padding:calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    background:rgba(4,18,35,.72) !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  #bidModal .dialog,
+  #bidModal .dialog.rang-bid-compact,
+  #bidModal .dialog.run-choice-compact{
+    position:relative !important;
+    z-index:10001 !important;
+    width:min(96vw,560px) !important;
+    max-width:560px !important;
+    max-height:calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;
+    height:auto !important;
+    min-height:0 !important;
+    margin:0 auto !important;
+    padding:10px 9px !important;
+    box-sizing:border-box !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain !important;
+    touch-action:pan-y !important;
+  }
+  #bidModal #bidContent,
+  #bidModal #bidStageContent{
+    position:relative !important;
+    z-index:10002 !important;
+    min-width:0 !important;
+    width:100% !important;
+    pointer-events:auto !important;
+  }
+  #bidModal .tool,
+  #bidModal button{
+    position:relative !important;
+    z-index:10003 !important;
+    pointer-events:auto !important;
+    touch-action:manipulation !important;
+  }
+  /* Hand stays in its original 7 + 6 card layout, behind the selector. */
+  body > .app-layout > .table .hand.bottom,
+  .hand.bottom#hand0{
+    z-index:20 !important;
+  }
+}
+@media screen and (max-width:700px) and (orientation:portrait){
+  body > .app-layout > .table .hand.bottom{
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    gap:5px !important;
+    margin-top:clamp(82px,12vh,118px) !important;
+  }
+  body > .app-layout > .table .hand.bottom .card{
+    height:clamp(68px,10.5vh,88px) !important;
+    min-width:0 !important;
+    max-width:100% !important;
+  }
+  #bidModal .dialog.rang-bid-compact #bidStageContent .stage1-suit,
+  #bidModal .dialog.rang-bid-compact #firstColorBidNumbers .tool,
+  #bidModal .dialog.rang-bid-compact #passHukumBtn,
+  #bidModal .dialog.rang-bid-compact #confirmBidBtn{
+    min-height:34px !important;
+    height:auto !important;
+    padding:6px 4px !important;
+    font-size:12px !important;
+    line-height:1.15 !important;
+  }
+  #bidModal .dialog.rang-bid-compact #confirmBidBtn{
+    position:sticky !important;
+    bottom:0 !important;
+    z-index:10004 !important;
+    box-shadow:0 -3px 8px rgba(255,255,255,.9) !important;
+  }
+}
+</style>
