@@ -177,9 +177,11 @@
         else if (suit !== trump && counts[suit] === 1 && trumpCount >= 3) points += 0.12;
       }
 
-      // Five cards are only the bidding information. Never inspect the later 8 cards.
-      // This conversion is deliberately bounded to the legal 5-13 opening range.
-      return Math.max(5, Math.min(13, Math.round(5 + points * 2.0)));
+      // Conservative estimate from ONLY the opening five cards.
+      // Weak hands must PASS; do not automatically raise just because another
+      // player has bid. 7 is the absolute auction ceiling.
+      if (points < 1.00) return 0;
+      return Math.max(5, Math.min(7, Math.floor(4 + points * 0.90)));
     }
 
     function botChooseSuit(hand) {
@@ -332,8 +334,8 @@
         const minBid = Math.max(5, highest + 1);
         title.textContent = 'Step 1: Rang aur Bol Chunein';
         desc.textContent = highest > 0
-          ? `Pichhli boli ${highest} hai. Ab ${minBid}–13 ya PASS chunein.`
-          : 'Pehle 5 patte dekhkar Rang aur 5–13 ki boli chunein.';
+          ? `Pichhli boli ${highest} hai. Ab ${minBid}–7 ya PASS chunein.`
+          : 'Pehle 5 patte dekhkar Rang aur 5–7 ki boli chunein.';
         content.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
             <button class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
@@ -341,9 +343,9 @@
             <button class="tool stage1-suit" data-suit="♦">♦ Eent</button>
             <button class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
           </div>
-          <div style="font-weight:800;margin:8px 0">Bol Number (${minBid}–13)</div>
+          <div style="font-weight:800;margin:8px 0">Bol Number (${minBid}–7)</div>
           <div id="colorBidNumbers" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px">
-            ${Array.from({length:14-minBid},(_,i)=>minBid+i).map(n=>`<button type="button" class="tool stage1-number" data-bid="${n}">${n}</button>`).join('')}
+            ${Array.from({length:Math.max(0,8-minBid)},(_,i)=>minBid+i).map(n=>`<button type="button" class="tool stage1-number" data-bid="${n}">${n}</button>`).join('')}
           </div>
           <button class="tool" id="onlinePass1" style="width:100%">PASS</button>`;
         content.querySelectorAll('.stage1-suit').forEach(b => b.onclick = () => {
@@ -531,7 +533,7 @@
       if (state.phase === 'bid1' && act.type === 'bid1') {
         if (act.choice !== 'PASS') {
           const minBid = Math.max(5, (Number(state.highestColorBid) || 0) + 1);
-          const bid = Math.max(minBid, Math.min(13, Number(act.bid) || minBid));
+          const bid = Math.max(minBid, Math.min(7, Number(act.bid) || minBid));
           state.highestColorBid = bid;
           state.colorChooser = act.seat;
           state.trumpSuit = act.choice;
@@ -545,7 +547,8 @@
         // Three consecutive passes end the auction after a bid;
         // four passes end it when nobody opened.
         const passesNeeded = state.highestColorBid > 0 ? 3 : 4;
-        if (state.colorBidPasses >= passesNeeded) {
+        // A legal bid of 7 wins immediately: no higher bid is permitted.
+        if (state.highestColorBid >= 7 || state.colorBidPasses >= passesNeeded) {
           if (state.highestColorBid <= 0) {
             state.colorChooser = -1;
             state.trumpSuit = '♠';
@@ -674,7 +677,7 @@
             const estimate = estimateFiveCardRun(openingFive, suit);
             if (estimate > bestEstimate) { bestEstimate = estimate; bestSuit = suit; }
           }
-          if (bestSuit && bestEstimate >= minBid) {
+          if (bestSuit && bestEstimate >= minBid && minBid <= 7) {
             handleHostAction({ type: 'bid1', seat: s, choice: bestSuit, bid: bestEstimate });
           } else {
             handleHostAction({ type: 'bid1', seat: s, choice: 'PASS', bid: 0 });
