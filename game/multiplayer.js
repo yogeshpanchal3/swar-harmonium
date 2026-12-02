@@ -573,6 +573,7 @@
       state.bid3Order = [];
       state.bid3Index = 0;
       state.highestColorBid = 0;
+      state.roundScored = false;
       state.colorBidPasses = 0;
       state.colorBidLastRaiser = -1;
       state.bid2Order = order.slice();
@@ -600,6 +601,8 @@
           const minBid = Math.max(5, (Number(state.highestColorBid) || 0) + 1);
           const bid = Math.max(minBid, Math.min(7, Number(act.bid) || minBid));
           state.highestColorBid = bid;
+          state.bids[act.seat] = String(bid); // show bid number only; keep selected suit hidden in the bid display
+          state.bidTargets[act.seat] = bid;
           state.colorChooser = act.seat;
           state.trumpSuit = act.choice;
           state.colorBidLastRaiser = act.seat;
@@ -775,9 +778,15 @@
     }
 
     function hostFinishRound() {
+      // Guard against duplicate scoring if the last-trick callback fires more than once.
+      if (!isHost || !state || state.roundScored) return;
+      state.roundScored = true;
       for (let s = 0; s < 4; s++) {
-        const t = state.bidTargets[s];
-        state.totalScores[s] += (state.tricksWon[s] === t) ? t : -t;
+        const target = Number(state.bidTargets[s]) || 0;
+        const won = Number(state.tricksWon[s]) || 0;
+        if (target <= 0) continue;
+        // A bid succeeds when the player makes at least the declared number of runs.
+        state.totalScores[s] += (won >= target) ? target : -target;
       }
       const winIdx = state.totalScores.findIndex(sc => sc >= state.targetScore);
       state.phase = winIdx >= 0 ? 'gameOver' : 'roundOver';
@@ -946,7 +955,7 @@
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
           trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, hukumWinningBid: 0, hukumWinnerBidIndex: -1, bid3Order: [], bid3Index: 0, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
-          totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
+          totalScores: [0, 0, 0, 0], roundScored: false, trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
         await fbDb.ref(`rooms/${activeRoomCode}/status`).set('playing');
         $('onlineLobbyModal').classList.remove('show');
