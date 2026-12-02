@@ -23,6 +23,8 @@
     let seatsMeta = [];
     let fullDeck = [];
     let allHands = [[], [], [], []];
+    // Immutable snapshot: bot bidding must be based only on the first five cards.
+    let firstFiveHands = [[], [], [], []];
     let myHand = [];
     let state = null;
     let botTimer = null;
@@ -133,6 +135,51 @@
         if (s === trump && cs.length >= 3) pts += (cs.length - 2) * 0.35;
       }
       return Math.max(2, Math.min(13, Math.round(pts * (hand.length >= 12 ? 0.68 : 1))));
+    }
+
+
+    // Bot auction decision: evaluate ONLY the five cards dealt before the color choice.
+    // Scale honor strength and suit/trump length into a 5-13 run estimate.
+    function estimateFiveCardRun(hand, trump) {
+      if (!Array.isArray(hand) || hand.length !== 5) return 2;
+      const rankPower = { A: 1.00, K: 0.68, Q: 0.42, J: 0.24, '10': 0.12 };
+      let points = 0;
+      const counts = { '♠': 0, '♥': 0, '♣': 0, '♦': 0 };
+
+      for (const card of hand) counts[card.s] = (counts[card.s] || 0) + 1;
+
+      for (const suit of SUITS) {
+        const cards = hand.filter(c => c.s === suit).sort((a, b) => b.v - a.v);
+        const n = cards.length;
+        if (!n) continue;
+
+        cards.forEach((card, index) => {
+          let value = rankPower[card.r] || 0;
+          if (card.r === 'K' && n >= 2) value += 0.10;
+          if (card.r === 'Q' && n >= 3) value += 0.08;
+          if (card.r === 'J' && n >= 4) value += 0.05;
+          if (index > 0 && card.r !== 'A') value *= (n >= 3 ? 0.78 : 0.58);
+          if (suit === trump) value *= 1.28;
+          points += value;
+        });
+
+        if (suit === trump) {
+          if (n >= 2) points += (n - 1) * 0.34;
+          if (n >= 4) points += (n - 3) * 0.30;
+        } else if (n === 1 && (cards[0].r === 'A' || cards[0].r === 'K')) {
+          points += 0.08;
+        }
+      }
+
+      const trumpCount = counts[trump] || 0;
+      for (const suit of SUITS) {
+        if (suit !== trump && counts[suit] === 0 && trumpCount >= 2) points += 0.38;
+        else if (suit !== trump && counts[suit] === 1 && trumpCount >= 3) points += 0.12;
+      }
+
+      // Five cards are only the bidding information. Never inspect the later 8 cards.
+      // This conversion is deliberately bounded to the legal 5-13 opening range.
+      return Math.max(5, Math.min(13, Math.round(5 + points * 2.0)));
     }
 
     function botChooseSuit(hand) {
@@ -434,6 +481,7 @@
       clearTimeout(botTimer);
       fullDeck = makeDeck();
       allHands = [fullDeck.slice(0, 5), fullDeck.slice(5, 10), fullDeck.slice(10, 15), fullDeck.slice(15, 20)];
+      firstFiveHands = allHands.map(h => h.map(c => ({ ...c })));
       allHands.forEach(h => sortHand(h, null));
       const order = [state.roundStarter];
       for (let i = 1; i < 4; i++) order.push(nextSeat(order[i - 1]));
@@ -578,7 +626,12 @@
       botTimer = setTimeout(() => {
         const s = state.turn;
         if (state.phase === 'bid1') handleHostAction({ type: 'bid1', seat: s, choice: botChooseSuit(allHands[s]) });
-        else if (state.phase === 'bid2') handleHostAction({ type: 'bid2', seat: s, run: Math.max(state.colorChooser === s ? 5 : 2, estimateStrength(allHands[s], state.trumpSuit)) });
+        else if (state.phase === 'bid2') {
+          const openingFive = firstFiveHands[s];
+          const fiveCardEstimate = estimateFiveCardRun(openingFive, state.trumpSuit);
+          const minRun = state.colorChooser === s ? 5 : 2;
+          handleHostAction({ type: 'bid2', seat: s, run: Math.max(minRun, fiveCardEstimate) });
+        }
         else if (state.phase === 'play') {
           const c = botPickCard(s);
           if (c) handleHostAction({ type: 'play', seat: s, card: c });
