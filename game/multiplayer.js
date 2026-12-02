@@ -328,8 +328,12 @@
         if (dialog) dialog.classList.remove('run-choice-compact');
         if (title) title.style.display = '';
         if (desc) desc.style.display = '';
-        if (title) title.textContent = 'Step 1: Hukum Chunein ya PASS';
-        if (desc) desc.textContent = 'Pehle 5 patte dekhkar Hukum chunein ya PASS karein.';
+        const highest = Number(state.highestColorBid) || 0;
+        const minBid = Math.max(5, highest + 1);
+        title.textContent = 'Step 1: Rang aur Bol Chunein';
+        desc.textContent = highest > 0
+          ? `Pichhli boli ${highest} hai. Ab ${minBid}–13 ya PASS chunein.`
+          : 'Pehle 5 patte dekhkar Rang aur 5–13 ki boli chunein.';
         content.innerHTML = `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
             <button class="tool stage1-suit" data-suit="♠">♠ Hukam</button>
@@ -337,19 +341,34 @@
             <button class="tool stage1-suit" data-suit="♦">♦ Eent</button>
             <button class="tool stage1-suit" data-suit="♣">♣ Chidi</button>
           </div>
+          <div style="font-weight:800;margin:8px 0">Bol Number (${minBid}–13)</div>
+          <div id="colorBidNumbers" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px">
+            ${Array.from({length:14-minBid},(_,i)=>minBid+i).map(n=>`<button type="button" class="tool stage1-number" data-bid="${n}">${n}</button>`).join('')}
+          </div>
           <button class="tool" id="onlinePass1" style="width:100%">PASS</button>`;
         content.querySelectorAll('.stage1-suit').forEach(b => b.onclick = () => {
-          selSuit = b.dataset.suit; passed = false;
+          selSuit = b.dataset.suit;
           content.querySelectorAll('.stage1-suit').forEach(x => x.classList.toggle('active', x === b));
-          $('onlinePass1').classList.remove('active');
-          if (preview) preview.textContent = `Selected Hukum: ${SUIT_NAME(selSuit)}`;
-          btn.disabled = false;
-          btn.style.display = 'block';
-          btn.textContent = `Confirm ${SUIT_NAME(selSuit)}`;
+          updateColorConfirm();
         });
+        content.querySelectorAll('.stage1-number').forEach(b => b.onclick = () => {
+          selRun = Number(b.dataset.bid);
+          content.querySelectorAll('.stage1-number').forEach(x => x.classList.toggle('active', x === b));
+          updateColorConfirm();
+        });
+        function updateColorConfirm() {
+          passed = false;
+          $('onlinePass1').classList.remove('active');
+          btn.disabled = !(selSuit && selRun);
+          btn.style.display = (selSuit && selRun) ? 'block' : 'none';
+          btn.textContent = selSuit && selRun ? `Confirm ${SUIT_NAME(selSuit)} – ${selRun}` : 'Rang aur Number chunein';
+          if (preview) preview.textContent = selSuit && selRun
+            ? `${SUIT_NAME(selSuit)} – ${selRun} Run ki boli`
+            : 'Pehle Rang aur number dono chunein';
+        }
         $('onlinePass1').onclick = () => {
-          passed = true; selSuit = null;
-          content.querySelectorAll('.stage1-suit').forEach(x => x.classList.remove('active'));
+          passed = true; selSuit = null; selRun = null;
+          content.querySelectorAll('.stage1-suit,.stage1-number').forEach(x => x.classList.remove('active'));
           $('onlinePass1').classList.add('active');
           if (preview) preview.textContent = 'PASS selected';
           btn.disabled = false;
@@ -358,7 +377,7 @@
         };
         btn.onclick = () => {
           modal.classList.remove('show');
-          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit });
+          sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, bid: passed ? 0 : selRun });
         };
       } else {
         // Match Offline Mode: show BOTH final decision tables together.
@@ -489,6 +508,9 @@
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
+      state.highestColorBid = 0;
+      state.colorBidPasses = 0;
+      state.colorBidLastRaiser = -1;
       state.bidOrder = order;
       state.bidIndex = 0;
       state.turn = order[0];
@@ -508,17 +530,34 @@
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
         if (act.choice !== 'PASS') {
+          const minBid = Math.max(5, (Number(state.highestColorBid) || 0) + 1);
+          const bid = Math.max(minBid, Math.min(13, Number(act.bid) || minBid));
+          state.highestColorBid = bid;
           state.colorChooser = act.seat;
           state.trumpSuit = act.choice;
+          state.colorBidLastRaiser = act.seat;
+          state.colorBidPasses = 0;
+        } else {
+          state.colorBidPasses = (Number(state.colorBidPasses) || 0) + 1;
+        }
+
+        // After a raise, all other seats get a chance to overcall.
+        // Three consecutive passes end the auction after a bid;
+        // four passes end it when nobody opened.
+        const passesNeeded = state.highestColorBid > 0 ? 3 : 4;
+        if (state.colorBidPasses >= passesNeeded) {
+          if (state.highestColorBid <= 0) {
+            state.colorChooser = -1;
+            state.trumpSuit = '♠';
+          }
           dealRestAndBid2();
         } else {
-          state.bidIndex++;
-          if (state.bidIndex >= 4) { state.trumpSuit = '♠'; dealRestAndBid2(); }
-          else {
-            state.turn = state.bidOrder[state.bidIndex];
-            state.notice = `${seatsMeta[state.turn].name} Hukum chun raha hai...`;
-            pushState(); renderOnline(); scheduleBot();
-          }
+          state.bidIndex = (Number(state.bidIndex) + 1) % 4;
+          state.turn = state.bidOrder[state.bidIndex];
+          state.notice = state.highestColorBid > 0
+            ? `${seatsMeta[state.turn].name} ki baari: ${state.highestColorBid + 1}–13 ya PASS`
+            : `${seatsMeta[state.turn].name} Rang aur 5–13 ki boli chunein`;
+          pushState(); renderOnline(); scheduleBot();
         }
         return;
       }
@@ -625,7 +664,22 @@
       if (seatsMeta[state.turn]?.type !== 'bot') return;
       botTimer = setTimeout(() => {
         const s = state.turn;
-        if (state.phase === 'bid1') handleHostAction({ type: 'bid1', seat: s, choice: botChooseSuit(allHands[s]) });
+        if (state.phase === 'bid1') {
+          const openingFive = firstFiveHands[s];
+          const highest = Number(state.highestColorBid) || 0;
+          const minBid = Math.max(5, highest + 1);
+          let bestSuit = null;
+          let bestEstimate = 0;
+          for (const suit of SUITS) {
+            const estimate = estimateFiveCardRun(openingFive, suit);
+            if (estimate > bestEstimate) { bestEstimate = estimate; bestSuit = suit; }
+          }
+          if (bestSuit && bestEstimate >= minBid) {
+            handleHostAction({ type: 'bid1', seat: s, choice: bestSuit, bid: bestEstimate });
+          } else {
+            handleHostAction({ type: 'bid1', seat: s, choice: 'PASS', bid: 0 });
+          }
+        }
         else if (state.phase === 'bid2') {
           const openingFive = firstFiveHands[s];
           const fiveCardEstimate = estimateFiveCardRun(openingFive, state.trumpSuit);
