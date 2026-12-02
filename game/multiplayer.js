@@ -184,6 +184,31 @@
       return Math.max(5, Math.min(7, Math.floor(4 + points * 0.90)));
     }
 
+    // Estimate a realistic RUN from the complete 13-card hand and the final Hukum.
+    // This is intentionally separate from the opening 5-card auction estimate.
+    function estimateFullHandRun(hand, trump) {
+      if (!Array.isArray(hand) || hand.length !== 13) return 2;
+      let expected = 0;
+      const honor = { A: 1.0, K: 0.62, Q: 0.34, J: 0.16 };
+      const counts = Object.fromEntries(SUITS.map(s => [s, hand.filter(c => c.s === s).length]));
+      for (const suit of SUITS) {
+        const cards = hand.filter(c => c.s === suit).sort((a,b) => b.v-a.v);
+        const n = cards.length;
+        cards.forEach((c, i) => {
+          let v = honor[c.r] || 0;
+          if (c.r === 'K' && n >= 2) v += 0.12;
+          if (c.r === 'Q' && n >= 3) v += 0.08;
+          if (i > 0 && c.r !== 'A') v *= 0.55;
+          if (suit === trump) v *= 1.25;
+          expected += v;
+        });
+        if (suit === trump && n >= 2) expected += (n - 1) * 0.38;
+        if (suit !== trump && n === 0 && (counts[trump] || 0) >= 3) expected += 0.55;
+      }
+      // Keep bot declarations conservative; no automatic jump to 7/13.
+      return Math.max(2, Math.min(13, Math.round(expected * 0.82)));
+    }
+
     function botChooseSuit(hand) {
       let best = 'PASS', maxS = 0.85;
       for (const s of SUITS) {
@@ -469,8 +494,33 @@
           $('confirmOnlineHukum').onclick=()=>{
             if(!finalHukumSuit){if(preview)preview.textContent='Pehle Hukum Color ka rang chunein.';return;}
             if(finalHukumBid===null){if(preview)preview.textContent='Ab Hukum Color ka 10–13 number chunein.';return;}
-            modal.classList.remove('show');
-            sendAction({type:'bid2',mode:'hukum',hukumSuit:finalHukumSuit,hukumBid:finalHukumBid});
+            // Hukum selection is step one. The same player must now declare
+            // a separate RUN from the complete 13-card hand before playing.
+            const chosenSuit = finalHukumSuit;
+            const chosenHukumBid = finalHukumBid;
+            content.innerHTML = `
+              <section class="bid-panel" style="text-align:center;width:100%;box-sizing:border-box">
+                <h3>HUKUM COLOR CONFIRMED</h3>
+                <div style="margin:8px 0 12px;padding:10px;border:2px solid #d4a84d;border-radius:10px;background:#fff5dc;font-weight:900;font-size:18px">
+                  ${chosenSuit} ${SUIT_NAME(chosenSuit)} • ${chosenHukumBid}
+                </div>
+                <h3>AB APNI RUN BOLEIN • 13 CARDS</h3>
+                <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
+                  ${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool hukum-run-number" data-val="${n}">${n}</button>`).join('')}
+                </div>
+                <button type="button" class="tool" id="confirmHukumAndRun" style="width:100%;margin-top:10px">Confirm Hukum + RUN</button>
+              </section>`;
+            let chosenRun = null;
+            content.querySelectorAll('.hukum-run-number').forEach(b=>b.onclick=()=>{
+              chosenRun=Number(b.dataset.val);
+              content.querySelectorAll('.hukum-run-number').forEach(x=>x.classList.toggle('active',x===b));
+              if(preview) preview.textContent=`Hukum ${SUIT_NAME(chosenSuit)} ${chosenHukumBid} • RUN ${chosenRun}`;
+            });
+            $('confirmHukumAndRun').onclick=()=>{
+              if(chosenRun===null){if(preview)preview.textContent='Pehle 2–13 mein se apni RUN chunein.';return;}
+              modal.classList.remove('show');
+              sendAction({type:'bid2',mode:'hukum',hukumSuit:chosenSuit,hukumBid:chosenHukumBid,run:chosenRun});
+            };
           };
         }
       }
@@ -506,6 +556,8 @@
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
+      state.leadPlayer = -1;
+      state.hukumLeadPlayer = -1;
       state.highestColorBid = 0;
       state.colorBidPasses = 0;
       state.colorBidLastRaiser = -1;
@@ -566,19 +618,24 @@
 
       if (state.phase === 'bid2' && act.type === 'bid2') {
         const isChooser = state.colorChooser === act.seat;
+        const run = Number(act.run);
+        const minR = isChooser ? Math.max(5, Number(state.highestColorBid) || 5) : 2;
+        if (!Number.isInteger(run) || run < minR || run > 13) return;
+
         if (act.mode === 'hukum' && !isChooser) {
           const suitOK = SUITS.includes(act.hukumSuit);
           const hukumBid = Number(act.hukumBid);
           if (!suitOK || !Number.isInteger(hukumBid) || hukumBid < 10 || hukumBid > 13) return;
-          state.bidModes[act.seat] = 'hukum';
+          // The selected Hukum suit becomes the actual trump immediately.
+          state.trumpSuit = act.hukumSuit;
           state.hukumChoices[act.seat] = { suit: act.hukumSuit, bid: hukumBid };
-          // Hukum Color is a separate choice; its 10–13 call is recorded as this player's declared target.
-          state.bidTargets[act.seat] = hukumBid;
-          state.bids[act.seat] = `Hukum ${act.hukumSuit} ${hukumBid}`;
+          state.bidModes[act.seat] = 'hukum+run';
+          // A Hukum chooser must ALSO declare a separate RUN from 2–13.
+          state.bidTargets[act.seat] = run;
+          state.bids[act.seat] = `Hukum ${act.hukumSuit} ${hukumBid} • Run: ${run}`;
+          // First player who selects Hukum Color becomes the opening leader.
+          if (state.hukumLeadPlayer < 0) state.hukumLeadPlayer = act.seat;
         } else {
-          const minR = isChooser ? Math.max(5, Number(state.highestColorBid) || 5) : 2;
-          const run = Number(act.run);
-          if (!Number.isInteger(run) || run < minR || run > 13) return;
           state.bidModes[act.seat] = 'run';
           state.bidTargets[act.seat] = run;
           state.bids[act.seat] = `Run: ${run}`;
@@ -586,12 +643,18 @@
         state.bidIndex++;
         if (state.bidIndex >= 4) {
           state.phase = 'play';
-          state.turn = state.colorChooser >= 0 ? state.colorChooser : state.roundStarter;
-          state.notice = `${seatsMeta[state.turn].name} ne Rang chuna tha, wahi pehla card dalega.`;
+          state.leadPlayer = state.hukumLeadPlayer >= 0
+            ? state.hukumLeadPlayer
+            : (state.colorChooser >= 0 ? state.colorChooser : state.roundStarter);
+          state.turn = state.leadPlayer;
+          state.notice = `${seatsMeta[state.turn].name} pehla card dalega.`;
         } else {
           state.turn = state.bid2Order[state.bidIndex];
-          state.notice = `${seatsMeta[state.turn].name} apni ek bidding table choose kar raha hai...`;
+          state.notice = `${seatsMeta[state.turn].name} apni bidding complete kar raha hai...`;
         }
+        // Re-sort the host's cards immediately if a later player changes Hukum.
+        allHands.forEach(h => sortHand(h, state.trumpSuit));
+        myHand = [...allHands[mySeat]];
         pushState(); renderOnline(); scheduleBot();
         return;
       }
@@ -637,6 +700,8 @@
       allHands.forEach(h => sortHand(h, state.trumpSuit));
       state.handCounts = [13, 13, 13, 13];
       state.phase = 'bid2';
+      state.leadPlayer = state.colorChooser >= 0 ? state.colorChooser : state.roundStarter;
+      state.hukumLeadPlayer = -1;
       state.bid2Order = state.colorChooser >= 0
         ? [state.colorChooser, ...state.bidOrder.filter(seat => seat !== state.colorChooser)]
         : state.bidOrder.slice();
@@ -698,10 +763,10 @@
           }
         }
         else if (state.phase === 'bid2') {
-          const openingFive = firstFiveHands[s];
-          const fiveCardEstimate = estimateFiveCardRun(openingFive, state.trumpSuit);
+          const fullHandEstimate = estimateFullHandRun(allHands[s], state.trumpSuit);
           const minRun = state.colorChooser === s ? Math.max(5, Number(state.highestColorBid) || 5) : 2;
-          handleHostAction({ type: 'bid2', seat: s, mode: 'run', run: Math.max(minRun, fiveCardEstimate) });
+          const run = Math.max(minRun, Math.min(13, fullHandEstimate));
+          handleHostAction({ type: 'bid2', seat: s, mode: 'run', run });
         }
         else if (state.phase === 'play') {
           const c = botPickCard(s);
@@ -814,7 +879,7 @@
         isOnlineActive = true;
         state = {
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
-          trumpSuit: null, colorChooser: -1, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
+          trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
