@@ -325,7 +325,7 @@
       }
 
       // Bidding Modal
-      if ((state.phase === 'bid1' || state.phase === 'bid2') && state.turn === mySeat) {
+      if ((state.phase === 'bid1' || state.phase === 'bid2' || state.phase === 'bid3') && state.turn === mySeat) {
         openOnlineBidModal();
       } else if ($('bidModal')) {
         $('bidModal').classList.remove('show');
@@ -405,6 +405,34 @@
         btn.onclick = () => {
           modal.classList.remove('show');
           sendAction({ type: 'bid1', choice: passed ? 'PASS' : selSuit, bid: passed ? 0 : selRun });
+        };
+      } else if (state.phase === 'bid3') {
+        if (dialog) dialog.classList.add('run-choice-compact');
+        if (title) title.style.display = 'none';
+        if (desc) desc.style.display = 'none';
+        const finalSuit = state.trumpSuit || '♠';
+        content.innerHTML = `
+          <section class="bid-panel" style="text-align:center;width:100%;box-sizing:border-box">
+            <h3>FINAL HUKUM • RUN DOBARA CHUNEIN</h3>
+            <div style="margin:7px 0 10px;padding:10px 8px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:17px;font-weight:900">
+              ${finalSuit} ${SUIT_NAME(finalSuit)} FINAL HUKUM
+            </div>
+            <div style="font-size:13px;font-weight:800;margin-bottom:8px">Aapki pehle wali RUN boli purane rang par thi. Ab final Hukum ke hisaab se 13 cards dekhkar RUN chunein.</div>
+            <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
+              ${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool final-rebid-number" data-val="${n}">${n}</button>`).join('')}
+            </div>
+            <button type="button" class="tool" id="confirmFinalRebid" style="width:100%;margin-top:10px">Confirm Final RUN</button>
+          </section>`;
+        let finalRun = null;
+        content.querySelectorAll('.final-rebid-number').forEach(b=>b.onclick=()=>{
+          finalRun=Number(b.dataset.val);
+          content.querySelectorAll('.final-rebid-number').forEach(x=>x.classList.toggle('active',x===b));
+          if(preview) preview.textContent=`Final Hukum ${SUIT_NAME(finalSuit)} • RUN ${finalRun}`;
+        });
+        $('confirmFinalRebid').onclick=()=>{
+          if(finalRun===null){if(preview)preview.textContent='Final Hukum ke hisaab se RUN chunein.';return;}
+          modal.classList.remove('show');
+          sendAction({type:'bid3',run:finalRun});
         };
       } else {
         if (dialog) dialog.classList.add('run-choice-compact');
@@ -494,33 +522,15 @@
           $('confirmOnlineHukum').onclick=()=>{
             if(!finalHukumSuit){if(preview)preview.textContent='Pehle Hukum Color ka rang chunein.';return;}
             if(finalHukumBid===null){if(preview)preview.textContent='Ab Hukum Color ka 10–13 number chunein.';return;}
-            // Hukum selection is step one. The same player must now declare
-            // a separate RUN from the complete 13-card hand before playing.
+            // The 10–13 Hukum Color table is also this player's RUN bid.
+            // Confirming it completes both Hukum and RUN; do not open a second 2–13 table.
             const chosenSuit = finalHukumSuit;
             const chosenHukumBid = finalHukumBid;
-            content.innerHTML = `
-              <section class="bid-panel" style="text-align:center;width:100%;box-sizing:border-box">
-                <h3>HUKUM COLOR CONFIRMED</h3>
-                <div style="margin:8px 0 12px;padding:10px;border:2px solid #d4a84d;border-radius:10px;background:#fff5dc;font-weight:900;font-size:18px">
-                  ${chosenSuit} ${SUIT_NAME(chosenSuit)} • ${chosenHukumBid}
-                </div>
-                <h3>AB APNI RUN BOLEIN • 13 CARDS</h3>
-                <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
-                  ${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool hukum-run-number" data-val="${n}">${n}</button>`).join('')}
-                </div>
-                <button type="button" class="tool" id="confirmHukumAndRun" style="width:100%;margin-top:10px">Confirm Hukum + RUN</button>
-              </section>`;
-            let chosenRun = null;
-            content.querySelectorAll('.hukum-run-number').forEach(b=>b.onclick=()=>{
-              chosenRun=Number(b.dataset.val);
-              content.querySelectorAll('.hukum-run-number').forEach(x=>x.classList.toggle('active',x===b));
-              if(preview) preview.textContent=`Hukum ${SUIT_NAME(chosenSuit)} ${chosenHukumBid} • RUN ${chosenRun}`;
+            modal.classList.remove('show');
+            sendAction({
+              type:'bid2', mode:'hukum', hukumSuit:chosenSuit,
+              hukumBid:chosenHukumBid, run:chosenHukumBid
             });
-            $('confirmHukumAndRun').onclick=()=>{
-              if(chosenRun===null){if(preview)preview.textContent='Pehle 2–13 mein se apni RUN chunein.';return;}
-              modal.classList.remove('show');
-              sendAction({type:'bid2',mode:'hukum',hukumSuit:chosenSuit,hukumBid:chosenHukumBid,run:chosenRun});
-            };
           };
         }
       }
@@ -558,6 +568,10 @@
       state.colorChooser = -1;
       state.leadPlayer = -1;
       state.hukumLeadPlayer = -1;
+      state.hukumWinningBid = 0;
+      state.hukumWinnerBidIndex = -1;
+      state.bid3Order = [];
+      state.bid3Index = 0;
       state.highestColorBid = 0;
       state.colorBidPasses = 0;
       state.colorBidLastRaiser = -1;
@@ -625,23 +639,72 @@
         if (act.mode === 'hukum' && !isChooser) {
           const suitOK = SUITS.includes(act.hukumSuit);
           const hukumBid = Number(act.hukumBid);
-          if (!suitOK || !Number.isInteger(hukumBid) || hukumBid < 10 || hukumBid > 13) return;
-          // The selected Hukum suit becomes the actual trump immediately.
-          state.trumpSuit = act.hukumSuit;
+          if (!suitOK || !Number.isInteger(hukumBid) || hukumBid < 10 || hukumBid > 13 || run !== hukumBid) return;
           state.hukumChoices[act.seat] = { suit: act.hukumSuit, bid: hukumBid };
           state.bidModes[act.seat] = 'hukum+run';
-          // A Hukum chooser must ALSO declare a separate RUN from 2–13.
-          state.bidTargets[act.seat] = run;
-          state.bids[act.seat] = `Hukum ${act.hukumSuit} ${hukumBid} • Run: ${run}`;
-          // First player who selects Hukum Color becomes the opening leader.
-          if (state.hukumLeadPlayer < 0) state.hukumLeadPlayer = act.seat;
+          // The selected 10–13 Hukum number is also this player's RUN bid.
+          state.bidTargets[act.seat] = hukumBid;
+          state.bids[act.seat] = `Hukum ${act.hukumSuit} ${hukumBid} • Run: ${hukumBid}`;
+          // Highest Hukum number wins. Any earlier RUN bids are invalidated
+          // because they were declared before this final Hukum was known.
+          if (hukumBid > (Number(state.hukumWinningBid) || 0)) {
+            state.hukumWinningBid = hukumBid;
+            state.trumpSuit = act.hukumSuit;
+            state.hukumLeadPlayer = act.seat;
+            state.hukumWinnerBidIndex = state.bidIndex;
+          }
         } else {
           state.bidModes[act.seat] = 'run';
           state.bidTargets[act.seat] = run;
           state.bids[act.seat] = `Run: ${run}`;
         }
+
         state.bidIndex++;
         if (state.bidIndex >= 4) {
+          // If a Hukum Color bid was selected after earlier players had
+          // declared RUN, those earlier players must re-declare under the
+          // winning Hukum. Later players already bid after that Hukum was set.
+          const winnerIndex = Number(state.hukumWinnerBidIndex);
+          const reBidSeats = winnerIndex > 0
+            ? state.bid2Order.slice(0, winnerIndex).filter(seat => seat !== state.hukumLeadPlayer)
+            : [];
+          if (reBidSeats.length) {
+            state.phase = 'bid3';
+            state.bid3Order = reBidSeats;
+            state.bid3Index = 0;
+            for (const seat of reBidSeats) {
+              state.bidTargets[seat] = 0;
+              state.bids[seat] = '-';
+              state.bidModes[seat] = 'run-final';
+            }
+            state.turn = state.bid3Order[0];
+            state.notice = `${seatsMeta[state.turn].name} final Hukum ${SUIT_NAME(state.trumpSuit)} mein RUN dobara batayega.`;
+          } else {
+            state.phase = 'play';
+            state.leadPlayer = state.hukumLeadPlayer >= 0
+              ? state.hukumLeadPlayer
+              : (state.colorChooser >= 0 ? state.colorChooser : state.roundStarter);
+            state.turn = state.leadPlayer;
+            state.notice = `${seatsMeta[state.turn].name} pehla card dalega.`;
+          }
+        } else {
+          state.turn = state.bid2Order[state.bidIndex];
+          state.notice = `${seatsMeta[state.turn].name} apni bidding complete kar raha hai...`;
+        }
+        allHands.forEach(h => sortHand(h, state.trumpSuit));
+        myHand = [...allHands[mySeat]];
+        pushState(); renderOnline(); scheduleBot();
+        return;
+      }
+
+      if (state.phase === 'bid3' && act.type === 'bid3') {
+        const run = Number(act.run);
+        if (!Number.isInteger(run) || run < 2 || run > 13) return;
+        state.bidTargets[act.seat] = run;
+        state.bids[act.seat] = `Run: ${run} (${SUIT_NAME(state.trumpSuit)} final Hukum)`;
+        state.bidIndex = (Number(state.bidIndex) || 0) + 1;
+        state.bid3Index = (Number(state.bid3Index) || 0) + 1;
+        if (state.bid3Index >= state.bid3Order.length) {
           state.phase = 'play';
           state.leadPlayer = state.hukumLeadPlayer >= 0
             ? state.hukumLeadPlayer
@@ -649,12 +712,9 @@
           state.turn = state.leadPlayer;
           state.notice = `${seatsMeta[state.turn].name} pehla card dalega.`;
         } else {
-          state.turn = state.bid2Order[state.bidIndex];
-          state.notice = `${seatsMeta[state.turn].name} apni bidding complete kar raha hai...`;
+          state.turn = state.bid3Order[state.bid3Index];
+          state.notice = `${seatsMeta[state.turn].name} final Hukum mein RUN dobara batayega.`;
         }
-        // Re-sort the host's cards immediately if a later player changes Hukum.
-        allHands.forEach(h => sortHand(h, state.trumpSuit));
-        myHand = [...allHands[mySeat]];
         pushState(); renderOnline(); scheduleBot();
         return;
       }
@@ -768,6 +828,11 @@
           const run = Math.max(minRun, Math.min(13, fullHandEstimate));
           handleHostAction({ type: 'bid2', seat: s, mode: 'run', run });
         }
+        else if (state.phase === 'bid3') {
+          const fullHandEstimate = estimateFullHandRun(allHands[s], state.trumpSuit);
+          const run = Math.max(2, Math.min(13, fullHandEstimate));
+          handleHostAction({ type: 'bid3', seat: s, run });
+        }
         else if (state.phase === 'play') {
           const c = botPickCard(s);
           if (c) handleHostAction({ type: 'play', seat: s, card: c });
@@ -879,7 +944,7 @@
         isOnlineActive = true;
         state = {
           phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
-          trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
+          trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, hukumWinningBid: 0, hukumWinnerBidIndex: -1, bid3Order: [], bid3Index: 0, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
         };
