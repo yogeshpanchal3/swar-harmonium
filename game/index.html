@@ -2716,6 +2716,14 @@ body{overflow-x:hidden}
  </div>
 
  <div class="hand bottom" id="hand0"></div>
+ <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
+  <h3>🪙 TOP COIN BALANCE</h3>
+  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
+  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
+   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
+  </table>
+  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
+ </section>
 
  <div class="message" id="message" style="display:none"></div>
 
@@ -2784,14 +2792,7 @@ body{overflow-x:hidden}
    <button class="tool" id="confirmBidBtn" style="width:100%;margin-top:5px" disabled>Confirm</button>
   </div>
  </div>
- <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
-  <h3>🪙 TOP COIN BALANCE</h3>
-  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
-  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
-   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
-  </table>
-  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
- </section>
+
 </div>
 
 <section class="mehfil-panel" aria-label="Minus Taas Ki Mehfil introduction">
@@ -5862,5 +5863,16 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 
 <style>#onlineLobbyModal .dialog{max-height:90dvh;overflow-y:auto}#onlineLobbyModal input{font:inherit;box-sizing:border-box}#playModeChoices .tool.active{background:#ffd45b;color:#153c5d}</style>
 <script src="multiplayer.js"></script>
+
+<style id="top-coin-directly-under-13-cards">
+/* Leaderboard is a normal-flow section directly after the user's hand. */
+body>.app-layout>.table{height:auto !important;min-height:100dvh !important;overflow:visible !important;box-sizing:border-box !important;padding-bottom:14px !important;}
+body>.app-layout>.table>#topCoinBoard{display:block !important;position:relative !important;left:auto !important;right:auto !important;top:auto !important;bottom:auto !important;transform:none !important;float:none !important;clear:both !important;z-index:20 !important;width:calc(100% - 28px) !important;max-width:760px !important;margin:calc(100dvh - 178px) auto 14px !important;box-sizing:border-box !important;}
+@media(max-width:700px){
+ html,body{height:auto !important;min-height:100% !important;overflow-x:hidden !important;overflow-y:auto !important;}
+ body>.app-layout>.table{height:auto !important;min-height:100dvh !important;max-height:none !important;overflow:visible !important;flex:0 0 auto !important;padding-bottom:12px !important;}
+ body>.app-layout>.table>#topCoinBoard{width:calc(100% - 20px) !important;margin:calc(100dvh - 168px) auto 12px !important;}
+}
+</style>
 </body>
 </html>
