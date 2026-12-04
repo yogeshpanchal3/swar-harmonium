@@ -891,6 +891,8 @@ body{background:#071e16}
   width:100%;height:calc(100vh - 24px);min-height:600px;
   border-radius:3px;
 }
+.app-layout>.mehfil-panel{grid-column:2;grid-row:1;}
+
 .mehfil-panel{
   min-width:0;min-height:calc(100vh - 24px);position:relative;
   display:flex;flex-direction:column;justify-content:center;
@@ -2585,7 +2587,7 @@ body{overflow-x:hidden}
     min-height:560px !important;border-radius:0 !important;
   }
   .mehfil-panel{
-    order:2;width:100% !important;min-height:0 !important;
+    order:3;width:100% !important;min-height:0 !important;
     padding:18px 14px 22px !important;gap:13px !important;
     border-radius:0 !important;
   }
@@ -2610,7 +2612,7 @@ body{overflow-x:hidden}
 
 
 <style id="top-coin-leaderboard-style">
-.top-coin-board{order:2;width:100%;box-sizing:border-box;background:linear-gradient(145deg,#f7fbff,#e5f0fb);border:1px solid #9dbbd5;border-radius:13px;overflow:hidden;box-shadow:0 5px 15px #001b3325;color:#153b5a}
+.top-coin-board{grid-column:1;grid-row:2;order:2;width:100%;box-sizing:border-box;margin:18px 0 24px;align-self:start;background:linear-gradient(145deg,#f7fbff,#e5f0fb);border:1px solid #9dbbd5;border-radius:13px;overflow:hidden;box-shadow:0 5px 15px #001b3325;color:#153b5a}
 .top-coin-board h3{margin:0;padding:10px 12px;text-align:center;background:linear-gradient(90deg,#ffe8a6,#d7ad53);color:#17364c;font-size:16px;border-bottom:1px solid #b78c3e}
 .top-coin-subtitle{text-align:center;padding:6px 8px;color:#536b80;font-size:11px;font-weight:700}
 .top-coin-board table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px}
@@ -2620,7 +2622,21 @@ body{overflow-x:hidden}
 .top-coin-board tbody tr:first-child td{background:#fff0bd;color:#704b08;font-weight:900}
 .top-coin-board .top-coin-empty{color:#61778a;font-weight:500}
 .top-coin-more{display:block;margin:9px auto 11px;padding:7px 18px;border:1px solid #9c7836;border-radius:18px;background:#173e58;color:#fff;font-weight:800;cursor:pointer}
-@media(max-width:700px){.top-coin-board{order:2}.top-coin-board h3{font-size:14px;padding:8px}.top-coin-board table{font-size:11px}.top-coin-board th{font-size:10px;padding:6px 3px}.top-coin-board td{padding:7px 3px}}
+@media(max-width:700px){.top-coin-board{order:2;grid-column:1;grid-row:auto;width:calc(100% - 24px);margin:18px 12px 22px}.top-coin-board h3{font-size:14px;padding:8px}.top-coin-board table{font-size:11px}.top-coin-board th{font-size:10px;padding:6px 3px}.top-coin-board td{padding:7px 3px}}
+</style>
+
+
+<style id="top-coin-below-hand-final-position">
+@media (min-width:701px){
+  body>.app-layout>.table{grid-column:1 !important;grid-row:1 !important;}
+  body>.app-layout>.mehfil-panel{grid-column:2 !important;grid-row:1 !important;}
+  body>.app-layout>#topCoinBoard{grid-column:1 !important;grid-row:2 !important;width:100% !important;margin:18px 0 26px !important;align-self:start !important;}
+}
+@media (max-width:700px){
+  body>.app-layout>.table{order:0 !important;}
+  body>.app-layout>#topCoinBoard{order:1 !important;width:calc(100% - 24px) !important;margin:18px 12px 22px !important;flex:0 0 auto !important;}
+  body>.app-layout>.mehfil-panel{order:2 !important;}
+}
 </style>
 
 </head>
@@ -2768,6 +2784,14 @@ body{overflow-x:hidden}
   </div>
  </div>
 </div>
+ <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
+  <h3>🪙 TOP COIN BALANCE</h3>
+  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
+  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
+   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
+  </table>
+  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
+ </section>
 <section class="mehfil-panel" aria-label="Minus Taas Ki Mehfil introduction">
  <aside class="scoreboard" aria-label="Live scoreboard">
   <h3>🏆 TOTAL SCORE</h3>
@@ -2782,14 +2806,7 @@ body{overflow-x:hidden}
   </table>
  </aside>
 
- <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
-  <h3>🪙 TOP COIN BALANCE</h3>
-  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
-  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
-   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
-  </table>
-  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
- </section>
+
 
   <!-- Temporary BAAZIGAR promotion: replace with AdSense after approval. -->
   <div class="baazigar-ad-slot baazigar-sidebar-ad sindoor-promo-slot" aria-label="SINDOOR Haryanvi short film promotion">
