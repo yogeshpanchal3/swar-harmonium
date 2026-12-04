@@ -2608,6 +2608,21 @@ body{overflow-x:hidden}
 }
 </style>
 
+
+<style id="top-coin-leaderboard-style">
+.top-coin-board{order:2;width:100%;box-sizing:border-box;background:linear-gradient(145deg,#f7fbff,#e5f0fb);border:1px solid #9dbbd5;border-radius:13px;overflow:hidden;box-shadow:0 5px 15px #001b3325;color:#153b5a}
+.top-coin-board h3{margin:0;padding:10px 12px;text-align:center;background:linear-gradient(90deg,#ffe8a6,#d7ad53);color:#17364c;font-size:16px;border-bottom:1px solid #b78c3e}
+.top-coin-subtitle{text-align:center;padding:6px 8px;color:#536b80;font-size:11px;font-weight:700}
+.top-coin-board table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px}
+.top-coin-board th{background:#dcecff;padding:7px 4px;font-size:11px}
+.top-coin-board td{padding:8px 4px;border-top:1px solid #c9d9e8;font-weight:700}
+.top-coin-board tbody tr:nth-child(even){background:#f1f6fc}
+.top-coin-board tbody tr:first-child td{background:#fff0bd;color:#704b08;font-weight:900}
+.top-coin-board .top-coin-empty{color:#61778a;font-weight:500}
+.top-coin-more{display:block;margin:9px auto 11px;padding:7px 18px;border:1px solid #9c7836;border-radius:18px;background:#173e58;color:#fff;font-weight:800;cursor:pointer}
+@media(max-width:700px){.top-coin-board{order:2}.top-coin-board h3{font-size:14px;padding:8px}.top-coin-board table{font-size:11px}.top-coin-board th{font-size:10px;padding:6px 3px}.top-coin-board td{padding:7px 3px}}
+</style>
+
 </head>
 
 <body>
@@ -2766,6 +2781,15 @@ body{overflow-x:hidden}
    </tbody>
   </table>
  </aside>
+
+ <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
+  <h3>🪙 TOP COIN BALANCE</h3>
+  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
+  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
+   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
+  </table>
+  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
+ </section>
 
   <!-- Temporary BAAZIGAR promotion: replace with AdSense after approval. -->
   <div class="baazigar-ad-slot baazigar-sidebar-ad sindoor-promo-slot" aria-label="SINDOOR Haryanvi short film promotion">
@@ -2977,7 +3001,24 @@ window.addEventListener('DOMContentLoaded',()=>{
   box.style.display='flex';
   box.classList.toggle('warning',decisionSecondsLeft<=10);
  }
- function saveCoinBalance(){localStorage.setItem('baazigarCoinBalance',String(coinBalance));updateCoinUI();}
+ let topCoinRows=[];let topCoinExpanded=false;let topCoinListenerAttached=false;
+ function renderTopCoinLeaderboard(){
+  const body=$('topCoinLeaderboardBody'),more=$('topCoinShowMore');if(!body)return;
+  const rows=topCoinExpanded?topCoinRows:topCoinRows.slice(0,5);body.innerHTML='';
+  if(!rows.length){body.innerHTML='<tr><td colspan="3" class="top-coin-empty">Abhi leaderboard mein koi player nahi hai.</td></tr>';if(more)more.style.display='none';return;}
+  rows.forEach((r,i)=>{const tr=document.createElement('tr');[String(i+1),r.name||'Player',String(Math.max(0,Number(r.coins)||0))+' 🪙'].forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td);});body.appendChild(tr);});
+  if(more){more.style.display=topCoinRows.length>5?'block':'none';more.textContent=topCoinExpanded?'Show Less':'Show More';}
+ }
+ async function publishCoinBalance(){
+  try{const u=await onlineLogin();if(!u||!fbDb)return;await fbDb.ref('leaderboard/'+u.uid).update({uid:u.uid,name:(playerProfileName||'Player').slice(0,20),coins:Math.max(0,Number(coinBalance)||0),updatedAt:firebase.database.ServerValue.TIMESTAMP});}
+  catch(e){console.warn('Top Coin leaderboard update failed:',e&&e.message?e.message:e);}
+ }
+ function startTopCoinLeaderboard(){
+  if(!fbDb||topCoinListenerAttached)return;topCoinListenerAttached=true;
+  fbDb.ref('leaderboard').on('value',snap=>{const data=snap.val()||{};topCoinRows=Object.values(data).filter(x=>x&&typeof x==='object').map(x=>({name:String(x.name||'Player').slice(0,20),coins:Math.max(0,Number(x.coins)||0)})).sort((a,b)=>b.coins-a.coins||a.name.localeCompare(b.name));renderTopCoinLeaderboard();},err=>{console.warn('Top Coin leaderboard read failed:',err&&err.message?err.message:err);const body=$('topCoinLeaderboardBody');if(body)body.innerHTML='<tr><td colspan="3" class="top-coin-empty">Leaderboard load nahi ho paayi. Firebase Rules check karein.</td></tr>';});
+ }
+ const topCoinMoreBtn=$('topCoinShowMore');if(topCoinMoreBtn)topCoinMoreBtn.addEventListener('click',()=>{topCoinExpanded=!topCoinExpanded;renderTopCoinLeaderboard();});
+ function saveCoinBalance(){localStorage.setItem('baazigarCoinBalance',String(coinBalance));updateCoinUI();publishCoinBalance();}
  function updateCoinUI(){
   const balanceEl=$('profileCoinBalance');if(balanceEl)balanceEl.textContent=coinBalance+' 🪙';
   const hud=$('coinHud');if(hud)hud.textContent=`🪙 ${coinBalance} Coins • Baazi: ${stakeCharged&&!coinGameSettled?activeStake:selectedStake}`;
@@ -3025,7 +3066,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
  $('profileContinue').addEventListener('click',()=>{
   const val=$('playerNameInput').value.trim();if(!val){alert('Apna naam likhein.');$('playerNameInput').focus();return;}
-  playerProfileName=val.slice(0,20);localStorage.setItem('baazigarPlayerName',playerProfileName);names[0]=playerProfileName;
+  playerProfileName=val.slice(0,20);localStorage.setItem('baazigarPlayerName',playerProfileName);names[0]=playerProfileName;publishCoinBalance();
   selectedStake=Number($('stakeSelect').value)||50;if(selectedStake>coinBalance){alert('Aapke paas itne Coins nahi hain.');return;}
   const bottomName=document.querySelector('.seat.bottom .name');if(bottomName)bottomName.textContent=playerProfileName;
   $('profileModal').classList.remove('show');$('gameModeModal').classList.add('show');render();
@@ -4577,7 +4618,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  });
 
  assignFreshPlayerNames();
- const savedName=$('playerNameInput');if(savedName)savedName.value=playerProfileName;updateCoinUI();
+ const savedName=$('playerNameInput');if(savedName)savedName.value=playerProfileName;updateCoinUI();onlineLogin().then(()=>{startTopCoinLeaderboard();publishCoinBalance();}).catch(e=>console.warn('Top Coin leaderboard connection pending:',e&&e.message?e.message:e));
  $('gameModeModal').classList.remove('show');
  $('profileModal').classList.add('show');
 
