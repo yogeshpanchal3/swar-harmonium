@@ -5895,5 +5895,39 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
   body>.app-layout>#topCoinBoard{position:relative !important;width:calc(100% - 24px) !important;margin:12px 12px 18px !important;}
 }
 </style>
+
+<style id="baazigar-bidding-hand-visible-final-fix">
+/* Keep the opening 5 cards and the full 13-card hand visible while the
+   Rang/bidding dialog is open. The dialog must not cover the player's hand. */
+@media (min-width:701px){
+  body > .app-layout > .table{
+    overflow:visible !important;
+    margin-bottom:160px !important;
+    position:relative !important;
+  }
+  body > .app-layout > .table .hand.bottom#hand0{
+    position:absolute !important;
+    left:50% !important; right:auto !important;
+    bottom:-150px !important;
+    transform:translateX(-50%) !important;
+    z-index:130 !important;
+    display:flex !important;
+    visibility:visible !important; opacity:1 !important;
+  }
+  body > .app-layout > .table #bidModal{
+    z-index:100 !important;
+    overflow:visible !important;
+  }
+}
+@media (max-width:700px){
+  body > .app-layout > .table{overflow:visible !important; position:relative !important;}
+  body > .app-layout > .table .hand.bottom#hand0{
+    z-index:130 !important; visibility:visible !important; opacity:1 !important;
+    display:flex !important;
+  }
+  body > .app-layout > .table #bidModal{z-index:100 !important;}
+}
+</style>
+
 </body>
 </html>
