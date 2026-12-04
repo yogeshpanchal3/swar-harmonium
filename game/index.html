@@ -2716,14 +2716,6 @@ body{overflow-x:hidden}
  </div>
 
  <div class="hand bottom" id="hand0"></div>
- <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
-  <h3>🪙 TOP COIN BALANCE</h3>
-  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
-  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
-   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
-  </table>
-  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
- </section>
 
  <div class="message" id="message" style="display:none"></div>
 
@@ -2794,6 +2786,30 @@ body{overflow-x:hidden}
  </div>
 
 </div>
+
+<style id="top-coin-placement-final">
+@media (min-width:701px){
+ body>.app-layout{grid-template-rows:auto auto !important;align-items:start !important;row-gap:0 !important;}
+ body>.app-layout>.table{grid-column:1 !important;grid-row:1 !important;}
+ body>.app-layout>#topCoinBoard{grid-column:1 !important;grid-row:2 !important;width:100% !important;margin:12px 0 18px !important;position:relative !important;align-self:start !important;}
+ body>.app-layout>.mehfil-panel{grid-column:2 !important;grid-row:1 / span 2 !important;}
+}
+@media (max-width:700px){
+ body>.app-layout{display:flex !important;flex-direction:column !important;gap:0 !important;}
+ body>.app-layout>.table{order:0 !important;}
+ body>.app-layout>#topCoinBoard{order:1 !important;width:calc(100% - 24px) !important;margin:12px 12px 18px !important;position:relative !important;}
+ body>.app-layout>.mehfil-panel{order:2 !important;}
+}
+</style>
+
+ <section class="top-coin-board" id="topCoinBoard" aria-label="Top coin balance leaderboard">
+  <h3>🪙 TOP COIN BALANCE</h3>
+  <div class="top-coin-subtitle">Sabse zyada Coins wale players</div>
+  <table><thead><tr><th>Rank</th><th>Player</th><th>Coins</th></tr></thead>
+   <tbody id="topCoinLeaderboardBody"><tr><td colspan="3" class="top-coin-empty">Leaderboard load ho rahi hai...</td></tr></tbody>
+  </table>
+  <button type="button" id="topCoinShowMore" class="top-coin-more" style="display:none">Show More</button>
+ </section>
 
 <section class="mehfil-panel" aria-label="Minus Taas Ki Mehfil introduction">
  <aside class="scoreboard" aria-label="Live scoreboard">
