@@ -1899,8 +1899,9 @@ body{background:#071e16}
  font-weight:900;line-height:1.4;text-align:center;pointer-events:none;
 }
 #botUrgencyReminder.show{display:flex;animation:botNudgeIn .22s ease-out}
-#botUrgencyReminder .bot-urgency-name{white-space:nowrap;color:#9b4b12}
-#botUrgencyReminder .bot-urgency-text{flex:1}
+#botUrgencyReminder{flex-direction:column;align-items:center;gap:3px}
+#botUrgencyReminder .bot-urgency-name{display:block;white-space:nowrap;color:#9b4b12;font-weight:1000}
+#botUrgencyReminder .bot-urgency-text{display:block;flex:0 1 auto}
 @keyframes botNudgeIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:700px){
  #botUrgencyReminder{bottom:clamp(105px,19%,135px);width:92%;padding:8px 10px;font-size:12px}
@@ -2777,8 +2778,8 @@ body{overflow-x:hidden}
  <!-- ONLINE ROOM LOBBY -->
  <div class="modal" id="onlineLobbyModal" role="dialog" aria-modal="true">
   <div class="dialog" style="max-width:460px">
-   <h2>🌐 Online Friends Room</h2><p style="font-size:13px;color:#536579">Room banayein ya dost ka 6-digit code daalein. 2, 3 ya 4 human players khel sakte hain; khaali seats AI bots ke liye rahengi.</p>
-   <button class="tool" id="createOnlineRoom" style="width:100%">➕ Naya Room Banayein</button>
+   <h2>🌐 Online Friends Room</h2><p style="font-size:13px;color:#536579">Private room banayein aur 6-digit code/WhatsApp link sirf apne doston ko bhejein. 2, 3 ya 4 human players khel sakte hain; khaali seats AI bots ke liye rahengi.</p>
+   <button class="tool" id="createOnlineRoom" style="width:100%">🔒 Private Room Banayein</button>
    <div style="display:flex;gap:6px;margin-top:10px"><input id="joinRoomCode" maxlength="6" inputmode="numeric" placeholder="6-digit code" style="flex:1;min-width:0;padding:10px;text-align:center;letter-spacing:3px"><button class="tool" id="joinOnlineRoom">Join</button></div>
    <div id="onlineRoomInfo" style="display:none;background:#edf6ff;color:#173b59;padding:12px;border-radius:10px;margin-top:12px"><b>ROOM CODE</b><div id="onlineRoomCode" style="font-size:30px;letter-spacing:5px;font-weight:900"></div><button class="tool" id="copyRoomCode">Copy Code</button><div id="onlinePlayers" style="text-align:left;margin-top:8px"></div><p id="onlineRoomStatus" style="font-size:12px"></p></div>
    <p id="onlineError" style="color:#b42332;font-size:12px"></p><button class="tool" id="closeOnlineLobby" style="width:100%">Back</button>
@@ -3120,6 +3121,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
  const topCoinMoreBtn=$('topCoinShowMore');if(topCoinMoreBtn)topCoinMoreBtn.addEventListener('click',()=>{topCoinExpanded=!topCoinExpanded;renderTopCoinLeaderboard();});
  function saveCoinBalance(){localStorage.setItem('baazigarCoinBalance',String(coinBalance));updateCoinUI();publishCoinBalance();}
+ window.addEventListener('baazigar:daily-reward',e=>{const bonus=Math.max(0,Number(e.detail&&e.detail.coins)||0);if(!bonus)return;coinBalance+=bonus;saveCoinBalance();});
  function updateCoinUI(){
   const balanceEl=$('profileCoinBalance');if(balanceEl)balanceEl.textContent=coinBalance+' 🪙';
   const hud=$('coinHud');if(hud)hud.textContent=`🪙 ${coinBalance} Coins • Baazi: ${stakeCharged&&!coinGameSettled?activeStake:selectedStake}`;
@@ -5945,6 +5947,7 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 
 <style>#onlineLobbyModal .dialog{max-height:90dvh;overflow-y:auto}#onlineLobbyModal input{font:inherit;box-sizing:border-box}#playModeChoices .tool.active{background:#ffd45b;color:#153c5d}</style>
 <script src="multiplayer.js"></script>
+<script src="baazigar-features.js"></script>
 
 <style id="top-coin-compact-game-layout-fix">
 /* Restore compact desktop game board so all 13 cards remain visible. */
