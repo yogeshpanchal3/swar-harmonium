@@ -1887,6 +1887,25 @@ body{background:#071e16}
 }
 
 
+
+/* AI player urgency reminders shown when the human card timer reaches 35 seconds */
+#botUrgencyReminder{
+ position:absolute;left:50%;bottom:clamp(112px,17%,158px);transform:translateX(-50%);
+ z-index:95;display:none;align-items:center;gap:9px;
+ width:min(520px,86%);padding:10px 15px;border-radius:14px;
+ background:linear-gradient(135deg,#fff8df,#ffe39a);
+ border:2px solid #d2a13b;color:#173b5b;
+ box-shadow:0 5px 18px #0005;font-size:clamp(13px,1.2vw,16px);
+ font-weight:900;line-height:1.4;text-align:center;pointer-events:none;
+}
+#botUrgencyReminder.show{display:flex;animation:botNudgeIn .22s ease-out}
+#botUrgencyReminder .bot-urgency-name{white-space:nowrap;color:#9b4b12}
+#botUrgencyReminder .bot-urgency-text{flex:1}
+@keyframes botNudgeIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media(max-width:700px){
+ #botUrgencyReminder{bottom:clamp(105px,19%,135px);width:92%;padding:8px 10px;font-size:12px}
+}
+
 /* Per-turn decision countdown */
 .turn-countdown{position:absolute;top:clamp(58px,7vh,82px);right:clamp(12px,2vw,24px);z-index:40;display:none;align-items:center;gap:8px;padding:8px 14px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff4ce,#ffd66b);color:#173d5d;font-weight:900;font-size:clamp(17px,1.7vw,23px);box-shadow:0 3px 12px rgba(0,0,0,.28);font-variant-numeric:tabular-nums}
 .turn-countdown.warning{background:linear-gradient(135deg,#ffe4e4,#ff9b9b);border-color:#c52b36;color:#8e101b;animation:timerPulse .7s infinite alternate}
@@ -2667,6 +2686,7 @@ body{overflow-x:hidden}
  </div>
  <div id="coinHud">🪙 100 Coins • Baazi: 50</div>
  <div class="turn-countdown" id="turnCountdown" aria-live="polite" aria-label="Aapki baari ka countdown">⏳ <span id="turnCountdownValue">40</span> सेकंड</div>
+ <div id="botUrgencyReminder" aria-live="polite"><span class="bot-urgency-name" id="botUrgencyName"></span><span class="bot-urgency-text" id="botUrgencyText"></span></div>
 
 
  <div class="notice" id="notice">
@@ -3024,10 +3044,55 @@ window.addEventListener('DOMContentLoaded',()=>{
  let decisionSecondsLeft=DECISION_SECONDS;
  let decisionTimerContext=null;
  let decisionTimerToken=0;
+ let botUrgencyTimeouts=[];
+ let botUrgencyHideTimeout=null;
+ let botUrgencySequenceStarted=false;
+ const botUrgencyLines=[
+  'जल्दी करो यार, टाइम खत्म हो रहा है!',
+  'प्लीज़ जल्दी पत्ता डालो, सब इंतज़ार कर रहे हैं।',
+  'अरे भाई, चाल चलो! सिर्फ़ कुछ सेकंड बचे हैं।',
+  'जल्दी करो दोस्त, खेल आगे बढ़ाते हैं।',
+  'सोच लिया हो तो पत्ता डाल दो, टाइम निकल रहा है।',
+  'भाई प्लीज़, देर मत करो—चाल चलो!',
+  'अब आपकी बारी है, जल्दी से कार्ड डालिए।',
+  'टाइम कम बचा है, फटाफट चाल चलो!'
+ ];
+ function hideBotUrgencyReminder(){
+  const box=$('botUrgencyReminder');if(box){box.classList.remove('show');box.style.display='none';}
+  if(botUrgencyHideTimeout!==null){clearTimeout(botUrgencyHideTimeout);botUrgencyHideTimeout=null;}
+ }
+ function clearBotUrgencyReminders(){
+  botUrgencyTimeouts.forEach(t=>clearTimeout(t));botUrgencyTimeouts=[];
+  hideBotUrgencyReminder();botUrgencySequenceStarted=false;
+ }
+ function showBotUrgencyReminder(playerIndex,line){
+  const box=$('botUrgencyReminder'),name=$('botUrgencyName'),message=$('botUrgencyText');
+  if(!box||!name||!message)return;
+  name.textContent=(names[playerIndex]||'खिलाड़ी')+' :';
+  message.textContent=line;
+  box.style.display='flex';box.classList.add('show');
+  if(botUrgencyHideTimeout!==null)clearTimeout(botUrgencyHideTimeout);
+  botUrgencyHideTimeout=setTimeout(()=>{box.classList.remove('show');box.style.display='none';botUrgencyHideTimeout=null;},2300);
+ }
+ function startBotUrgencyReminders(){
+  if(botUrgencySequenceStarted||phase!=='play'||turn!==0||gameOver)return;
+  botUrgencySequenceStarted=true;
+  const botSeats=[1,2,3];
+  botSeats.forEach((seat,i)=>{
+   const delay=i*2600;
+   const t=setTimeout(()=>{
+    if(phase!=='play'||turn!==0||gameOver||decisionTimerContext!=='card')return;
+    const line=botUrgencyLines[Math.floor(Math.random()*botUrgencyLines.length)];
+    showBotUrgencyReminder(seat,line);
+   },delay);
+   botUrgencyTimeouts.push(t);
+  });
+ }
  function stopDecisionTimer(){
   decisionTimerToken++;
   if(decisionTimerId!==null){clearInterval(decisionTimerId);decisionTimerId=null;}
   decisionTimerContext=null;
+  clearBotUrgencyReminders();
   const box=$('turnCountdown');if(box){box.style.display='none';box.classList.remove('warning');}
  }
  function paintDecisionTimer(){
@@ -3119,6 +3184,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(token!==decisionTimerToken){clearInterval(decisionTimerId);return;}
    decisionSecondsLeft--;
    paintDecisionTimer();
+   if(decisionTimerContext==='card'&&decisionSecondsLeft===35)startBotUrgencyReminders();
    if(decisionSecondsLeft<=0){
     clearInterval(decisionTimerId);decisionTimerId=null;
     const expiredContext=decisionTimerContext;decisionTimerContext=null;
