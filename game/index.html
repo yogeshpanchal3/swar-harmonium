@@ -6089,5 +6089,100 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
+
+<style id="baazigar-mobile-bidding-final-overhaul">
+@media screen and (max-width:800px) and (orientation:portrait){
+  #bidModal.modal.show{
+    position:fixed !important; inset:0 0 120px 0 !important;
+    display:flex !important; align-items:flex-start !important; justify-content:center !important;
+    padding:6px 8px !important; overflow:hidden !important; box-sizing:border-box !important;
+    background:rgba(0,0,0,.52) !important; z-index:9999 !important;
+  }
+  #bidModal .dialog{
+    width:100% !important; max-width:560px !important;
+    height:auto !important; min-height:0 !important;
+    max-height:min(430px, calc(100dvh - 270px)) !important;
+    margin:0 auto !important; padding:9px 10px 10px !important;
+    box-sizing:border-box !important; overflow-x:hidden !important; overflow-y:auto !important;
+    border-radius:18px !important;
+  }
+  #bidModal #bidTitle{font-size:19px !important; line-height:1.08 !important; margin:0 0 3px !important; padding:0 2px !important; text-align:center !important;}
+  #bidModal #bidDescription{font-size:11px !important; line-height:1.15 !important; margin:0 0 5px !important; text-align:center !important;}
+  #bidModal #bidStageContent{width:100% !important; min-width:0 !important;}
+  #bidModal #bidStageContent > div[style*="display:grid"]{gap:5px !important; margin:0 0 6px !important;}
+  #bidModal #bidStageContent .stage1-suit{
+    display:flex !important; align-items:center !important; justify-content:center !important;
+    width:100% !important; height:44px !important; min-height:44px !important; max-height:44px !important;
+    padding:2px 4px !important; margin:0 !important; font-size:14px !important; line-height:1 !important;
+    border-radius:10px !important; box-sizing:border-box !important;
+  }
+  #bidModal #bidStageContent #passHukumBtn,
+  #bidModal #confirmBidBtn{
+    width:100% !important; height:42px !important; min-height:42px !important; max-height:42px !important;
+    padding:2px 5px !important; margin:5px 0 0 !important; font-size:14px !important;
+    line-height:1 !important; border-radius:10px !important; box-sizing:border-box !important;
+  }
+  #bidModal #bidPreview{font-size:11px !important; line-height:1.12 !important; margin:4px 0 4px !important;}
+  #bidModal .dialog p{line-height:1.15 !important;}
+  #bidModal #coinHud{top:7px !important; right:8px !important; left:auto !important; font-size:10px !important; padding:3px 6px !important;}
+  .hand.bottom#hand0{z-index:130 !important; visibility:visible !important; opacity:1 !important;}
+}
+@media screen and (max-width:800px) and (orientation:landscape){
+  #bidModal.modal.show{position:fixed !important; inset:0 0 90px 0 !important; padding:4px !important; overflow:hidden !important; z-index:9999 !important;}
+  #bidModal .dialog{max-height:calc(100dvh - 100px) !important; padding:7px !important; overflow-y:auto !important;}
+  #bidModal #bidStageContent .stage1-suit,#bidModal #bidStageContent #passHukumBtn,#bidModal #confirmBidBtn{height:36px !important;min-height:36px !important;padding:3px !important;font-size:12px !important;}
+}
+</style>
+
+
+
+<style id="baazigar-mobile-13-card-no-stretch-final">
+/* Final mobile hand correction: keep all 13 cards in one compact row.
+   Earlier mobile rules assigned each card 100% width inside a 7-column grid,
+   which could make cards stretch or leave only one card visible. */
+@media screen and (max-width:700px){
+  body > .app-layout > .table .hand.bottom#hand0{
+    position:absolute !important;
+    left:50% !important; right:auto !important;
+    bottom:4px !important;
+    width:calc(100% - 20px) !important;
+    height:82px !important; min-height:82px !important; max-height:82px !important;
+    display:grid !important;
+    grid-template-columns:repeat(13,minmax(0,1fr)) !important;
+    grid-template-rows:minmax(0,1fr) !important;
+    column-gap:2px !important; row-gap:0 !important;
+    padding:2px !important; margin:0 !important;
+    transform:translateX(-50%) !important;
+    justify-content:stretch !important; align-items:end !important;
+    overflow:visible !important;
+    z-index:130 !important;
+  }
+  body > .app-layout > .table .hand.bottom#hand0 .card{
+    display:block !important;
+    grid-row:1 !important;
+    grid-column:auto !important;
+    width:100% !important; min-width:0 !important; max-width:none !important;
+    height:74px !important; min-height:74px !important; max-height:74px !important;
+    flex:initial !important;
+    margin:0 !important; padding:0 !important;
+    border-radius:5px !important;
+    box-sizing:border-box !important;
+    align-self:end !important;
+    overflow:hidden !important;
+  }
+  body > .app-layout > .table .hand.bottom#hand0 .card .corner{
+    top:2px !important; left:2px !important;
+    font-size:clamp(8px,2.5vw,13px) !important;
+    line-height:1 !important;
+  }
+  body > .app-layout > .table .hand.bottom#hand0 .card .corner span{
+    font-size:clamp(7px,2.1vw,11px) !important; margin-top:1px !important;
+  }
+  body > .app-layout > .table .hand.bottom#hand0 .card .pip{
+    font-size:clamp(13px,4vw,24px) !important;
+  }
+}
+</style>
+
 </body>
 </html>
