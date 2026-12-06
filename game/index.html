@@ -6047,55 +6047,47 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
-</body>
-</html>
 
-<style id="baazigar-mobile-bidding-compact-final">
-/* Phone portrait: compact auction window, preserve the player's hand below it. */
-@media screen and (max-width:700px) and (orientation:portrait){
+<style id="baazigar-mobile-bidding-compact-corrected">
+/* Correct mobile auction layout: target the actual bidStageContent element. */
+@media screen and (max-width:800px) and (orientation:portrait){
   #bidModal.modal.show{
-    top:0 !important; left:0 !important; right:0 !important;
-    bottom:clamp(165px,21vh,190px) !important;
-    padding:6px 7px !important;
+    position:fixed !important; inset:0 0 158px 0 !important;
+    width:100% !important; height:auto !important; min-height:0 !important;
+    box-sizing:border-box !important; padding:5px 6px !important;
     display:flex !important; align-items:flex-start !important; justify-content:center !important;
-    overflow:hidden !important; box-sizing:border-box !important;
+    overflow:hidden !important; z-index:100 !important;
   }
   #bidModal .dialog{
     width:100% !important; max-width:560px !important;
-    max-height:55dvh !important; height:auto !important; min-height:0 !important;
-    margin:0 auto !important; padding:10px 10px 9px !important;
-    overflow-x:hidden !important; overflow-y:auto !important;
-    box-sizing:border-box !important;
+    max-height:calc(100dvh - 178px) !important; height:auto !important; min-height:0 !important;
+    margin:0 auto !important; padding:8px 9px !important;
+    box-sizing:border-box !important; overflow-x:hidden !important; overflow-y:auto !important;
   }
-  #bidModal #bidTitle{
-    font-size:clamp(21px,5.2vw,26px) !important;
-    line-height:1.12 !important; margin:0 0 6px !important;
-    overflow-wrap:anywhere !important;
+  #bidModal #bidTitle{font-size:18px !important; line-height:1.08 !important; margin:0 0 4px !important; text-align:center !important; overflow-wrap:anywhere !important;}
+  #bidModal #bidDescription{font-size:11px !important; line-height:1.2 !important; margin:0 0 5px !important; text-align:center !important;}
+  #bidModal #bidStageContent{min-width:0 !important; width:100% !important;}
+  #bidModal #bidStageContent > div[style*="display:grid"]{gap:6px !important; margin-bottom:6px !important;}
+  #bidModal #bidStageContent .stage1-suit,
+  #bidModal #bidStageContent #passHukumBtn,
+  #bidModal #confirmBidBtn,
+  #bidModal #bidStageContent .tool{
+    min-height:34px !important; height:auto !important; padding:5px 4px !important;
+    font-size:13px !important; line-height:1.1 !important; border-radius:9px !important;
   }
-  #bidModal #bidDescription{
-    font-size:12px !important; line-height:1.3 !important;
-    margin:0 0 9px !important;
-  }
-  #bidModal #bidStageContent{min-width:0 !important;}
-  #bidModal #bidStageContent h3,
-  #bidModal #bidStageContent h4{
-    font-size:13px !important; line-height:1.2 !important; margin:5px 0 !important;
-  }
-  #bidModal #bidStageContent .bid-panel{
-    padding:7px 6px !important; margin:5px 0 !important; border-radius:10px !important;
-  }
-  #bidModal #bidStageContent .bid-number-grid,
-  #bidModal #bidStageContent .bid-color-grid{
-    gap:6px !important; margin:5px 0 !important;
-  }
-  #bidModal #bidStageContent .tool,
-  #bidModal #confirmBidBtn{
-    min-height:42px !important; height:auto !important;
-    padding:7px 5px !important; font-size:14px !important;
-    line-height:1.15 !important; border-radius:10px !important;
-  }
-  #bidModal #bidPreview{font-size:12px !important; margin:5px 0 7px !important;}
-  #bidModal .dialog p{line-height:1.3 !important;}
+  #bidModal #bidPreview{font-size:11px !important; line-height:1.15 !important; margin:4px 0 5px !important;}
+  #bidModal #confirmBidBtn{margin-top:3px !important;}
+  #bidModal .dialog p{line-height:1.2 !important;}
   .hand.bottom#hand0{z-index:130 !important; visibility:visible !important; opacity:1 !important;}
 }
+@media screen and (max-width:800px) and (orientation:landscape){
+  #bidModal.modal.show{position:fixed !important; inset:0 0 112px 0 !important; padding:4px !important; overflow:hidden !important;}
+  #bidModal .dialog{max-height:calc(100dvh - 124px) !important; padding:7px !important; overflow-y:auto !important;}
+  #bidModal #bidTitle{font-size:17px !important; line-height:1.1 !important;}
+  #bidModal #bidDescription{font-size:11px !important; margin-bottom:4px !important;}
+  #bidModal #bidStageContent .stage1-suit,#bidModal #bidStageContent #passHukumBtn,#bidModal #confirmBidBtn{min-height:32px !important;padding:4px !important;font-size:12px !important;}
+}
 </style>
+
+</body>
+</html>
