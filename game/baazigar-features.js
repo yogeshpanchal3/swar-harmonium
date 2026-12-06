@@ -85,7 +85,7 @@
         const rows=Object.values(snap.val()||{}).sort((a,b)=>(b.wins-a.wins)||(b.games-a.games));
         const host=$('baazigarTournamentRows'); if(!host)return;
         host.innerHTML='<b>🏆 इस हफ्ते की रैंकिंग</b>'+(rows.length?rows.slice(0,10).map((r,i)=>`<div><span>${i+1}. ${escapeHtml(r.name||'Player')}</span><b>${Number(r.wins)||0} Wins / ${Number(r.games)||0} Games</b></div>`).join(''):'<div>अभी कोई खिलाड़ी शामिल नहीं हुआ।</div>');
-      }catch(e){$('baazigarTournamentRows').innerHTML='<b>Weekly Ranking</b><div>Firebase Rules की वजह से ranking load नहीं हुई।</div>';}
+      }catch(e){const host=$('baazigarTournamentRows');if(host)host.innerHTML='<b>🏆 इस हफ्ते की रैंकिंग</b><div>Ranking load नहीं हुई। Firebase Realtime Database Rules में weeklyTournament पर authenticated read/write permission publish करें।</div>';console.warn('Weekly tournament ranking load failed:',e&&e.message?e.message:e);}
     }
     function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     async function recordFinishedGame(won){
@@ -142,6 +142,6 @@
       recordFinishedGame(won);share.style.display='block';
     });
     if($('modal'))resultObserver.observe($('modal'),{subtree:true,childList:true,characterData:true});
-    login().then(()=>Promise.all([loadStats(),loadTournament()])).catch(e=>note('Firebase connect hone par community features active honge.'));
+    login().then(()=>Promise.all([loadStats(),loadTournament()])).catch(e=>{note('Firebase sign-in/connect nahi hua. Community data load nahi ho saka.');console.warn('BAAZIGAR community Firebase connection failed:',e&&e.message?e.message:e);});
   });
 })();
