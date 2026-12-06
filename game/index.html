@@ -6186,3 +6186,60 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 
 </body>
 </html>
+
+
+<style id="baazigar-mobile-6-top-7-bottom-final">
+/* Restore the familiar two-row mobile fan: six cards above, seven below. */
+@media screen and (max-width:700px) and (orientation:portrait){
+  .hand.bottom#hand0{
+    left:50% !important; right:auto !important; bottom:4px !important;
+    width:calc(100% - 16px) !important;
+    height:clamp(158px,19vh,178px) !important;
+    min-height:clamp(158px,19vh,178px) !important;
+    max-height:clamp(158px,19vh,178px) !important;
+    transform:translateX(-50%) !important;
+    display:grid !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    column-gap:3px !important; row-gap:5px !important;
+    justify-content:stretch !important; align-items:end !important;
+    padding:3px 2px 4px !important; overflow:visible !important;
+    z-index:130 !important;
+  }
+  .hand.bottom#hand0 .card{
+    width:100% !important; min-width:0 !important; max-width:none !important;
+    height:clamp(66px,8.8vh,78px) !important;
+    min-height:0 !important; max-height:none !important;
+    margin:0 !important; flex:none !important;
+    border-radius:6px !important; box-sizing:border-box !important;
+    align-self:end !important; justify-self:stretch !important;
+  }
+  .hand.bottom#hand0 .card:nth-child(-n+6){grid-row:1 !important}
+  .hand.bottom#hand0 .card:nth-child(1){grid-column:1 !important}
+  .hand.bottom#hand0 .card:nth-child(2){grid-column:2 !important}
+  .hand.bottom#hand0 .card:nth-child(3){grid-column:3 !important}
+  .hand.bottom#hand0 .card:nth-child(4){grid-column:4 !important}
+  .hand.bottom#hand0 .card:nth-child(5){grid-column:5 !important}
+  .hand.bottom#hand0 .card:nth-child(6){grid-column:6 !important}
+  .hand.bottom#hand0 .card:nth-child(n+7){grid-row:2 !important}
+  .hand.bottom#hand0 .card:nth-child(7){grid-column:1 !important}
+  .hand.bottom#hand0 .card:nth-child(8){grid-column:2 !important}
+  .hand.bottom#hand0 .card:nth-child(9){grid-column:3 !important}
+  .hand.bottom#hand0 .card:nth-child(10){grid-column:4 !important}
+  .hand.bottom#hand0 .card:nth-child(11){grid-column:5 !important}
+  .hand.bottom#hand0 .card:nth-child(12){grid-column:6 !important}
+  .hand.bottom#hand0 .card:nth-child(13){grid-column:7 !important}
+  .hand.bottom#hand0 .card .corner{top:3px !important;left:4px !important;font-size:clamp(12px,3.3vw,16px) !important}
+  .hand.bottom#hand0 .card .corner span{font-size:clamp(11px,2.9vw,14px) !important}
+  .hand.bottom#hand0 .card .pip{font-size:clamp(25px,7vw,34px) !important}
+  .seat.bottom{
+    left:50% !important; right:auto !important;
+    bottom:clamp(176px,21vh,196px) !important;
+    width:clamp(118px,38vw,155px) !important;
+    transform:translateX(-50%) !important; z-index:75 !important;
+  }
+  .seat.bottom .name,.seat.bottom .score{
+    padding:2px 4px !important; font-size:clamp(9px,2.5vw,11px) !important; line-height:1.05 !important;
+  }
+}
+</style>
