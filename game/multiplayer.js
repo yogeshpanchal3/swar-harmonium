@@ -270,7 +270,22 @@
 
         if (v === 0) {
           const leg = (state.phase === 'play' && state.turn === mySeat) ? legalCards(myHand, state.trick, state.trumpSuit) : [];
-          myHand.forEach(c => {
+          const useMobileRows = window.matchMedia && window.matchMedia('(max-width:700px)').matches;
+          const makeHandRow = cls => {
+            const row = document.createElement('div');
+            row.className = 'baazigar-hand-row ' + cls;
+            return row;
+          };
+          let firstRow = null, secondRow = null;
+          if (useMobileRows && myHand.length > 6) {
+            firstRow = makeHandRow('cards-six');
+            secondRow = makeHandRow('cards-seven');
+            handEl.append(firstRow, secondRow);
+          } else if (useMobileRows) {
+            firstRow = makeHandRow('cards-single');
+            handEl.appendChild(firstRow);
+          }
+          myHand.forEach((c, index) => {
             const wrap = document.createElement('div');
             wrap.innerHTML = cardHTML(c);
             const node = wrap.firstElementChild;
@@ -282,7 +297,11 @@
                 if (isLeg && !animBusy) sendAction({ type: 'play', card: c });
               };
             }
-            handEl.appendChild(node);
+            if (useMobileRows) {
+              (myHand.length > 6 && index >= 6 ? secondRow : firstRow).appendChild(node);
+            } else {
+              handEl.appendChild(node);
+            }
           });
         } else {
           const cnt = state.handCounts[s] || 0;
