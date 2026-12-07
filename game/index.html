@@ -3615,10 +3615,12 @@ window.addEventListener('DOMContentLoaded',()=>{
      node.dataset.suit=c.s;
      const isHukum=!!activeHukum && c.s===activeHukum;
      if(isHukum) node.classList.add('trump-card');
-     node.style.setProperty('border',isHukum?'2.5px solid #111111':'2.5px solid #e0ad24','important');
+     // Only Hukum cards get a visible black border. All other cards are borderless.
+     node.style.setProperty('border',isHukum?'2.5px solid #111111':'0','important');
+     node.style.setProperty('outline','none','important');
      node.style.setProperty('box-shadow',isHukum
        ? '0 0 0 1px #ffffff, 0 2px 5px #0006'
-       : '0 0 0 1px #8c6415, 0 2px 5px #0005','important');
+       : 'none','important');
 
      // Do not let the old generic .legal style lift cards on every turn.
      // Only the led-suit cards rise 5px after all three opponents have played.
@@ -8627,6 +8629,58 @@ html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
   #bidModal .dialog.first-color-choice #bidStageContent #passHukumBtn {
     min-height:44px !important;
     font-size:14px !important;
+  }
+}
+</style>
+
+
+<style id="baazigar-card-face-40pct-clear-v17">
+/* Preserve the existing card dimensions. Enlarge only the rank and suit marks. */
+html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner,
+html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+  font-size:clamp(17px,2.1vw,25px) !important;
+  line-height:1.05 !important;
+  font-weight:900 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner span,
+html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+  font-size:clamp(14px,1.75vw,21px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .pip-mark {
+  font-size:clamp(20px,2.05vw,30px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .ace-mark {
+  font-size:clamp(58px,6.2vw,82px) !important;
+  line-height:1 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .court-art {
+  width:78% !important;
+  height:68% !important;
+}
+
+/* Card table: same card size; larger, more legible rank/suit marks on phones. */
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    font-size:clamp(15px,4.3vw,22px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner span,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+    font-size:clamp(13px,3.7vw,19px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip-mark {
+    font-size:clamp(15px,4vw,21px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .ace-mark {
+    font-size:clamp(42px,11vw,62px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .court-art {
+    width:78% !important;
+    height:68% !important;
   }
 }
 </style>
