@@ -7112,6 +7112,24 @@ html body > .app-layout > .table > #status small {
 }
 </style>
 
+
+<style id="baazigar-round-trick-notice-exact-width-v6">
+/* The ROUND / TRICK panel is #notice (not #status).
+   Stop its blue background at the user's marked edge and remove the empty tail. */
+html body > .app-layout > .table > #notice {
+  box-sizing: border-box !important;
+  width: 250px !important;
+  min-width: 0 !important;
+  max-width: min(250px, calc(100% - 20px)) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 10px 14px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+</style>
+
 </body>
 </html>
 
