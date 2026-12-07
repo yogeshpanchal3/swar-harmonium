@@ -3296,30 +3296,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   const suitClass = c.s==='♥'?'hearts':c.s==='♦'?'diamonds':c.s==='♣'?'clubs':'spades';
   const rank = String(c.r);
   const value = Number(c.v || ({A:14,K:13,Q:12,J:11}[rank] || rank));
-  const pipPoints = {
-    2:[[50,22],[50,78]],
-    3:[[50,18],[50,50],[50,82]],
-    4:[[28,22],[72,22],[28,78],[72,78]],
-    5:[[28,22],[72,22],[28,78],[72,78]],
-    6:[[28,22],[72,22],[28,78],[72,78]],
-    7:[[28,22],[72,22],[28,78],[72,78]],
-    8:[[28,22],[72,22],[28,78],[72,78]],
-    9:[[28,22],[72,22],[28,78],[72,78]],
-    10:[[28,22],[72,22],[28,78],[72,78]]
-  };
-
-  // Face cards J/Q/K use a clean suit pip instead of character artwork.
-  let faceArt='';
-
-  let center='';
-  if(rank==='A'){
-    center=`<span class="ace-mark">${c.s}</span>`;
-  } else if(['J','Q','K'].includes(rank)){
-    center=`<span class="ace-mark">${c.s}</span>`;
-  } else {
-    const points=pipPoints[Math.max(2,Math.min(10,value))] || [[50,50]];
-    center=`<div class="pip-layout">${points.map(([x,y],i)=>`<span class="pip-mark" style="left:${x}%;top:${y}%">${c.s}</span>`).join('')}</div>`;
-  }
+  // Every card rank uses exactly three identical center suit marks.
+  // Keep the same size, spacing and alignment for A, 2-10, J, Q and K.
+  const points = [[50,22],[50,50],[50,78]];
+  const center = `<div class="pip-layout">${points.map(([x,y])=>`<span class="pip-mark" style="left:${x}%;top:${y}%">${c.s}</span>`).join('')}</div>`;
 
   return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()}">
     <div class="corner top-corner">${rank}<span>${c.s}</span></div>
@@ -8635,6 +8615,31 @@ html body .app-layout > .table > .hand.bottom#hand0 > .card .ace-mark {
   }
   html body .app-layout > .table > .hand.bottom#hand0 > .card .ace-mark {
     font-size:clamp(42px,11vw,62px) !important;
+  }
+}
+</style>
+
+
+<style id="baazigar-uniform-three-pips-v19">
+/* Exactly three identical suit marks in every card, from A through K. */
+html body .card .pip-layout {
+  position:absolute !important;
+  inset:11% 9% !important;
+  z-index:2 !important;
+}
+html body .card .pip-mark {
+  position:absolute !important;
+  display:block !important;
+  transform:translate(-50%,-50%) !important;
+  font-family:"DejaVu Sans","Arial Unicode MS",sans-serif !important;
+  font-size:clamp(20px,2.05vw,30px) !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+  white-space:nowrap !important;
+}
+@media(max-width:700px) {
+  html body .card .pip-mark {
+    font-size:clamp(15px,4vw,21px) !important;
   }
 }
 </style>
