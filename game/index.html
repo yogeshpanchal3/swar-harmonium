@@ -3610,15 +3610,28 @@ window.addEventListener('DOMContentLoaded',()=>{
 
      let node=wrap.firstElementChild;
 
-     // Highlight only cards belonging to the selected Hukum suit.
-     if(trumpSuit && c.s===trumpSuit) node.classList.add('trump-card');
+     // Highlight the selected Hukum suit directly on the actual card element.
+     const activeHukum=getActiveHukumForSorting();
+     if(activeHukum && c.s===activeHukum){
+      node.classList.add('trump-card');
+      node.style.setProperty('border','1.5px solid #d6a51d','important');
+      node.style.setProperty('box-shadow','0 0 0 1px #f5e5b4, 0 2px 5px #0004','important');
+     }
 
      if(phase==='play'&&turn===0){
 
       const legal=legalCards(0).includes(c);
-
       node.classList.add(legal?'legal':'illegal');
-      if(trick.length===3 && legal) node.classList.add('three-played');
+
+      // After the other three players have played, lift only cards of
+      // the led suit. Do not lift off-suit cards even if they are legal discards.
+      if(trick.length===3 && trick[0] && c.s===trick[0].card.s){
+       node.classList.add('three-played');
+       node.style.setProperty('transform','translateY(-5px)','important');
+       node.style.setProperty('filter','none','important');
+       node.style.setProperty('opacity','1','important');
+       node.style.setProperty('z-index','25','important');
+      }
 
      }
 
@@ -8400,6 +8413,93 @@ html body .table .center .play-slot .card .pip-mark {
   window.addEventListener('resize', placeBiddingDialogs, { passive: true });
 })();
 </script>
+
+
+<style id="baazigar-no-scroll-real-hukum-and-led-suit-v14">
+html body .app-layout > .table > #bidModal.modal,
+html body .app-layout > .table > #modal.modal {
+  position:absolute !important; inset:0 !important; width:100% !important;
+  height:100% !important; min-height:0 !important; max-height:100% !important;
+  box-sizing:border-box !important; display:none !important;
+  place-items:center !important; align-content:center !important;
+  justify-items:center !important; padding:10px !important;
+  overflow:hidden !important; overscroll-behavior:none !important;
+  touch-action:pan-x !important; z-index:9999 !important;
+}
+html body .app-layout > .table > #bidModal.modal.show,
+html body .app-layout > .table > #modal.modal.show { display:grid !important; }
+html body .app-layout > .table > #bidModal.modal > .dialog,
+html body .app-layout > .table > #modal.modal > .dialog {
+  position:relative !important; inset:auto !important; transform:none !important;
+  width:min(66%,560px) !important; max-width:560px !important;
+  max-height:94% !important; min-height:0 !important; height:auto !important;
+  margin:0 auto !important; padding:12px !important; box-sizing:border-box !important;
+  overflow:hidden !important; overscroll-behavior:none !important; border-radius:14px !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact {
+  width:min(86%,820px) !important; max-width:820px !important;
+  max-height:96% !important; padding:9px !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog #bidStageContent {
+  max-height:none !important; height:auto !important; overflow:visible !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact #bidStageContent > div {
+  width:100% !important; max-width:100% !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+  gap:7px !important; margin:0 auto !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel {
+  min-width:0 !important; padding:7px !important; box-sizing:border-box !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel h3 {
+  font-size:13px !important; line-height:1.1 !important; margin:0 0 5px !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel .tool {
+  min-height:32px !important; padding:5px !important; font-size:13px !important;
+}
+html body .app-layout > .table > #bidModal.modal > .dialog #bidPreview {
+  margin:4px 0 !important; font-size:12px !important;
+}
+html body .app-layout > .table .hand.bottom#hand0 > .card.trump-card {
+  border:1.5px solid #d6a51d !important;
+  box-shadow:0 0 0 1px #f5e5b4,0 2px 5px #0004 !important;
+}
+html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
+  transform:translateY(-5px) !important; filter:none !important;
+  opacity:1 !important; z-index:30 !important;
+}
+html body .app-layout > .table .hand.bottom#hand0 > .card.illegal:not(.three-played) {
+  transform:none !important;
+}
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > #bidModal.modal,
+  html body .app-layout > .table > #modal.modal { padding:5px !important; }
+  html body .app-layout > .table > #bidModal.modal > .dialog,
+  html body .app-layout > .table > #modal.modal > .dialog {
+    width:92% !important; max-width:460px !important; max-height:96% !important;
+    padding:8px 7px !important; overflow:hidden !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact {
+    width:96% !important; max-width:520px !important; max-height:98% !important; padding:6px !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact #bidStageContent > div {
+    grid-template-columns:minmax(0,1fr) !important; gap:5px !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel { padding:5px !important; }
+  html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel h3 {
+    font-size:12px !important; margin:0 0 3px !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog.run-choice-compact .bid-panel .tool {
+    min-height:28px !important; padding:4px !important; font-size:12px !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog #bidDescription {
+    font-size:11px !important; margin:3px 0 6px !important;
+  }
+  html body .app-layout > .table > #bidModal.modal > .dialog #bidPreview {
+    font-size:10px !important; margin:3px 0 !important;
+  }
+}
+</style>
 
 </body>
 </html>
