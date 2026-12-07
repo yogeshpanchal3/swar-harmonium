@@ -3301,6 +3301,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    <div class="card ${red?'red':'black'}">
     <div class="corner">${c.r}<span>${c.s}</span></div>
     <div class="pip">${c.s}</div>
+    <div class="corner bottom-corner">${c.s}<span>${c.r}</span></div>
    </div>
   `;
  }
@@ -7127,6 +7128,107 @@ html body > .app-layout > .table > #notice {
   white-space: normal !important;
   overflow: visible !important;
   text-overflow: clip !important;
+}
+</style>
+
+
+<style id="baazigar-round-box-tight-and-classic-hand-cards-v7">
+/* ROUND / TRICK: fit the blue panel to its actual text only.
+   #notice is the actual ROUND/TRICK panel; #status is a different element. */
+html body .table #notice {
+  display:block !important;
+  box-sizing:border-box !important;
+  width:max-content !important;
+  min-width:0 !important;
+  max-width:calc(100% - 20px) !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:9px 13px !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+
+/* Classic mirrored lower-right index, matching the supplied reference card. */
+html body .hand.bottom#hand0 .card {
+  position:relative !important;
+}
+html body .hand.bottom#hand0 .card .bottom-corner {
+  top:auto !important;
+  left:auto !important;
+  right:4px !important;
+  bottom:4px !important;
+  display:block !important;
+  text-align:right !important;
+  transform:rotate(180deg) !important;
+  font-size:clamp(11px,2.8vw,15px) !important;
+  line-height:1 !important;
+}
+html body .hand.bottom#hand0 .card .bottom-corner span {
+  display:block !important;
+  font-size:clamp(10px,2.5vw,13px) !important;
+  margin-top:1px !important;
+}
+
+/* Arrange 13 cards exactly like the reference: seven in row one, six in row two.
+   Use one responsive grid for both phone and desktop. */
+html body .table .hand.bottom#hand0 {
+  display:grid !important;
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+  grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+  grid-auto-flow:row !important;
+  align-content:stretch !important;
+  justify-content:stretch !important;
+  align-items:stretch !important;
+  justify-items:stretch !important;
+  gap:7px 6px !important;
+  box-sizing:border-box !important;
+  padding:8px 9px 9px !important;
+  overflow:visible !important;
+}
+html body .table .hand.bottom#hand0 .card {
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  flex:none !important;
+  margin:0 !important;
+  border-radius:9px !important;
+  overflow:hidden !important;
+}
+html body .table .hand.bottom#hand0 .card .corner {
+  top:4px !important;
+  left:4px !important;
+  font-size:clamp(12px,2.7vw,17px) !important;
+  line-height:1 !important;
+}
+html body .table .hand.bottom#hand0 .card .corner span {
+  font-size:clamp(10px,2.3vw,14px) !important;
+  margin-top:1px !important;
+}
+html body .table .hand.bottom#hand0 .card .pip {
+  font-size:clamp(25px,5.6vw,39px) !important;
+  line-height:1 !important;
+  opacity:1 !important;
+}
+
+/* Keep the existing external hand tray footprint, only set a two-row grid height. */
+@media screen and (max-width:700px) {
+  html body .table .hand.bottom#hand0 {
+    height:154px !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:6px 5px !important;
+    padding:7px 8px 8px !important;
+  }
+}
+@media screen and (min-width:701px) {
+  html body .table .hand.bottom#hand0 {
+    height:154px !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+  }
 }
 </style>
 
