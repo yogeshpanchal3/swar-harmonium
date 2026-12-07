@@ -3599,7 +3599,10 @@ window.addEventListener('DOMContentLoaded',()=>{
 
    }else{
 
-    hands[p].forEach(()=>{
+    // Show a neat three-card stack for each opponent; data-count retains
+    // the real number of cards still held by that player.
+    el.dataset.count=String(hands[p].length);
+    hands[p].slice(0,3).forEach(()=>{
 
      let wrap=document.createElement('div');
      wrap.innerHTML=cardHTML(null,true);
@@ -6312,6 +6315,149 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
   }
   /* Keep the table and hand from overlapping the community panel. */
   body > .app-layout > .mehfil-panel{margin-top:0 !important;}
+}
+</style>
+
+
+<style id="baazigar-unified-responsive-opponent-layout">
+/* One shared layout: desktop keeps its current arrangement; mobile gets compact
+   opponent hands, separated player labels, and a clear four-card center. */
+@media (max-width:700px) {
+  .app-layout .table { position:relative !important; isolation:isolate !important; }
+
+  /* Seat labels are separate from the played-card area. */
+  .app-layout .table .seat {
+    z-index:54 !important; min-width:0 !important; width:clamp(78px,25vw,108px) !important;
+    text-align:center !important; pointer-events:none !important;
+  }
+  .app-layout .table .seat .avatar { display:none !important; }
+  .app-layout .table .seat .name {
+    display:block !important; width:100% !important; min-height:26px !important;
+    padding:5px 4px !important; border-radius:8px !important;
+    font-size:clamp(10px,2.8vw,13px) !important; line-height:1.15 !important;
+    font-weight:900 !important; white-space:nowrap !important;
+    overflow:hidden !important; text-overflow:ellipsis !important;
+  }
+  .app-layout .table .seat .score {
+    display:block !important; width:100% !important; min-height:19px !important;
+    padding:3px 2px !important; font-size:clamp(8px,2.15vw,10px) !important;
+    line-height:1.15 !important; white-space:nowrap !important;
+    overflow:hidden !important;
+  }
+
+  /* Top / left / right labels stay outside the central trick. */
+  .app-layout .table .seat.top {
+    top:18% !important; left:50% !important; right:auto !important; bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  .app-layout .table .seat.left {
+    top:43% !important; left:3px !important; right:auto !important; bottom:auto !important;
+    transform:none !important;
+  }
+  .app-layout .table .seat.right {
+    top:43% !important; right:3px !important; left:auto !important; bottom:auto !important;
+    transform:none !important;
+  }
+
+  /* Compact opponent card backs. Their full count is shown in a small badge. */
+  .app-layout .table .hand.top,
+  .app-layout .table .hand.left,
+  .app-layout .table .hand.right {
+    position:absolute !important; display:flex !important; flex-direction:row !important;
+    align-items:center !important; justify-content:center !important;
+    width:104px !important; height:48px !important; min-height:48px !important;
+    overflow:visible !important; transform:none !important; z-index:22 !important;
+  }
+  .app-layout .table .hand.top {
+    top:30% !important; left:50% !important; right:auto !important; bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  .app-layout .table .hand.left {
+    top:55% !important; left:3px !important; right:auto !important; bottom:auto !important;
+    justify-content:flex-start !important;
+  }
+  .app-layout .table .hand.right {
+    top:55% !important; right:3px !important; left:auto !important; bottom:auto !important;
+    justify-content:flex-end !important;
+  }
+  .app-layout .table .hand.top .card,
+  .app-layout .table .hand.left .card,
+  .app-layout .table .hand.right .card {
+    position:relative !important; display:block !important;
+    flex:0 0 31px !important; width:31px !important; min-width:31px !important;
+    max-width:31px !important; height:45px !important; min-height:45px !important;
+    max-height:45px !important; margin:0 0 0 -15px !important; padding:0 !important;
+    border:2px solid #fff !important; border-radius:5px !important;
+    transform:none !important; filter:none !important; opacity:1 !important;
+    box-shadow:0 2px 4px #0005 !important;
+  }
+  .app-layout .table .hand.top .card:first-child,
+  .app-layout .table .hand.left .card:first-child,
+  .app-layout .table .hand.right .card:first-child { margin-left:0 !important; }
+  .app-layout .table .hand.top .card.back:before,
+  .app-layout .table .hand.left .card.back:before,
+  .app-layout .table .hand.right .card.back:before { inset:2px !important; border-width:1px !important; }
+  .app-layout .table .hand.top .card.back:after,
+  .app-layout .table .hand.left .card.back:after,
+  .app-layout .table .hand.right .card.back:after { font-size:16px !important; }
+  .app-layout .table .hand.top[data-count]:after,
+  .app-layout .table .hand.left[data-count]:after,
+  .app-layout .table .hand.right[data-count]:after {
+    content:attr(data-count) !important; position:absolute !important; right:-4px !important;
+    bottom:-5px !important; z-index:8 !important; min-width:19px !important;
+    height:19px !important; padding:0 4px !important; display:grid !important;
+    place-items:center !important; border:1px solid #d5b04e !important;
+    border-radius:10px !important; background:#eaf2ff !important; color:#173e60 !important;
+    font-size:10px !important; line-height:1 !important; font-weight:900 !important;
+    box-shadow:0 1px 3px #0005 !important;
+  }
+
+  /* Four played cards form a clear cross, never underneath a nameplate. */
+  .app-layout .table .center {
+    left:50% !important; top:59% !important; width:min(210px,48vw) !important;
+    height:142px !important; transform:translate(-50%,-50%) !important;
+    z-index:38 !important; pointer-events:none !important;
+  }
+  .app-layout .table .play-slot { width:48px !important; height:70px !important; }
+  .app-layout .table .play-slot .card {
+    width:48px !important; min-width:48px !important; height:70px !important;
+    min-height:70px !important; border-radius:6px !important;
+    border:1.5px solid #1d2937 !important; box-shadow:0 3px 7px #0006 !important;
+  }
+  .app-layout .table #slot1 { top:0 !important; left:50% !important; right:auto !important; bottom:auto !important; transform:translateX(-50%) !important; }
+  .app-layout .table #slot0 { bottom:0 !important; left:50% !important; right:auto !important; top:auto !important; transform:translateX(-50%) !important; }
+  .app-layout .table #slot2 { left:0 !important; top:50% !important; right:auto !important; bottom:auto !important; transform:translateY(-50%) !important; }
+  .app-layout .table #slot3 { right:0 !important; top:50% !important; left:auto !important; bottom:auto !important; transform:translateY(-50%) !important; }
+  .app-layout .table .play-slot .card .corner {
+    top:3px !important; left:4px !important; font-size:15px !important;
+    line-height:1 !important; font-weight:900 !important;
+  }
+  .app-layout .table .play-slot .card .corner span { font-size:12px !important; margin-top:1px !important; }
+  .app-layout .table .play-slot .card .pip { font-size:29px !important; font-weight:900 !important; }
+
+  /* Keep own name at the foot of the felt, separate from own card tray. */
+  .app-layout .table .seat.bottom {
+    left:50% !important; right:auto !important; bottom:7px !important; top:auto !important;
+    transform:translateX(-50%) !important; z-index:58 !important;
+  }
+  /* Improve readability of the player's real cards without changing card logic. */
+  .app-layout .table .hand.bottom#hand0 .card {
+    border:2px solid #20364c !important; background:#fff !important;
+    box-shadow:0 2px 5px #0003 !important;
+  }
+  .app-layout .table .hand.bottom#hand0 .card .corner {
+    top:4px !important; left:4px !important;
+    font-size:clamp(15px,3.7vw,20px) !important; line-height:1 !important;
+    font-weight:900 !important;
+  }
+  .app-layout .table .hand.bottom#hand0 .card .corner span {
+    font-size:clamp(13px,3.2vw,17px) !important; margin-top:2px !important;
+    font-weight:900 !important;
+  }
+  .app-layout .table .hand.bottom#hand0 .card .pip {
+    font-size:clamp(29px,7vw,42px) !important; line-height:1 !important;
+    font-weight:900 !important; opacity:1 !important;
+  }
 }
 </style>
 
