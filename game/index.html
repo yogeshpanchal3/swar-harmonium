@@ -3610,29 +3610,34 @@ window.addEventListener('DOMContentLoaded',()=>{
 
      let node=wrap.firstElementChild;
 
-     // Highlight the selected Hukum suit directly on the actual card element.
+     // Give every card a visible yellow border; the selected Hukum suit is black.
      const activeHukum=getActiveHukumForSorting();
-     if(activeHukum && c.s===activeHukum){
-      node.classList.add('trump-card');
-      node.style.setProperty('border','1.5px solid #d6a51d','important');
-      node.style.setProperty('box-shadow','0 0 0 1px #f5e5b4, 0 2px 5px #0004','important');
-     }
+     node.dataset.suit=c.s;
+     const isHukum=!!activeHukum && c.s===activeHukum;
+     if(isHukum) node.classList.add('trump-card');
+     node.style.setProperty('border',isHukum?'2.5px solid #111111':'2.5px solid #e0ad24','important');
+     node.style.setProperty('box-shadow',isHukum
+       ? '0 0 0 1px #ffffff, 0 2px 5px #0006'
+       : '0 0 0 1px #8c6415, 0 2px 5px #0005','important');
+
+     // Do not let the old generic .legal style lift cards on every turn.
+     // Only the led-suit cards rise 5px after all three opponents have played.
+     node.style.setProperty('transform','none','important');
+     node.style.setProperty('translate','none','important');
 
      if(phase==='play'&&turn===0){
-
       const legal=legalCards(0).includes(c);
       node.classList.add(legal?'legal':'illegal');
 
-      // After the other three players have played, lift only cards of
-      // the led suit. Do not lift off-suit cards even if they are legal discards.
-      if(trick.length===3 && trick[0] && c.s===trick[0].card.s){
+      const ledSuit=(trick.length===3 && trick[0] && trick[0].card)
+        ? trick[0].card.s : null;
+      if(ledSuit && c.s===ledSuit){
        node.classList.add('three-played');
-       node.style.setProperty('transform','translateY(-5px)','important');
+       node.style.setProperty('translate','0 -5px','important');
        node.style.setProperty('filter','none','important');
        node.style.setProperty('opacity','1','important');
-       node.style.setProperty('z-index','25','important');
+       node.style.setProperty('z-index','30','important');
       }
-
      }
 
      // Direct click: no separate Play button
@@ -3782,13 +3787,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   bidDialog.classList.toggle('run-choice-compact',isFinalChoice);
   title.style.display=isFinalChoice?'none':'';
   desc.style.display=isFinalChoice?'none':'';
+  desc.textContent='';
   content.innerHTML='';
   confirm.disabled=true;
   confirm.style.display='block';
   const playerName=names[currentAuctionPlayer]||'Player';
   if(bidStage===1){
    title.textContent=`${playerName} — Rang Chunein ya PASS`;
-   desc.textContent=`${playerName} apne pehle 5 patte dekhkar rang chunein ya PASS karein.`;
+   desc.textContent='';
+   desc.style.display='none';
    content.innerHTML=`
     <div style="font-size:12px;font-weight:bold;color:#777;text-align:left;margin-bottom:8px">Bidding turn ${auctionIndex+1} of 4</div>
     <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px">
@@ -8500,6 +8507,94 @@ html body .app-layout > .table .hand.bottom#hand0 > .card.illegal:not(.three-pla
   }
 }
 </style>
+
+
+<style id="baazigar-card-border-and-lift-v15">
+/* Card borders: selected Hukum is black; every other hand card is yellow. */
+html body .app-layout > .table .hand.bottom#hand0 > .card {
+  border-width:2.5px !important;
+  border-style:solid !important;
+  border-color:#e0ad24 !important;
+  box-shadow:0 0 0 1px #8c6415,0 2px 5px #0005 !important;
+  transform:none !important;
+  translate:none !important;
+}
+html body .app-layout > .table .hand.bottom#hand0 > .card.trump-card {
+  border:2.5px solid #111111 !important;
+  box-shadow:0 0 0 1px #ffffff,0 2px 5px #0006 !important;
+}
+/* The translate property is independent of legacy transform declarations. */
+html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
+  transform:none !important;
+  translate:0 -5px !important;
+  filter:none !important;
+  opacity:1 !important;
+  z-index:40 !important;
+}
+</style>
+
+<style id="baazigar-desktop-hukum-timer-inside-table-v15">
+@media screen and (min-width:701px) {
+  /* Hukum marker sits at the top centre of the felt, below the coin counter. */
+  html body .app-layout > .table > #topTrumpMarker {
+    display:none;
+    position:absolute !important;
+    top:43px !important;
+    left:50% !important;
+    right:auto !important;
+    transform:translateX(-50%) !important;
+    z-index:240 !important;
+    width:max-content !important;
+    max-width:38% !important;
+    margin:0 !important;
+    padding:5px 12px !important;
+    border:1px solid #b78a16 !important;
+    border-radius:9px !important;
+    background:#fff1b8 !important;
+    color:#805000 !important;
+    font-size:17px !important;
+    font-weight:900 !important;
+    line-height:1.1 !important;
+    white-space:nowrap !important;
+    box-shadow:0 2px 5px #0006 !important;
+    pointer-events:none !important;
+  }
+  html body .app-layout > .table > #turnCountdown {
+    display:none;
+    position:absolute !important;
+    top:12px !important;
+    right:14px !important;
+    left:auto !important;
+    z-index:240 !important;
+    margin:0 !important;
+    padding:6px 10px !important;
+    font-size:16px !important;
+    white-space:nowrap !important;
+  }
+}
+</style>
+
+<script id="baazigar-desktop-mobile-hud-placement-v15">
+(function(){
+  function placeHukumAndTimer(){
+    const bar=document.getElementById('baazigarActionBar');
+    const table=document.querySelector('.app-layout > .table');
+    const marker=document.getElementById('topTrumpMarker');
+    const timer=document.getElementById('turnCountdown');
+    if(!bar || !table || !marker || !timer) return;
+    const desktop=window.matchMedia('(min-width: 701px)').matches;
+    const parent=desktop?table:bar;
+    if(marker.parentElement!==parent) parent.appendChild(marker);
+    if(timer.parentElement!==parent) parent.appendChild(timer);
+  }
+  placeHukumAndTimer();
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',placeHukumAndTimer,{once:true});
+  }
+  window.addEventListener('resize',placeHukumAndTimer,{passive:true});
+  window.addEventListener('orientationchange',placeHukumAndTimer,{passive:true});
+})();
+</script>
 
 </body>
 </html>
