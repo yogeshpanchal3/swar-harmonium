@@ -3299,9 +3299,9 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   return `
    <div class="card ${red?'red':'black'}">
-    <div class="corner">${c.r}<span>${c.s}</span></div>
+    <div class="corner top-corner">${c.r}<span>${c.s}</span></div>
     <div class="pip">${c.s}</div>
-    <div class="corner bottom-corner">${c.s}<span>${c.r}</span></div>
+    <div class="corner bottom-corner">${c.r}<span>${c.s}</span></div>
    </div>
   `;
  }
@@ -7619,6 +7619,240 @@ html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span 
   html body #bidModal.modal.show > .dialog {
     max-height:calc(100vh - 245px) !important;
     overflow-y:auto !important;
+  }
+}
+</style>
+
+
+<style id="baazigar-desktop-one-row-mobile-six-seven-v10">
+/* Correctly center the four played cards in the felt area. */
+html body .app-layout > .table > .center {
+  left:50% !important;
+  top:52% !important;
+  transform:translate(-50%,-50%) !important;
+  z-index:28 !important;
+}
+html body .app-layout > .table > .center > .play-slot {
+  display:grid !important;
+  place-items:center !important;
+}
+html body .app-layout > .table > .center > #slot1 {
+  top:0 !important; left:50% !important; right:auto !important;
+  bottom:auto !important; transform:translateX(-50%) !important;
+}
+html body .app-layout > .table > .center > #slot0 {
+  bottom:0 !important; left:50% !important; right:auto !important;
+  top:auto !important; transform:translateX(-50%) !important;
+}
+html body .app-layout > .table > .center > #slot2 {
+  left:0 !important; top:50% !important; right:auto !important;
+  bottom:auto !important; transform:translateY(-50%) !important;
+}
+html body .app-layout > .table > .center > #slot3 {
+  right:0 !important; top:50% !important; left:auto !important;
+  bottom:auto !important; transform:translateY(-50%) !important;
+}
+
+/* Card faces: one clean top index, one mirrored bottom index.
+   This prevents the rank from appearing twice together near the top edge. */
+html body .app-layout > .table .card .top-corner {
+  position:absolute !important;
+  top:5px !important; left:5px !important;
+  right:auto !important; bottom:auto !important;
+  display:block !important;
+  transform:none !important;
+  text-align:left !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+  z-index:2 !important;
+}
+html body .app-layout > .table .card .top-corner span {
+  display:block !important;
+  margin-top:2px !important;
+  line-height:1 !important;
+}
+html body .app-layout > .table .card .bottom-corner {
+  position:absolute !important;
+  top:auto !important; left:auto !important;
+  right:5px !important; bottom:5px !important;
+  display:block !important;
+  transform:rotate(180deg) !important;
+  transform-origin:center center !important;
+  text-align:left !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+  z-index:2 !important;
+}
+html body .app-layout > .table .card .bottom-corner span {
+  display:block !important;
+  margin-top:2px !important;
+  line-height:1 !important;
+}
+
+/* DESKTOP: all thirteen cards in ONE horizontal row, as before. */
+@media screen and (min-width:701px) {
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    position:absolute !important;
+    left:50% !important; right:auto !important;
+    top:auto !important; bottom:-132px !important;
+    transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    justify-content:center !important;
+    align-items:flex-end !important;
+    gap:0 !important;
+    box-sizing:border-box !important;
+    width:min(790px, calc(100% - 28px)) !important;
+    max-width:min(790px, calc(100% - 28px)) !important;
+    height:120px !important; min-height:120px !important;
+    padding:8px 10px !important;
+    overflow:visible !important;
+    z-index:110 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    display:block !important;
+    position:relative !important;
+    flex:0 0 52px !important;
+    width:52px !important; min-width:52px !important; max-width:52px !important;
+    height:78px !important; min-height:78px !important; max-height:78px !important;
+    margin:0 2px !important;
+    padding:0 !important;
+    transform:none !important;
+    aspect-ratio:auto !important;
+    border:2px solid #26394b !important;
+    border-radius:8px !important;
+    background:#fff !important;
+    overflow:hidden !important;
+    box-shadow:0 2px 5px #0004 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    font-size:15px !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner span,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+    font-size:12px !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip {
+    position:absolute !important; inset:0 !important;
+    display:grid !important; place-items:center !important;
+    font-size:31px !important; line-height:1 !important;
+  }
+  html body .app-layout > .table > .center {
+    width:min(360px, 42%) !important;
+    height:280px !important;
+  }
+  html body .app-layout > .table .play-slot,
+  html body .app-layout > .table .play-slot .card {
+    width:76px !important; height:112px !important;
+  }
+}
+
+/* MOBILE ONLY: six cards in the upper row and seven in the lower row. */
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    position:absolute !important;
+    left:50% !important; right:auto !important;
+    top:auto !important; bottom:5px !important;
+    transform:translateX(-50%) !important;
+    display:grid !important;
+    grid-template-columns:repeat(7, minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2, minmax(0,1fr)) !important;
+    grid-auto-flow:row !important;
+    justify-content:stretch !important;
+    align-content:stretch !important;
+    align-items:stretch !important;
+    justify-items:stretch !important;
+    gap:6px 4px !important;
+    box-sizing:border-box !important;
+    width:calc(100% - 18px) !important;
+    max-width:calc(100% - 18px) !important;
+    height:clamp(170px, 20vh, 292px) !important;
+    min-height:170px !important;
+    padding:7px 6px !important;
+    border:1px solid #9db5cc !important;
+    border-radius:16px !important;
+    background:#e6f1ff !important;
+    box-shadow:0 4px 12px #0003 !important;
+    overflow:visible !important;
+    z-index:110 !important;
+  }
+  /* First six cards: upper row. */
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(1) {grid-row:1 !important;grid-column:1 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(2) {grid-row:1 !important;grid-column:2 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(3) {grid-row:1 !important;grid-column:3 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(4) {grid-row:1 !important;grid-column:4 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(5) {grid-row:1 !important;grid-column:5 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(6) {grid-row:1 !important;grid-column:6 !important}
+  /* Remaining seven cards: lower row. */
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(n+7) {grid-row:2 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(7) {grid-column:1 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(8) {grid-column:2 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(9) {grid-column:3 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(10) {grid-column:4 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(11) {grid-column:5 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(12) {grid-column:6 !important}
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(13) {grid-column:7 !important}
+
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    position:relative !important;
+    display:block !important;
+    justify-self:stretch !important; align-self:stretch !important;
+    box-sizing:border-box !important;
+    width:100% !important; min-width:0 !important; max-width:none !important;
+    height:100% !important; min-height:0 !important; max-height:none !important;
+    flex:none !important;
+    margin:0 !important; padding:0 !important;
+    transform:none !important;
+    aspect-ratio:auto !important;
+    border:2px solid #26394b !important;
+    border-radius:8px !important;
+    background:#fff !important;
+    overflow:hidden !important;
+    box-shadow:0 2px 5px #0004 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner {
+    top:4px !important; left:4px !important;
+    font-size:clamp(11px, 3vw, 17px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner span {
+    font-size:clamp(9px, 2.5vw, 14px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    right:4px !important; bottom:4px !important;
+    font-size:clamp(11px, 3vw, 17px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+    font-size:clamp(9px, 2.5vw, 14px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip {
+    position:absolute !important; inset:0 !important;
+    display:grid !important; place-items:center !important;
+    font-size:clamp(22px, 6vw, 38px) !important;
+    line-height:1 !important;
+  }
+  html body .app-layout > .table > .center {
+    left:50% !important; top:52% !important;
+    width:min(190px, 52vw) !important;
+    height:180px !important;
+    transform:translate(-50%,-50%) !important;
+  }
+  html body .app-layout > .table .play-slot,
+  html body .app-layout > .table .play-slot .card {
+    width:48px !important; height:70px !important;
+    min-width:48px !important; min-height:70px !important;
+  }
+  html body .app-layout > .table .play-slot .card .top-corner,
+  html body .app-layout > .table .play-slot .card .bottom-corner {
+    font-size:11px !important;
+  }
+  html body .app-layout > .table .play-slot .card .top-corner span,
+  html body .app-layout > .table .play-slot .card .bottom-corner span {
+    font-size:9px !important;
+  }
+  html body .app-layout > .table .play-slot .card .pip {
+    font-size:22px !important;
   }
 }
 </style>
