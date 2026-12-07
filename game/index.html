@@ -6284,3 +6284,70 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 </html>
 
 
+
+<style id="baazigar-mobile-hand-outside-table-final">
+@media (max-width:700px){
+  .app-layout{display:flex!important;flex-direction:column!important;gap:0!important;padding:0!important;}
+  .app-layout>.table{flex:0 0 auto!important;width:100vw!important;height:68dvh!important;min-height:500px!important;max-height:760px!important;margin:0!important;overflow:hidden!important;}
+  /* Hand is moved out of the felt/table and placed in its own area below. */
+  .app-layout>#hand0{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;
+    display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
+    width:100vw!important;height:auto!important;min-height:0!important;padding:22px 18px 18px!important;margin:0!important;gap:9px!important;
+    overflow:visible!important;box-sizing:border-box!important;background:linear-gradient(180deg,#eaf2ff,#dce9fb)!important;
+    border-top:1px solid #a9c1df!important;z-index:2!important;}
+  .app-layout>#hand0:before{content:'YOUR CARDS';display:block;color:#25496e;font-weight:900;font-size:13px;letter-spacing:.5px;margin:0 0 1px 2px;}
+  #hand0 .baazigar-hand-row{display:grid!important;width:100%!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:7px!important;align-items:stretch!important;justify-content:center!important;margin:0!important;padding:0!important;}
+  #hand0 .baazigar-hand-row .card{position:relative!important;display:block!important;width:100%!important;min-width:0!important;max-width:none!important;height:clamp(112px,19vw,142px)!important;max-height:none!important;aspect-ratio:auto!important;flex:none!important;margin:0!important;border:1.5px solid #27313d!important;border-radius:9px!important;box-sizing:border-box!important;overflow:hidden!important;background:#fff!important;box-shadow:0 3px 7px #0003!important;}
+  #hand0 .baazigar-hand-row.cards-five{grid-template-columns:repeat(5,minmax(0,82px))!important;justify-content:center!important;}
+  #hand0 .baazigar-hand-row .card .corner{top:5px!important;left:5px!important;font-size:clamp(15px,3.5vw,19px)!important;font-weight:1000!important;line-height:1!important;}
+  #hand0 .baazigar-hand-row .card .corner span{font-size:clamp(13px,3vw,16px)!important;font-weight:1000!important;margin-top:2px!important;}
+  #hand0 .baazigar-hand-row .card .pip{font-size:clamp(28px,7vw,42px)!important;font-weight:1000!important;}
+  #hand0 .baazigar-hand-row .card.trump-card{border:3px solid #d5a72f!important;box-shadow:0 0 0 2px #fff0b8,0 3px 8px #0003!important;}
+  #hand0 .baazigar-hand-row .card.legal{transform:translateY(-3px)!important;}
+  #hand0 .baazigar-hand-row .card.illegal{filter:none!important;opacity:1!important;}
+  .app-layout>.mehfil-panel{width:100%!important;}
+  /* Keep final RUN/Hukum dialog compact and its confirm controls reachable. */
+  #bidModal{align-items:flex-start!important;justify-content:center!important;padding:calc(env(safe-area-inset-top,0px) + 10px) 8px 12px!important;overflow-y:auto!important;}
+  #bidModal .dialog{width:min(96vw,680px)!important;max-height:76dvh!important;overflow-y:auto!important;margin:0 auto!important;box-sizing:border-box!important;}
+}
+</style>
+<script id="baazigar-mobile-hand-relocate-and-row-builder">
+(function(){
+  function setupMobileHand(){
+    if(!window.matchMedia || !matchMedia('(max-width:700px)').matches) return;
+    const table=document.querySelector('body > .app-layout > .table');
+    const hand=document.getElementById('hand0');
+    if(!table||!hand) return;
+    if(hand.parentElement===table) table.insertAdjacentElement('afterend',hand);
+    let busy=false;
+    function arrange(){
+      if(busy) return;
+      const cards=Array.from(hand.children).filter(el=>el.classList && el.classList.contains('card'));
+      if(!cards.length) return;
+      if(hand.querySelector('.baazigar-hand-row')) return;
+      busy=true;
+      const count=cards.length;
+      const firstCount=count===13?7:count===5?5:Math.ceil(count/2);
+      const groups=[cards.slice(0,firstCount),cards.slice(firstCount)];
+      groups.forEach((group,index)=>{
+        if(!group.length)return;
+        const row=document.createElement('div');
+        row.className='baazigar-hand-row '+(group.length===5?'cards-five':group.length===7?'cards-seven':group.length===6?'cards-six':'');
+        group.forEach(card=>row.appendChild(card));
+        hand.appendChild(row);
+      });
+      busy=false;
+    }
+    const observer=new MutationObserver(()=>{
+      if(hand.querySelector('.baazigar-hand-row') && !Array.from(hand.children).some(el=>el.classList?.contains('card'))) return;
+      if(!hand.children.length)return;
+      // render() clears the hand and re-adds cards; regroup after that batch.
+      if(Array.from(hand.children).every(el=>el.classList?.contains('card'))) arrange();
+    });
+    observer.observe(hand,{childList:true});
+    arrange();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setupMobileHand,{once:true}); else setupMobileHand();
+  window.addEventListener('resize',setupMobileHand);
+})();
+</script>
