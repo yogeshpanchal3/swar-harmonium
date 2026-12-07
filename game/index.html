@@ -8039,6 +8039,202 @@ html body .play-slot .card .bottom-corner span {
 }
 </style>
 
+
+<style id="baazigar-desktop-hand-readable-and-centered-bidding-v12">
+/* DESKTOP HAND: all 13 cards in one horizontal row, with enough width
+   for rank, suit and pip layout to be recognizable. */
+@media screen and (min-width:701px) {
+  html body .app-layout > .table {
+    overflow:visible !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    position:absolute !important;
+    left:50% !important;
+    right:auto !important;
+    top:auto !important;
+    bottom:-132px !important;
+    transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-direction:row !important;
+    flex-wrap:nowrap !important;
+    align-items:stretch !important;
+    justify-content:center !important;
+    gap:6px !important;
+    box-sizing:border-box !important;
+    width:calc(100% - 28px) !important;
+    max-width:none !important;
+    height:124px !important;
+    min-height:124px !important;
+    padding:7px 8px !important;
+    overflow:visible !important;
+    z-index:110 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    display:block !important;
+    position:relative !important;
+    flex:1 1 0 !important;
+    width:0 !important;
+    min-width:0 !important;
+    max-width:76px !important;
+    height:100% !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    transform:none !important;
+    aspect-ratio:auto !important;
+    box-sizing:border-box !important;
+    border:2px solid #26394b !important;
+    border-radius:9px !important;
+    background:#fff !important;
+    overflow:hidden !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    font-size:clamp(13px,1.15vw,18px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner span,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+    font-size:.78em !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip-mark {
+    font-size:clamp(12px,1.15vw,18px) !important;
+  }
+}
+
+/* TABLE PLAYED CARDS: clear indices and pip positions, no crowded corners. */
+html body .app-layout > .table .play-slot .card {
+  position:relative !important;
+  box-sizing:border-box !important;
+  overflow:hidden !important;
+}
+html body .app-layout > .table .play-slot .card .pip-layout {
+  inset:17% 14% !important;
+}
+html body .app-layout > .table .play-slot .card .pip-mark {
+  font-size:clamp(12px,1.05vw,17px) !important;
+  line-height:1 !important;
+}
+html body .app-layout > .table .play-slot .card .top-corner,
+html body .app-layout > .table .play-slot .card .bottom-corner {
+  font-size:clamp(11px,.95vw,15px) !important;
+}
+
+/* Move the two bidding dialogs out of the game-column containing block
+   and center them against the complete browser viewport. */
+html body > #bidModal,
+html body > #modal {
+  position:fixed !important;
+  inset:0 !important;
+  width:100vw !important;
+  height:100vh !important;
+  height:100dvh !important;
+  box-sizing:border-box !important;
+  display:none;
+  place-items:center !important;
+  padding:18px !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  z-index:10000 !important;
+}
+html body > #bidModal.show,
+html body > #modal.show {
+  display:grid !important;
+}
+html body > #bidModal > .dialog {
+  width:min(92vw,620px) !important;
+  max-width:620px !important;
+  max-height:88vh !important;
+  max-height:88dvh !important;
+  height:auto !important;
+  min-width:0 !important;
+  margin:auto !important;
+  box-sizing:border-box !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+}
+html body > #bidModal > .dialog.run-choice-compact {
+  width:min(94vw,1060px) !important;
+  max-width:1060px !important;
+  max-height:90vh !important;
+  max-height:90dvh !important;
+  padding:16px !important;
+}
+html body > #bidModal > .dialog.run-choice-compact #bidStageContent > div {
+  width:100% !important;
+  max-width:100% !important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+  gap:12px !important;
+  margin:0 auto !important;
+}
+html body > #bidModal > .dialog.run-choice-compact .bid-panel {
+  min-width:0 !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+}
+
+/* Phone: six cards in the upper row and seven in the lower row.
+   Keep the same face design but size pips for the narrower cards. */
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    display:grid !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:6px 4px !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip-mark {
+    font-size:clamp(8px,2.25vw,12px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .top-corner,
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    font-size:clamp(10px,2.7vw,14px) !important;
+  }
+  html body .app-layout > .table .play-slot .card .pip-layout {
+    inset:19% 13% !important;
+  }
+  html body .app-layout > .table .play-slot .card .pip-mark {
+    font-size:clamp(8px,2vw,11px) !important;
+  }
+
+  html body > #bidModal,
+  html body > #modal {
+    padding:8px !important;
+  }
+  html body > #bidModal > .dialog {
+    width:94vw !important;
+    max-width:94vw !important;
+    max-height:88dvh !important;
+    padding:12px 10px !important;
+  }
+  html body > #bidModal > .dialog.run-choice-compact {
+    width:94vw !important;
+    max-width:94vw !important;
+    max-height:90dvh !important;
+    padding:10px 8px !important;
+  }
+  html body > #bidModal > .dialog.run-choice-compact #bidStageContent > div {
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:10px !important;
+  }
+}
+</style>
+<script id="baazigar-center-bidding-dialogs-v12">
+/* The bidding overlays were nested inside .app-layout, so absolute positioning
+   centered them in the left game column. Move them to body before interaction. */
+(function () {
+  const moveDialogs = () => {
+    ['bidModal', 'modal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+  };
+  moveDialogs();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', moveDialogs, { once: true });
+  }
+})();
+</script>
+
 </body>
 </html>
 
