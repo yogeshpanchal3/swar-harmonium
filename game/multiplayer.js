@@ -243,7 +243,48 @@
     function cardHTML(c, back = false) {
       if (back) return '<div class="card back"></div>';
       const red = c.s === '♥' || c.s === '♦';
-      return `<div class="card ${red ? 'red' : 'black'}"><div class="corner">${c.r}<span>${c.s}</span></div><div class="pip">${c.s}</div></div>`;
+      const suitClass = c.s === '♥' ? 'hearts' : c.s === '♦' ? 'diamonds' : c.s === '♣' ? 'clubs' : 'spades';
+      const rank = String(c.r);
+      const value = Number(c.v || ({A:14,K:13,Q:12,J:11}[rank] || rank));
+      const pipPoints = {
+        2:[[50,22],[50,78]],3:[[50,18],[50,50],[50,82]],
+        4:[[28,22],[72,22],[28,78],[72,78]],5:[[28,22],[72,22],[50,50],[28,78],[72,78]],
+        6:[[28,18],[72,18],[28,50],[72,50],[28,82],[72,82]],
+        7:[[28,16],[72,16],[28,43],[72,43],[50,58],[28,84],[72,84]],
+        8:[[28,16],[72,16],[28,39],[72,39],[28,61],[72,61],[28,84],[72,84]],
+        9:[[28,15],[72,15],[28,36],[72,36],[50,50],[28,64],[72,64],[28,85],[72,85]],
+        10:[[28,14],[72,14],[28,32],[72,32],[28,50],[72,50],[28,68],[72,68],[28,86],[72,86]]
+      };
+      let center = '';
+      if (rank === 'A') {
+        center = `<span class="ace-mark">${c.s}</span>`;
+      } else if (['J','Q','K'].includes(rank)) {
+        const robe = rank === 'J' ? '#c93632' : rank === 'Q' ? '#245b9a' : '#d9a52b';
+        const hair = rank === 'Q' ? '#292b35' : '#513322';
+        const crown = rank !== 'J';
+        center = `<svg class="court-art" viewBox="0 0 100 120" aria-hidden="true">
+          <rect x="5" y="4" width="90" height="112" rx="3" fill="#fff8df" stroke="#24364a" stroke-width="2"/>
+          <rect x="9" y="8" width="82" height="104" rx="2" fill="#f6e6b6" stroke="#c59b39" stroke-width="1.5"/>
+          <path d="M14 18 L25 10 L34 18 L44 9 L55 18 L66 10 L77 18 L86 12 L86 31 L14 31Z" fill="#d5a52b" stroke="#513b20" stroke-width="1.5"/>
+          ${crown ? '<path d="M28 19 L33 8 L43 17 L50 5 L58 17 L68 8 L73 20Z" fill="#e2b52d" stroke="#59401c" stroke-width="1.5"/><circle cx="50" cy="10" r="3" fill="#c82d35"/>' : ''}
+          <path d="M36 31 Q50 20 64 31 L69 54 Q63 67 50 67 Q37 67 31 54Z" fill="#e7b88e" stroke="#6b4935" stroke-width="1.5"/>
+          <path d="M33 38 Q30 21 50 22 Q70 22 67 40 L61 34 Q50 29 39 36Z" fill="${hair}" stroke="#34271e" stroke-width="1"/>
+          <circle cx="43" cy="46" r="2" fill="#252525"/><circle cx="57" cy="46" r="2" fill="#252525"/>
+          <path d="M45 57 Q50 60 55 57" fill="none" stroke="#8c3430" stroke-width="1.5"/>
+          <path d="M23 108 L27 74 Q34 63 50 64 Q66 63 73 74 L77 108Z" fill="${robe}" stroke="#493a2c" stroke-width="2"/>
+          <path d="M40 67 L50 82 L60 67 L57 108 L43 108Z" fill="#fff0c7" stroke="#8a6a37" stroke-width="1"/>
+          <path d="M18 82 L34 71 L40 78 L28 98 M82 82 L66 71 L60 78 L72 98" fill="none" stroke="#d5a52b" stroke-width="5"/>
+          <circle cx="50" cy="91" r="4" fill="#e5c34d" stroke="#5c4725" stroke-width="1"/>
+        </svg>`;
+      } else {
+        const points = pipPoints[Math.max(2, Math.min(10, value))] || [[50,50]];
+        center = `<div class="pip-layout">${points.map(([x,y]) => `<span class="pip-mark" style="left:${x}%;top:${y}%">${c.s}</span>`).join('')}</div>`;
+      }
+      return `<div class="card ${red ? 'red' : 'black'} ${suitClass} rank-${rank.toLowerCase()}">
+        <div class="corner top-corner">${rank}<span>${c.s}</span></div>
+        ${center}
+        <div class="corner bottom-corner">${rank}<span>${c.s}</span></div>
+      </div>`;
     }
 
     // ================= RENDER ONLINE STATE =================
