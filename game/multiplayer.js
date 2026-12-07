@@ -286,7 +286,10 @@
           });
         } else {
           const cnt = state.handCounts[s] || 0;
-          for (let i = 0; i < cnt; i++) {
+          handEl.dataset.count = String(cnt);
+          // Three overlapping backs are enough to identify the opponent's hand;
+          // the badge above shows the actual remaining card count.
+          for (let i = 0; i < Math.min(3, cnt); i++) {
             const wrap = document.createElement('div');
             wrap.innerHTML = cardHTML(null, true);
             handEl.appendChild(wrap.firstElementChild);
