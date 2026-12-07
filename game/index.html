@@ -3821,7 +3821,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       ${noOneChoseColor?'<div style="font-size:12px;margin-top:5px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>':''}
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
-     <div style="font-size:12px;font-weight:700;color:#9a4b20;margin-top:8px">Minimum 2 Run • Maximum 13 Run per player • Total par koi limit nahi</div>
+     
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:10px">Confirm Run</button>
     </section>
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
@@ -7228,6 +7228,153 @@ html body .table .hand.bottom#hand0 .card .pip {
   html body .table .hand.bottom#hand0 {
     height:154px !important;
     grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+  }
+}
+</style>
+
+
+<style id="baazigar-hand-cards-desktop-mobile-repair-v8">
+/* Correct the actual hand container directly by ID. The previous broad
+   selector could lose to older hand positioning rules on desktop. */
+html body #hand0 {
+  display:grid !important;
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+  grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+  grid-auto-flow:row !important;
+  align-content:stretch !important;
+  justify-content:stretch !important;
+  align-items:stretch !important;
+  justify-items:stretch !important;
+  gap:7px 6px !important;
+  box-sizing:border-box !important;
+  padding:8px 9px 9px !important;
+  overflow:visible !important;
+  min-width:0 !important;
+}
+html body #hand0 > .card {
+  display:block !important;
+  position:relative !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:none !important;
+  flex:none !important;
+  margin:0 !important;
+  transform:none !important;
+  border-radius:9px !important;
+  overflow:hidden !important;
+  background:#fff !important;
+  box-shadow:0 2px 5px #0003 !important;
+}
+html body #hand0 > .card .corner {
+  top:5px !important;
+  left:5px !important;
+  right:auto !important;
+  bottom:auto !important;
+  font-size:clamp(14px,1.5vw,19px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body #hand0 > .card .corner span {
+  display:block !important;
+  font-size:clamp(11px,1.2vw,15px) !important;
+  margin-top:2px !important;
+}
+html body #hand0 > .card .pip {
+  position:absolute !important;
+  inset:0 !important;
+  display:grid !important;
+  place-items:center !important;
+  font-size:clamp(28px,3vw,42px) !important;
+  line-height:1 !important;
+  opacity:1 !important;
+}
+html body #hand0 > .card .bottom-corner {
+  position:absolute !important;
+  top:auto !important;
+  left:auto !important;
+  right:5px !important;
+  bottom:5px !important;
+  display:block !important;
+  text-align:right !important;
+  transform:rotate(180deg) !important;
+  font-size:clamp(14px,1.5vw,19px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body #hand0 > .card .bottom-corner span {
+  display:block !important;
+  font-size:clamp(11px,1.2vw,15px) !important;
+  margin-top:2px !important;
+}
+
+/* Desktop: centered, readable 7 + 6 card tray below the table. */
+@media screen and (min-width:701px) {
+  html body #hand0 {
+    left:50% !important;
+    right:auto !important;
+    bottom:-238px !important;
+    width:min(790px,calc(100% - 36px)) !important;
+    max-width:min(790px,calc(100% - 36px)) !important;
+    height:238px !important;
+    transform:translateX(-50%) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:8px 7px !important;
+    padding:8px 10px 10px !important;
+    z-index:100 !important;
+  }
+  html body #hand0 > .card {
+    border:2px solid #25394d !important;
+    border-radius:9px !important;
+  }
+  html body > .app-layout > .table {
+    margin-bottom:245px !important;
+  }
+}
+
+/* Mobile: keep the compact two-row hand, with all 13 cards fully legible. */
+@media screen and (max-width:700px) {
+  html body #hand0 {
+    left:50% !important;
+    right:auto !important;
+    bottom:-150px !important;
+    width:calc(100% - 32px) !important;
+    max-width:calc(100% - 32px) !important;
+    height:148px !important;
+    transform:translateX(-50%) !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    gap:6px 5px !important;
+    padding:7px 8px 8px !important;
+    z-index:100 !important;
+  }
+  html body #hand0 > .card {
+    border:2px solid #25394d !important;
+    border-radius:8px !important;
+  }
+  html body #hand0 > .card .corner {
+    top:4px !important;
+    left:4px !important;
+    font-size:clamp(12px,3.3vw,17px) !important;
+  }
+  html body #hand0 > .card .corner span {
+    font-size:clamp(10px,2.8vw,14px) !important;
+    margin-top:1px !important;
+  }
+  html body #hand0 > .card .pip {
+    font-size:clamp(24px,6vw,36px) !important;
+  }
+  html body #hand0 > .card .bottom-corner {
+    right:4px !important;
+    bottom:4px !important;
+    font-size:clamp(12px,3.3vw,17px) !important;
+  }
+  html body #hand0 > .card .bottom-corner span {
+    font-size:clamp(10px,2.8vw,14px) !important;
+    margin-top:1px !important;
   }
 }
 </style>
