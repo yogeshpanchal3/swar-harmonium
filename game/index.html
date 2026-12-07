@@ -7085,6 +7085,33 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
+
+<style id="baazigar-round-panel-30-percent-smaller-all-screens-v5">
+/* Round / Trick info panel: reduce the panel footprint by about 30%
+   on both desktop and mobile, while preserving the text font size. */
+html body > .app-layout > .table > #status {
+  box-sizing: border-box !important;
+  width: clamp(175px, 15.1vw, 217px) !important;
+  min-width: 0 !important;
+  max-width: 217px !important;
+  height: auto !important;
+  padding: 7px 9px !important;
+  white-space: normal !important;
+  overflow-wrap: normal !important;
+}
+html body > .app-layout > .table > #status small {
+  font-size: inherit !important;
+}
+@media screen and (max-width:700px) {
+  html body > .app-layout > .table > #status {
+    width: 175px !important;
+    min-width: 0 !important;
+    max-width: 175px !important;
+    padding: 6px 8px !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
