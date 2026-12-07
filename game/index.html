@@ -3785,6 +3785,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const bidDialog=$('bidModal').querySelector('.dialog');
   const isFinalChoice=(bidStage===3);
   bidDialog.classList.toggle('run-choice-compact',isFinalChoice);
+  bidDialog.classList.toggle('first-color-choice',bidStage===1);
   title.style.display=isFinalChoice?'none':'';
   desc.style.display=isFinalChoice?'none':'';
   desc.textContent='';
@@ -8509,21 +8510,22 @@ html body .app-layout > .table .hand.bottom#hand0 > .card.illegal:not(.three-pla
 </style>
 
 
-<style id="baazigar-card-border-and-lift-v15">
-/* Card borders: selected Hukum is black; every other hand card is yellow. */
+<style id="baazigar-card-border-and-lift-v16">
+/* Only the selected Hukum suit receives a visible black border.
+   All other cards keep their clean, borderless face. */
 html body .app-layout > .table .hand.bottom#hand0 > .card {
-  border-width:2.5px !important;
-  border-style:solid !important;
-  border-color:#e0ad24 !important;
-  box-shadow:0 0 0 1px #8c6415,0 2px 5px #0005 !important;
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
   transform:none !important;
   translate:none !important;
 }
 html body .app-layout > .table .hand.bottom#hand0 > .card.trump-card {
   border:2.5px solid #111111 !important;
+  outline:0 !important;
   box-shadow:0 0 0 1px #ffffff,0 2px 5px #0006 !important;
 }
-/* The translate property is independent of legacy transform declarations. */
+/* Only the led-suit cards rise 5px after the three opponents have played. */
 html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
   transform:none !important;
   translate:0 -5px !important;
@@ -8539,7 +8541,7 @@ html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
   html body .app-layout > .table > #topTrumpMarker {
     display:none;
     position:absolute !important;
-    top:43px !important;
+    top:25px !important;
     left:50% !important;
     right:auto !important;
     transform:translateX(-50%) !important;
@@ -8595,6 +8597,39 @@ html body .app-layout > .table .hand.bottom#hand0 > .card.three-played {
   window.addEventListener('orientationchange',placeHukumAndTimer,{passive:true});
 })();
 </script>
+
+
+<style id="baazigar-first-color-dialog-slightly-larger-v16">
+/* Slightly larger first bidding dialog, still centered over the main game table. */
+#bidModal .dialog.first-color-choice {
+  width:min(96vw,880px) !important;
+  max-width:880px !important;
+  padding:19px 20px !important;
+}
+#bidModal .dialog.first-color-choice #bidTitle {
+  font-size:clamp(19px,2vw,23px) !important;
+  margin-bottom:9px !important;
+}
+#bidModal .dialog.first-color-choice #bidStageContent .stage1-suit,
+#bidModal .dialog.first-color-choice #bidStageContent #passHukumBtn {
+  min-height:48px !important;
+  padding:10px 9px !important;
+  font-size:clamp(15px,1.5vw,18px) !important;
+}
+@media(max-width:700px) {
+  #bidModal .dialog.first-color-choice {
+    width:98vw !important;
+    max-width:98vw !important;
+    max-height:84dvh !important;
+    padding:15px 12px !important;
+  }
+  #bidModal .dialog.first-color-choice #bidStageContent .stage1-suit,
+  #bidModal .dialog.first-color-choice #bidStageContent #passHukumBtn {
+    min-height:44px !important;
+    font-size:14px !important;
+  }
+}
+</style>
 
 </body>
 </html>
