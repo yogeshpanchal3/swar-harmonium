@@ -7036,6 +7036,55 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 }
 </style>
 
+
+<style id="baazigar-top-seat-and-round-panel-adjustment-v4">
+@media screen and (max-width:900px) and (orientation:portrait) {
+  /* Move the top opponent's name/score into the green-marked empty space.
+     The three-card stack moves upward with the same player. */
+  html body > .app-layout > .table > .seat.top {
+    top:4.5% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:translateX(-50%) !important;
+    z-index:95 !important;
+  }
+  html body > .app-layout > .table > #hand1 {
+    top:15% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    width:94px !important;
+    height:43px !important;
+    min-height:43px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow:visible !important;
+    transform:translateX(-50%) !important;
+    z-index:30 !important;
+  }
+
+  /* Shrink only the ROUND / TRICK information panel.
+     Keep the text's existing font size, weight and wording unchanged. */
+  html body > .app-layout > .table > #status {
+    left:8px !important;
+    right:auto !important;
+    top:76px !important;
+    transform:none !important;
+    box-sizing:border-box !important;
+    width:250px !important;
+    min-width:0 !important;
+    max-width:250px !important;
+    height:auto !important;
+    padding:7px 9px !important;
+    white-space:normal !important;
+    z-index:47 !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
