@@ -2680,6 +2680,8 @@ body{overflow-x:hidden}
   <button type="button" id="surrenderBtn" class="surrender-button">SURRENDER</button>
   <div class="surrender-hint">Kabhi bhi baazi chhod sakte hain</div>
  </div>
+ <div class="trump-marker" id="topTrumpMarker" aria-label="Selected Hukum"></div>
+ <div class="turn-countdown" id="turnCountdown" aria-live="polite" aria-label="Aapki baari ka countdown">⏳ <span id="turnCountdownValue">40</span> सेकंड</div>
 </div>
 <div class="app-layout">
 <div class="table">
@@ -2695,7 +2697,7 @@ body{overflow-x:hidden}
   </div>
  </div>
  <div id="coinHud">🪙 100 Coins • Baazi: 50</div>
- <div class="turn-countdown" id="turnCountdown" aria-live="polite" aria-label="Aapki baari ka countdown">⏳ <span id="turnCountdownValue">40</span> सेकंड</div>
+ 
  <div id="botUrgencyReminder" aria-live="polite"><span class="bot-urgency-name" id="botUrgencyName"></span><span class="bot-urgency-text" id="botUrgencyText"></span></div>
 
 
@@ -2709,7 +2711,7 @@ body{overflow-x:hidden}
   BAAZIGAR <small>4 players • Trick Taking</small>
  </div>
 
- <div class="trump-marker" id="topTrumpMarker" aria-label="Selected Hukum"></div>
+ 
  <div class="seat top">
   <div class="avatar">🤖</div>
   <div class="name" id="botNameTop">Aarav</div>
@@ -6458,6 +6460,260 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
     font-size:clamp(29px,7vw,42px) !important; line-height:1 !important;
     font-weight:900 !important; opacity:1 !important;
   }
+}
+</style>
+
+
+
+<style id="baazigar-final-layout-correction-20261207">
+/* One shared responsive layout. The action strip contains only the surrender
+   button, Hukum label and countdown; none of them consume felt-table space. */
+.baazigar-action-bar{
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-height:56px !important;
+  height:56px !important;
+  padding:5px 14px !important;
+  display:none;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px !important;
+  background:linear-gradient(90deg,#edf4ff,#dceaff,#edf4ff) !important;
+  border-bottom:1px solid #c5d6eb !important;
+  position:relative !important;
+  z-index:500 !important;
+}
+.baazigar-action-bar #surrenderPanel{
+  position:static !important;
+  display:flex !important;
+  flex:0 0 auto !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  gap:0 !important;
+}
+.baazigar-action-bar #surrenderPanel .surrender-heading,
+.baazigar-action-bar #surrenderPanel .surrender-stats,
+.baazigar-action-bar #surrenderPanel .surrender-hint{
+  display:none !important;
+}
+.baazigar-action-bar #surrenderBtn{
+  display:block !important;
+  width:auto !important;
+  min-width:142px !important;
+  min-height:39px !important;
+  padding:8px 18px !important;
+  border:1px solid #9c1721 !important;
+  border-radius:10px !important;
+  font-size:13px !important;
+  letter-spacing:.35px !important;
+  white-space:nowrap !important;
+}
+/* These elements are now direct children of the action strip, not the table. */
+.baazigar-action-bar > #topTrumpMarker{
+  position:static !important;
+  display:block !important;
+  flex:0 1 auto !important;
+  width:max-content !important;
+  max-width:35% !important;
+  margin:0 auto !important;
+  padding:5px 12px !important;
+  transform:none !important;
+  border:1px solid #b78a16 !important;
+  border-radius:9px !important;
+  background:#fff1b8 !important;
+  color:#805000 !important;
+  font-size:17px !important;
+  font-weight:900 !important;
+  line-height:1.1 !important;
+  text-align:center !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  box-shadow:0 2px 5px #0004 !important;
+  pointer-events:none !important;
+}
+.baazigar-action-bar > #turnCountdown{
+  position:static !important;
+  display:none;
+  flex:0 0 auto !important;
+  width:auto !important;
+  min-width:112px !important;
+  margin:0 !important;
+  padding:7px 10px !important;
+  gap:6px !important;
+  border-radius:10px !important;
+  font-size:17px !important;
+  white-space:nowrap !important;
+  transform:none !important;
+}
+
+/* Player labels are reduced by roughly 20%; their own zone stays separate
+   from the opponent card backs and the four played-card slots. */
+@media (max-width:700px) and (orientation:portrait){
+  body > .app-layout > .table .seat{
+    width:clamp(112px,20vw,145px) !important;
+    min-width:0 !important;
+    z-index:54 !important;
+    text-align:center !important;
+  }
+  body > .app-layout > .table .seat .name{
+    width:100% !important;
+    box-sizing:border-box !important;
+    min-height:23px !important;
+    padding:4px 3px !important;
+    font-size:clamp(9px,2.25vw,11px) !important;
+    line-height:1.05 !important;
+    border-radius:7px !important;
+  }
+  body > .app-layout > .table .seat .score{
+    width:100% !important;
+    box-sizing:border-box !important;
+    min-height:17px !important;
+    padding:2px 2px !important;
+    font-size:clamp(7px,1.8vw,8px) !important;
+    line-height:1.05 !important;
+    border-radius:0 0 6px 6px !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+  }
+  /* Jhanvi/top opponent: lift the label slightly and keep the hand below it. */
+  body > .app-layout > .table .seat.top{
+    top:15.5% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  body > .app-layout > .table .hand.top{
+    top:28% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    width:94px !important;
+    height:42px !important;
+    min-height:42px !important;
+    transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow:visible !important;
+    z-index:22 !important;
+  }
+  /* Side labels and side card stacks occupy separate horizontal/vertical lanes. */
+  body > .app-layout > .table .seat.left{
+    top:41% !important;
+    left:3px !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:none !important;
+  }
+  body > .app-layout > .table .seat.right{
+    top:41% !important;
+    right:3px !important;
+    left:auto !important;
+    bottom:auto !important;
+    transform:none !important;
+  }
+  body > .app-layout > .table .hand.left,
+  body > .app-layout > .table .hand.right{
+    top:54% !important;
+    width:82px !important;
+    height:40px !important;
+    min-height:40px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    overflow:visible !important;
+    transform:none !important;
+    z-index:22 !important;
+  }
+  body > .app-layout > .table .hand.left{
+    left:3px !important;right:auto !important;justify-content:flex-start !important;
+  }
+  body > .app-layout > .table .hand.right{
+    right:3px !important;left:auto !important;justify-content:flex-end !important;
+  }
+  body > .app-layout > .table .hand.top .card,
+  body > .app-layout > .table .hand.left .card,
+  body > .app-layout > .table .hand.right .card{
+    flex:0 0 25px !important;
+    width:25px !important;
+    min-width:25px !important;
+    max-width:25px !important;
+    height:37px !important;
+    min-height:37px !important;
+    max-height:37px !important;
+    margin:0 0 0 -12px !important;
+    padding:0 !important;
+    border:2px solid #fff !important;
+    border-radius:5px !important;
+    transform:none !important;
+    filter:none !important;
+    opacity:1 !important;
+    box-shadow:0 2px 4px #0005 !important;
+  }
+  body > .app-layout > .table .hand.top .card:first-child,
+  body > .app-layout > .table .hand.left .card:first-child,
+  body > .app-layout > .table .hand.right .card:first-child{margin-left:0 !important}
+  body > .app-layout > .table .hand.top .card.back:before,
+  body > .app-layout > .table .hand.left .card.back:before,
+  body > .app-layout > .table .hand.right .card.back:before{inset:2px !important;border-width:1px !important}
+  body > .app-layout > .table .hand.top .card.back:after,
+  body > .app-layout > .table .hand.left .card.back:after,
+  body > .app-layout > .table .hand.right .card.back:after{font-size:13px !important}
+  body > .app-layout > .table .hand.top[data-count]:after,
+  body > .app-layout > .table .hand.left[data-count]:after,
+  body > .app-layout > .table .hand.right[data-count]:after{
+    right:-4px !important;bottom:-5px !important;min-width:17px !important;height:17px !important;
+    font-size:9px !important;
+  }
+  /* Pull played side cards inward so they never sit beneath the name/score plates. */
+  body > .app-layout > .table .center{
+    left:50% !important;
+    top:59% !important;
+    width:min(164px,42vw) !important;
+    height:142px !important;
+    transform:translate(-50%,-50%) !important;
+    z-index:38 !important;
+  }
+  body > .app-layout > .table .play-slot{width:48px !important;height:70px !important}
+  body > .app-layout > .table .play-slot .card{
+    width:48px !important;min-width:48px !important;height:70px !important;min-height:70px !important;
+  }
+}
+
+@media (max-width:700px){
+  .baazigar-action-bar{
+    min-height:50px !important;height:50px !important;
+    padding:4px 7px !important;gap:5px !important;
+  }
+  .baazigar-action-bar #surrenderBtn{
+    min-width:100px !important;min-height:35px !important;
+    padding:6px 8px !important;font-size:11px !important;
+  }
+  .baazigar-action-bar > #topTrumpMarker{
+    max-width:31% !important;padding:4px 7px !important;
+    font-size:clamp(11px,3.1vw,14px) !important;
+  }
+  .baazigar-action-bar > #turnCountdown{
+    min-width:86px !important;padding:5px 6px !important;
+    gap:4px !important;font-size:clamp(12px,3.2vw,15px) !important;
+  }
+}
+@media (max-width:370px){
+  .baazigar-action-bar{gap:3px !important;padding-inline:4px !important}
+  .baazigar-action-bar #surrenderBtn{min-width:88px !important;font-size:10px !important}
+  .baazigar-action-bar > #topTrumpMarker{max-width:29% !important;font-size:11px !important}
+  .baazigar-action-bar > #turnCountdown{min-width:78px !important;font-size:11px !important}
 }
 </style>
 
