@@ -3296,15 +3296,20 @@ window.addEventListener('DOMContentLoaded',()=>{
   const suitClass = c.s==='♥'?'hearts':c.s==='♦'?'diamonds':c.s==='♣'?'clubs':'spades';
   const rank = String(c.r);
   const value = Number(c.v || ({A:14,K:13,Q:12,J:11}[rank] || rank));
-  // Every card rank uses exactly three identical center suit marks.
-  // Keep the same size, spacing and alignment for A, 2-10, J, Q and K.
-  const points = [[50,22],[50,50],[50,78]];
-  const center = `<div class="pip-layout">${points.map(([x,y])=>`<span class="pip-mark" style="left:${x}%;top:${y}%">${c.s}</span>`).join('')}</div>`;
+  // Suit-specific pip arrangements: three large marks per card,
+  // with one additional small top mark on Diamonds as requested.
+  const layouts = {
+    '♥': [[18,20,1],[76,50,1],[25,81,1]],                 // Paan: upper-left, mid-right, lower-left
+    '♦': [[50,12,.48],[50,48,1],[27,81,1],[73,81,1]],    // Eent: small top, center, lower-left/right
+    '♠': [[76,20,1],[25,50,1],[76,81,1]],                // Hukam: upper-right, mid-left, lower-right
+    '♣': [[22,20,1],[50,50,1],[78,81,1]]                 // Chidi: upper-left, center, lower-right
+  };
+  const points = layouts[c.s] || layouts['♠'];
+  const center = `<div class="pip-layout">${points.map(([x,y,scale])=>`<span class="pip-mark${scale<1?' pip-small':''}" style="left:${x}%;top:${y}%;--pip-scale:${scale}">${c.s}</span>`).join('')}</div>`;
 
   return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()}">
     <div class="corner top-corner">${rank}<span>${c.s}</span></div>
     ${center}
-    <div class="corner bottom-corner">${rank}<span>${c.s}</span></div>
   </div>`;
 }
 
@@ -8736,6 +8741,47 @@ html body .card .pip-mark {
   html body .app-layout > .table > #bidModal.modal.show .dialog.run-choice-compact #bidPreview {
     margin:5px 0 !important;
     font-size:12px !important;
+  }
+}
+</style>
+
+
+<style id="baazigar-card-face-suit-layout-v21">
+/* Consistent upright card faces on both desktop and mobile. */
+html body .card .bottom-corner { display:none !important; }
+html body .card .pip-layout {
+  position:absolute !important;
+  inset:7% 7% !important;
+  z-index:2 !important;
+  pointer-events:none !important;
+}
+html body .card .pip-mark {
+  position:absolute !important;
+  display:block !important;
+  transform:translate(-50%,-50%) scale(var(--pip-scale,1)) !important;
+  transform-origin:center !important;
+  font-family:"DejaVu Sans","Arial Unicode MS",sans-serif !important;
+  font-size:clamp(19px,2.1vw,29px) !important;
+  font-weight:900 !important;
+  line-height:1 !important;
+  white-space:nowrap !important;
+}
+html body .card .pip-mark.pip-small {
+  font-size:clamp(11px,1.25vw,16px) !important;
+}
+@media screen and (max-width:700px) {
+  html body .card .pip-mark {
+    font-size:clamp(17px,4.4vw,24px) !important;
+  }
+  html body .card .pip-mark.pip-small {
+    font-size:clamp(10px,2.8vw,14px) !important;
+  }
+}
+/* Remove the previous mobile-only two-pip experiment; all four suit layouts
+   now render identically on both form factors. */
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > .hand.bottom#hand0 .card .pip-layout > .pip-mark {
+    display:block !important;
   }
 }
 </style>
