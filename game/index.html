@@ -6841,6 +6841,201 @@ body{background:linear-gradient(135deg,#edf4ff 0%,#dfeaff 55%,#f6f8ff 100%) !imp
 /* Desktop continues to use the existing desktop layout and sizing. */
 </style>
 
+
+<style id="baazigar-mobile-seat-layout-hard-override-20261207b">
+/* Hard override of earlier mobile rules: exact DOM path + player IDs.
+   This intentionally wins over the older fixed 116px/126px seat widths. */
+@media screen and (max-width:900px) {
+  html body > .app-layout > .table > .seat.top,
+  html body > .app-layout > .table > .seat.left,
+  html body > .app-layout > .table > .seat.right {
+    position:absolute !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:flex-start !important;
+    gap:0 !important;
+    min-width:0 !important;
+    width:max-content !important;
+    height:auto !important;
+    max-width:38vw !important;
+    padding:0 !important;
+    margin:0 !important;
+    z-index:90 !important;
+    text-align:center !important;
+    transform:none !important;
+  }
+
+  /* Each name and score strip is shrink-wrapped to its own text. */
+  html body > .app-layout > .table > .seat.top #botNameTop,
+  html body > .app-layout > .table > .seat.left #botNameLeft,
+  html body > .app-layout > .table > .seat.right #botNameRight {
+    display:block !important;
+    box-sizing:border-box !important;
+    width:max-content !important;
+    min-width:0 !important;
+    max-width:38vw !important;
+    height:auto !important;
+    padding:5px 9px !important;
+    margin:0 auto !important;
+    white-space:nowrap !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    font-size:clamp(10px,2.8vw,13px) !important;
+    line-height:1.12 !important;
+  }
+  html body > .app-layout > .table > .seat.top #score1,
+  html body > .app-layout > .table > .seat.left #score2,
+  html body > .app-layout > .table > .seat.right #score3 {
+    display:block !important;
+    box-sizing:border-box !important;
+    width:max-content !important;
+    min-width:0 !important;
+    max-width:38vw !important;
+    height:auto !important;
+    padding:3px 5px !important;
+    margin:0 auto !important;
+    white-space:nowrap !important;
+    overflow:visible !important;
+    text-overflow:clip !important;
+    font-size:clamp(8px,2.1vw,9.5px) !important;
+    line-height:1.12 !important;
+  }
+
+  /* Top opponent (Jhanvi): move name + score and its own cards upward together. */
+  html body > .app-layout > .table > .seat.top {
+    top:13.5% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    transform:translateX(-50%) !important;
+  }
+  html body > .app-layout > .table > #hand1 {
+    position:absolute !important;
+    top:25% !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:auto !important;
+    width:94px !important;
+    height:43px !important;
+    min-height:43px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow:visible !important;
+    transform:translateX(-50%) !important;
+    z-index:24 !important;
+  }
+
+  /* Left and right opponent labels sit on the felt edges, as in the reference. */
+  html body > .app-layout > .table > .seat.left {
+    top:41% !important;
+    left:0 !important;
+    right:auto !important;
+    bottom:auto !important;
+    align-items:flex-start !important;
+    transform:none !important;
+  }
+  html body > .app-layout > .table > .seat.right {
+    top:41% !important;
+    right:0 !important;
+    left:auto !important;
+    bottom:auto !important;
+    align-items:flex-end !important;
+    transform:none !important;
+  }
+  html body > .app-layout > .table > .seat.left #botNameLeft,
+  html body > .app-layout > .table > .seat.left #score2 {
+    margin-left:0 !important;
+    margin-right:auto !important;
+    text-align:center !important;
+  }
+  html body > .app-layout > .table > .seat.right #botNameRight,
+  html body > .app-layout > .table > .seat.right #score3 {
+    margin-left:auto !important;
+    margin-right:0 !important;
+    text-align:center !important;
+  }
+
+  /* Side card stacks are in a separate lane BELOW the labels, never behind them. */
+  html body > .app-layout > .table > #hand2,
+  html body > .app-layout > .table > #hand3 {
+    position:absolute !important;
+    top:55% !important;
+    bottom:auto !important;
+    width:78px !important;
+    height:42px !important;
+    min-height:42px !important;
+    display:flex !important;
+    flex-direction:row !important;
+    align-items:center !important;
+    overflow:visible !important;
+    transform:none !important;
+    z-index:24 !important;
+  }
+  html body > .app-layout > .table > #hand2 {
+    left:2px !important;
+    right:auto !important;
+    justify-content:flex-start !important;
+  }
+  html body > .app-layout > .table > #hand3 {
+    right:2px !important;
+    left:auto !important;
+    justify-content:flex-end !important;
+  }
+
+  /* Uniform small card backs for all three computer players. */
+  html body > .app-layout > .table > #hand1 .card,
+  html body > .app-layout > .table > #hand2 .card,
+  html body > .app-layout > .table > #hand3 .card {
+    position:relative !important;
+    display:block !important;
+    flex:0 0 25px !important;
+    width:25px !important;
+    min-width:25px !important;
+    max-width:25px !important;
+    height:37px !important;
+    min-height:37px !important;
+    max-height:37px !important;
+    margin:0 0 0 -12px !important;
+    padding:0 !important;
+    border:2px solid #fff !important;
+    border-radius:5px !important;
+    transform:none !important;
+    filter:none !important;
+    opacity:1 !important;
+    box-shadow:0 2px 4px #0005 !important;
+  }
+  html body > .app-layout > .table > #hand1 .card:first-child,
+  html body > .app-layout > .table > #hand2 .card:first-child,
+  html body > .app-layout > .table > #hand3 .card:first-child {
+    margin-left:0 !important;
+  }
+  html body > .app-layout > .table > #hand1[data-count]:after,
+  html body > .app-layout > .table > #hand2[data-count]:after,
+  html body > .app-layout > .table > #hand3[data-count]:after {
+    content:attr(data-count) !important;
+    position:absolute !important;
+    right:-5px !important;
+    bottom:-5px !important;
+    z-index:8 !important;
+    min-width:17px !important;
+    height:17px !important;
+    padding:0 3px !important;
+    display:grid !important;
+    place-items:center !important;
+    border:1px solid #d5b04e !important;
+    border-radius:10px !important;
+    background:#eaf2ff !important;
+    color:#173e60 !important;
+    font-size:9px !important;
+    line-height:1 !important;
+    font-weight:900 !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
