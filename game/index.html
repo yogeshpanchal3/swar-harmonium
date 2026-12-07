@@ -7379,6 +7379,250 @@ html body #hand0 > .card .bottom-corner span {
 }
 </style>
 
+
+<style id="baazigar-definitive-status-and-card-layout-v9">
+/* 1) Actual ROUND / TRICK panel is .status (not #notice).
+   Fit the blue background to its two lines of text on every screen. */
+html body .app-layout > .table > .status#status {
+  display:block !important;
+  position:absolute !important;
+  top:76px !important;
+  left:16px !important;
+  right:auto !important;
+  transform:none !important;
+  box-sizing:border-box !important;
+  width:max-content !important;
+  min-width:0 !important;
+  max-width:min(250px, calc(100% - 32px)) !important;
+  height:auto !important;
+  min-height:0 !important;
+  padding:8px 11px !important;
+  text-align:left !important;
+  white-space:normal !important;
+  line-height:1.18 !important;
+  z-index:47 !important;
+}
+html body .app-layout > .table > .status#status small {
+  display:block !important;
+  font-size:inherit !important;
+  line-height:1.2 !important;
+  margin-top:3px !important;
+}
+@media screen and (max-width:700px) {
+  html body .app-layout > .table > .status#status {
+    top:53px !important;
+    left:8px !important;
+    max-width:min(190px, calc(100% - 16px)) !important;
+    padding:6px 8px !important;
+    font-size:10px !important;
+  }
+  html body .app-layout > .table > .status#status small {
+    font-size:9px !important;
+  }
+}
+
+/* 2) One authoritative 7 + 6 card layout.
+   Use high-specificity selector so legacy .hand.bottom#hand0 styles cannot
+   turn cards into full-width stretched panels. */
+html body .app-layout > .table > .hand.bottom#hand0 {
+  position:absolute !important;
+  left:50% !important;
+  right:auto !important;
+  top:auto !important;
+  bottom:-222px !important;
+  transform:translateX(-50%) !important;
+  display:grid !important;
+  grid-template-columns:repeat(7, minmax(0, 1fr)) !important;
+  grid-template-rows:repeat(2, minmax(0, 1fr)) !important;
+  grid-auto-flow:row !important;
+  justify-content:stretch !important;
+  align-content:stretch !important;
+  align-items:stretch !important;
+  justify-items:center !important;
+  gap:8px 6px !important;
+  box-sizing:border-box !important;
+  width:min(94%, 780px) !important;
+  max-width:min(94%, 780px) !important;
+  height:218px !important;
+  min-height:218px !important;
+  padding:8px 10px !important;
+  margin:0 !important;
+  overflow:visible !important;
+  z-index:110 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card {
+  position:relative !important;
+  display:block !important;
+  box-sizing:border-box !important;
+  justify-self:center !important;
+  align-self:center !important;
+  width:min(100%, 82px) !important;
+  min-width:0 !important;
+  max-width:82px !important;
+  height:100% !important;
+  min-height:0 !important;
+  max-height:104px !important;
+  aspect-ratio:0.68 !important;
+  flex:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  transform:none !important;
+  border:2px solid #26394b !important;
+  border-radius:9px !important;
+  background:#fff !important;
+  overflow:hidden !important;
+  box-shadow:0 2px 5px #0004 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .corner {
+  position:absolute !important;
+  top:5px !important;
+  left:5px !important;
+  right:auto !important;
+  bottom:auto !important;
+  display:block !important;
+  font-size:clamp(12px, 1.5vw, 18px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+  transform:none !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .corner span {
+  display:block !important;
+  font-size:clamp(10px, 1.25vw, 15px) !important;
+  line-height:1 !important;
+  margin-top:2px !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .pip {
+  position:absolute !important;
+  inset:0 !important;
+  display:grid !important;
+  place-items:center !important;
+  font-size:clamp(27px, 3vw, 42px) !important;
+  line-height:1 !important;
+  opacity:1 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+  position:absolute !important;
+  top:auto !important;
+  left:auto !important;
+  right:5px !important;
+  bottom:5px !important;
+  display:block !important;
+  text-align:right !important;
+  transform:rotate(180deg) !important;
+  font-size:clamp(12px, 1.5vw, 18px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+  display:block !important;
+  font-size:clamp(10px, 1.25vw, 15px) !important;
+  line-height:1 !important;
+  margin-top:2px !important;
+}
+
+/* Desktop: hand tray sits below the felt, not as oversized cards across it. */
+@media screen and (min-width:701px) {
+  html body .app-layout,
+  html body .app-layout > .table {
+    overflow:visible !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    bottom:-222px !important;
+    height:218px !important;
+    min-height:218px !important;
+    width:min(94%, 780px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    height:100% !important;
+    max-height:104px !important;
+  }
+}
+
+/* Mobile: 7 cards in row one, 6 in row two; hand stays in its own bottom tray. */
+@media screen and (max-width:700px) {
+  html body .app-layout > .table {
+    overflow:visible !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    bottom:5px !important;
+    width:calc(100% - 18px) !important;
+    max-width:calc(100% - 18px) !important;
+    height:clamp(170px, 20vh, 292px) !important;
+    min-height:170px !important;
+    gap:6px 4px !important;
+    padding:7px 6px !important;
+    border:1px solid #9db5cc !important;
+    border-radius:18px !important;
+    background:#e6f1ff !important;
+    box-shadow:0 4px 12px #0003 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    width:100% !important;
+    max-width:100% !important;
+    height:100% !important;
+    max-height:100% !important;
+    border-radius:8px !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .corner {
+    top:4px !important;
+    left:4px !important;
+    font-size:clamp(11px, 3vw, 17px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .corner span {
+    font-size:clamp(9px, 2.5vw, 14px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .pip {
+    font-size:clamp(22px, 6vw, 38px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner {
+    right:4px !important;
+    bottom:4px !important;
+    font-size:clamp(11px, 3vw, 17px) !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card .bottom-corner span {
+    font-size:clamp(9px, 2.5vw, 14px) !important;
+  }
+
+  /* Keep the bidding modal above the hand tray and reserve the tray's space.
+     The dialog scrolls inside the remaining area instead of sitting behind cards. */
+  html body #bidModal.modal.show {
+    position:fixed !important;
+    inset:0 0 clamp(190px, 22vh, 320px) 0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow-y:auto !important;
+    display:grid !important;
+    place-items:center !important;
+    z-index:100 !important;
+    padding:8px !important;
+    box-sizing:border-box !important;
+  }
+  html body #bidModal.modal.show > .dialog {
+    width:96vw !important;
+    max-width:96vw !important;
+    max-height:calc(100dvh - clamp(210px, 24vh, 340px)) !important;
+    overflow-y:auto !important;
+    margin:0 auto !important;
+  }
+}
+
+/* Desktop bidding dialog also leaves the external card tray unobstructed. */
+@media screen and (min-width:701px) {
+  html body #bidModal.modal.show {
+    position:fixed !important;
+    inset:0 0 225px 0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow-y:auto !important;
+    z-index:100 !important;
+  }
+  html body #bidModal.modal.show > .dialog {
+    max-height:calc(100vh - 245px) !important;
+    overflow-y:auto !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
