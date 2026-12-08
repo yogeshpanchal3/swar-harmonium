@@ -3067,8 +3067,53 @@ window.addEventListener('DOMContentLoaded',()=>{
   'सोच लिया हो तो पत्ता डाल दो, टाइम निकल रहा है।',
   'भाई प्लीज़, देर मत करो—चाल चलो!',
   'अब आपकी बारी है, जल्दी से कार्ड डालिए।',
-  'टाइम कम बचा है, फटाफट चाल चलो!'
+  'टाइम कम बचा है, फटाफट चाल चलो!',
+  'भाई, पत्ता डाल दो—सबकी नज़र आपकी चाल पर है।',
+  'चलो जी, अब गेम को आगे बढ़ाओ!',
+  'ज़रा तेज़ी दिखाओ, घड़ी भाग रही है।',
+  'दोस्त, जल्दी फैसला लो—वक़्त कम है।',
+  'कौन-सा पत्ता खेलना है? जल्दी चुनो भाई!',
+  'अब और मत सोचो, एक चाल चल दो।',
+  'मैदान तैयार है, बस आपका पत्ता बाकी है!',
+  'यार जल्दी करो, हमारी बारी रुकी हुई है।',
+  'समय हाथ से निकल रहा है, चाल चलिए!',
+  'भाई साहब, जल्दी कार्ड रखिए टेबल पर।',
+  'फटाफट खेलो, अगली बाज़ी भी बाकी है!',
+  'थोड़ा जल्दी कीजिए, सब इंतज़ार में हैं।',
+  'चलो भाई, अब आपकी चाल का इंतज़ार है।',
+  'टाइमर देख लो, जल्दी पत्ता डालो!',
+  'देर मत लगाओ दोस्त, सही कार्ड चुनो।',
+  'एक चाल चलो भाई, खेल रुका हुआ है।',
+  'जल्दी फैसला करो, सेकंड कम होते जा रहे हैं।',
+  'भाई, अब तो कार्ड चला ही दो!',
+  'सब तैयार बैठे हैं, आपकी चाल बाकी है।',
+  'समय कम है जी, जल्दी से पत्ता डालिए।',
+  'चलो चलो, बाज़ी आगे बढ़ाते हैं!',
+  'दोस्त, जल्दी करो—टाइमर इंतज़ार नहीं करेगा।',
+  'अब आपकी चाल है, देर बिल्कुल मत करना।',
+  'कार्ड चुनिए भाई, घड़ी तेज़ चल रही है।',
+  'जल्दी खेलो, नहीं तो टाइम पूरा हो जाएगा!',
+  'भाई, एक पत्ता रखो और खेल आगे बढ़ाओ।',
+  'सोचने का समय कम है, जल्दी चाल चलो।',
+  'चलो जी, फटाफट अपना कार्ड डालो!',
+  'सबकी बारी आप पर अटकी है, जल्दी करो।',
+  'यार, टाइम बचा लो—जल्दी से पत्ता चलो।',
+  'अब इंतज़ार मत करवाओ, चाल खेलो!',
+  'भाई जल्दी, आपकी बारी निकलने वाली है!'
  ];
+ // Shuffle once and consume without replacement so a reminder line never
+ // repeats during the current game session.
+ let botUrgencyLineBag=[];
+ function takeBotUrgencyLine(){
+  if(!botUrgencyLineBag.length){
+   botUrgencyLineBag=botUrgencyLines.slice();
+   for(let i=botUrgencyLineBag.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [botUrgencyLineBag[i],botUrgencyLineBag[j]]=[botUrgencyLineBag[j],botUrgencyLineBag[i]];
+   }
+  }
+  return botUrgencyLineBag.pop();
+ }
  function hideBotUrgencyReminder(){
   const box=$('botUrgencyReminder');if(box){box.classList.remove('show');box.style.display='none';}
   if(botUrgencyHideTimeout!==null){clearTimeout(botUrgencyHideTimeout);botUrgencyHideTimeout=null;}
@@ -3094,7 +3139,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   [0,10000,20000].forEach((delay,i)=>{
    const t=setTimeout(()=>{
     if(phase!=='play'||turn!==0||gameOver||decisionTimerContext!=='card')return;
-    const line=botUrgencyLines[Math.floor(Math.random()*botUrgencyLines.length)];
+    const line=takeBotUrgencyLine();
     showBotUrgencyReminder(botSeats[i],line);
    },delay);
    botUrgencyTimeouts.push(t);
@@ -3255,7 +3300,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    return;
   }
   if(bidStage===3){
-   // Timeout completes only the unfinished table(s). The two selections stay independent.
+   // Resolve each independent panel without copying one panel's choice into the other.
    if(!runChoiceConfirmed){
     if(selectedRunTarget===null){
      let autoRun=Math.max(2,Math.min(13,estimateHandStrength(hands[0],trumpSuit)));
@@ -3265,6 +3310,11 @@ window.addEventListener('DOMContentLoaded',()=>{
      selectedRunTarget=Math.max(2,Math.min(13,autoRun));
     }
     runChoiceConfirmed=true;
+   }
+   if(!finalHukumConfirmed){
+    if(!selectedFinalHukumSuit)selectedFinalHukumSuit=trumpSuit||'♠';
+    if(selectedFinalHukumBid===null)selectedFinalHukumBid=10;
+    finalHukumConfirmed=true;
    }
    finishHumanRunAndHukumChoice();
    return;
@@ -3837,9 +3887,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    const noOneChoseColor=allPassedFirstStage||colorChooser<0;
    const chooserName=noOneChoseColor?'Kisi ne nahi':(names[colorChooser]||'Player');
    const firstColorText=noOneChoseColor?'Koi rang select nahi hua — Default Hukum (♠) rahega':`${trumpSuit} ${getSuitName(trumpSuit)}`;
-   desc.textContent=noOneChoseColor
-    ? 'Kisi bhi player ne pehle 5 patte dekhkar rang select nahi kiya. Isliye is round mein default Hukum ♠ hi rahega.'
-    : `${chooserName} ne pehle ${getSuitName(trumpSuit)} rang chuna tha. Dono tables alag-alag confirm karein: pehle apna Run, phir Final Hukum Color Bol.`;
+   desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
    content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
@@ -3892,20 +3940,15 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(selectedRunTarget===null){preview.textContent='Pehle left table se apna Run 2–13 select karein.';return;}
     if(selectedRunTarget<2||selectedRunTarget>13){preview.textContent='Har player 2 se 13 Run ke beech apna alag target chun sakta hai.';return;}
     runChoiceConfirmed=true;$('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
-    preview.textContent='Aapka Run confirm ho gaya. Ab isi pehle se tay Hukum ke saath game shuru ho raha hai.';
-    finishHumanRunAndHukumChoice();
+    preview.textContent='Run table confirmed ✓';
+    if(finalHukumConfirmed)finishHumanRunAndHukumChoice();
    });
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
     if(!selectedFinalHukumSuit){preview.textContent='Right table mein pehle koi bhi ek Hukum rang chunein.';return;}
     if(selectedFinalHukumBid===null){preview.textContent='Right table mein 10, 11, 12 ya 13 mein se number chunein.';return;}
     finalHukumConfirmed=true;$('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
-    if(runChoiceConfirmed){
-     preview.textContent='Hukum Color aur Run dono alag-alag confirm ho gaye. Game shuru ho raha hai.';
-     finishHumanRunAndHukumChoice();
-    }else{
-     preview.textContent='Aapka Hukum rang aur 10–13 confirm ho gaya. Ab left wali table mein apna Run chun kar Confirm Run dabayein. Is rang ka Hukum chaaron players par lagega.';
-     startDecisionTimer('bid');
-    }
+    preview.textContent='Final Hukum table confirmed ✓';
+    if(runChoiceConfirmed)finishHumanRunAndHukumChoice();
    });
    // Either table may be confirmed first. Neither table changes the other's selection.
    // The game begins only after both independent confirmations are complete.
@@ -4184,9 +4227,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   // Confirm Run is the only required human action here. The right-side
   // Final Hukum Color table is intentionally not consulted or modified.
   // Keep the Hukum already selected in the first-five-card stage (or default ♠).
-  if(bidStage!==3||!runChoiceConfirmed)return;
+  if(bidStage!==3||!runChoiceConfirmed||!finalHukumConfirmed)return;
   stopDecisionTimer();
   if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
+  if(selectedFinalHukumSuit)trumpSuit=selectedFinalHukumSuit;
   auctionWinningSuit=trumpSuit;
   bidTargets[currentAuctionPlayer]=selectedRunTarget;
   bids[currentAuctionPlayer]=`${selectedRunTarget} Run`;
