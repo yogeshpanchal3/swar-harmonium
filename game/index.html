@@ -3928,12 +3928,16 @@ window.addEventListener('DOMContentLoaded',()=>{
     selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;
     content.querySelectorAll('.final-hukum-suit').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
+    $('confirmHukumOnlyBtn').classList.remove('active');
+    $('confirmHukumOnlyBtn').setAttribute('aria-pressed','false');
     preview.textContent=`Final Hukum rang ${getSuitName(selectedFinalHukumSuit)} select hua. Ab isi table mein 10–13 ka number select karein.`;
    }));
    content.querySelectorAll('.final-hukum-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedFinalHukumBid=Number(btn.dataset.val);finalHukumConfirmed=false;
     content.querySelectorAll('.final-hukum-number').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
+    $('confirmHukumOnlyBtn').classList.remove('active');
+    $('confirmHukumOnlyBtn').setAttribute('aria-pressed','false');
     preview.textContent=`Color Bol ${selectedFinalHukumBid} select hua. Hukum Color table ka Confirm dabayein.`;
    }));
    $('confirmRunOnlyBtn').addEventListener('click',()=>{
@@ -3946,7 +3950,10 @@ window.addEventListener('DOMContentLoaded',()=>{
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
     if(!selectedFinalHukumSuit){preview.textContent='Right table mein pehle koi bhi ek Hukum rang chunein.';return;}
     if(selectedFinalHukumBid===null){preview.textContent='Right table mein 10, 11, 12 ya 13 mein se number chunein.';return;}
-    finalHukumConfirmed=true;$('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
+    finalHukumConfirmed=true;
+    $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color ✓';
+    $('confirmHukumOnlyBtn').classList.add('active');
+    $('confirmHukumOnlyBtn').setAttribute('aria-pressed','true');
     preview.textContent='Final Hukum table confirmed ✓';
     if(runChoiceConfirmed)finishHumanRunAndHukumChoice();
    });
@@ -8857,6 +8864,22 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
   html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
     font-size:clamp(10px,2.8vw,14px) !important;
   }
+}
+</style>
+
+
+<style id="baazigar-hukum-confirm-button-v25">
+#confirmHukumOnlyBtn {
+  position:relative !important;
+  z-index:5 !important;
+  pointer-events:auto !important;
+  cursor:pointer !important;
+  touch-action:manipulation;
+}
+#confirmHukumOnlyBtn.active {
+  border-color:#198754 !important;
+  color:#12643d !important;
+  font-weight:900 !important;
 }
 </style>
 
