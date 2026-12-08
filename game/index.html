@@ -3310,11 +3310,13 @@ window.addEventListener('DOMContentLoaded',()=>{
      selectedRunTarget=Math.max(2,Math.min(13,autoRun));
     }
     runChoiceConfirmed=true;
+    const rs=$('runChoiceStatus');if(rs)rs.textContent=`✓ Run table auto-confirmed: ${selectedRunTarget} Run`;
    }
    if(!finalHukumConfirmed){
     if(!selectedFinalHukumSuit)selectedFinalHukumSuit=trumpSuit||'♠';
     if(selectedFinalHukumBid===null)selectedFinalHukumBid=10;
     finalHukumConfirmed=true;
+    const hs=$('hukumChoiceStatus');if(hs)hs.textContent=`✓ Final Hukum auto-confirmed: ${getSuitName(selectedFinalHukumSuit)} • ${selectedFinalHukumBid}`;
    }
    finishHumanRunAndHukumChoice();
    return;
@@ -3901,7 +3903,8 @@ window.addEventListener('DOMContentLoaded',()=>{
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
-     <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:10px">Confirm Run</button>
+     <div id="runChoiceStatus" aria-live="polite" style="min-height:20px;margin-top:6px;font-size:12px;font-weight:800;color:#17486f">Run select karke Confirm Run dabayein.</div>
+     <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
     </section>
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <h3>FINAL HUKUM COLOR • 10–13</h3>
@@ -3911,7 +3914,8 @@ window.addEventListener('DOMContentLoaded',()=>{
      }).join('')}</div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr);margin-top:8px">${[10,11,12,13].map(n=>`<button type="button" class="tool final-hukum-number" data-val="${n}">${n}</button>`).join('')}</div>
      <div style="font-size:12px;font-weight:700;color:#17486f;margin-top:8px">${noOneChoseColor?'किसी ने पहले रंग नहीं चुना, इसलिए डिफॉल्ट हुकुम रहेगा। आप चाहें तो यहाँ रंग बदल सकते हैं।':'यहाँ चुना गया रंग चारों खिलाड़ियों का अंतिम हुकुम होगा। यह रन वाली टेबल से अलग है।'}</div>
-     <button type="button" class="tool" id="confirmHukumOnlyBtn" style="width:100%;margin-top:10px">Confirm Hukum Color</button>
+     <div id="hukumChoiceStatus" aria-live="polite" style="min-height:20px;margin-top:6px;font-size:12px;font-weight:800;color:#17486f">Hukum rang aur 10–13 chunein.</div>
+     <button type="button" class="tool" id="confirmHukumOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Hukum Color</button>
     </section>
    </div>`;
    selectedRunTarget=null;selectedFinalHukumSuit=noOneChoseColor?'♠':null;selectedFinalHukumBid=null;
@@ -3922,7 +3926,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     runChoiceConfirmed=false;
     content.querySelectorAll('.run-target-number').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmRunOnlyBtn').textContent='Confirm Run';
-    preview.textContent=`Aapne ${selectedRunTarget} Run select kiya. Is table ka Confirm Run dabayein.`;
+    $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Confirm this table.`;
+    $('confirmRunOnlyBtn').classList.remove('active');
+    $('confirmRunOnlyBtn').setAttribute('aria-pressed','false');
    }));
    content.querySelectorAll('.final-hukum-suit').forEach(btn=>btn.addEventListener('click',()=>{
     selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;
@@ -3930,7 +3936,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
     $('confirmHukumOnlyBtn').classList.remove('active');
     $('confirmHukumOnlyBtn').setAttribute('aria-pressed','false');
-    preview.textContent=`Final Hukum rang ${getSuitName(selectedFinalHukumSuit)} select hua. Ab isi table mein 10–13 ka number select karein.`;
+    $('hukumChoiceStatus').textContent=`${getSuitName(selectedFinalHukumSuit)} selected. Ab isi table mein 10–13 chunein.`;
    }));
    content.querySelectorAll('.final-hukum-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedFinalHukumBid=Number(btn.dataset.val);finalHukumConfirmed=false;
@@ -3938,23 +3944,26 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
     $('confirmHukumOnlyBtn').classList.remove('active');
     $('confirmHukumOnlyBtn').setAttribute('aria-pressed','false');
-    preview.textContent=`Color Bol ${selectedFinalHukumBid} select hua. Hukum Color table ka Confirm dabayein.`;
+    $('hukumChoiceStatus').textContent=`${getSuitName(selectedFinalHukumSuit||'♠')} • ${selectedFinalHukumBid} selected. Confirm this table.`;
    }));
    $('confirmRunOnlyBtn').addEventListener('click',()=>{
-    if(selectedRunTarget===null){preview.textContent='Pehle left table se apna Run 2–13 select karein.';return;}
-    if(selectedRunTarget<2||selectedRunTarget>13){preview.textContent='Har player 2 se 13 Run ke beech apna alag target chun sakta hai.';return;}
-    runChoiceConfirmed=true;$('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
-    preview.textContent='Run table confirmed ✓';
+    if(selectedRunTarget===null){$('runChoiceStatus').textContent='Pehle isi Run table mein 2–13 select karein.';return;}
+    if(selectedRunTarget<2||selectedRunTarget>13){$('runChoiceStatus').textContent='Run 2 se 13 ke beech chunein.';return;}
+    runChoiceConfirmed=true;
+    $('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
+    $('confirmRunOnlyBtn').classList.add('active');
+    $('confirmRunOnlyBtn').setAttribute('aria-pressed','true');
+    $('runChoiceStatus').textContent=`✓ Run table confirmed: ${selectedRunTarget} Run`;
     if(finalHukumConfirmed)finishHumanRunAndHukumChoice();
    });
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
-    if(!selectedFinalHukumSuit){preview.textContent='Right table mein pehle koi bhi ek Hukum rang chunein.';return;}
-    if(selectedFinalHukumBid===null){preview.textContent='Right table mein 10, 11, 12 ya 13 mein se number chunein.';return;}
+    if(!selectedFinalHukumSuit){$('hukumChoiceStatus').textContent='Pehle isi table mein Hukum rang chunein.';return;}
+    if(selectedFinalHukumBid===null){$('hukumChoiceStatus').textContent='Isi table mein 10, 11, 12 ya 13 chunein.';return;}
     finalHukumConfirmed=true;
-    $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color ✓';
+    $('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
     $('confirmHukumOnlyBtn').classList.add('active');
     $('confirmHukumOnlyBtn').setAttribute('aria-pressed','true');
-    preview.textContent='Final Hukum table confirmed ✓';
+    $('hukumChoiceStatus').textContent=`✓ Final Hukum confirmed: ${getSuitName(selectedFinalHukumSuit)} • ${selectedFinalHukumBid}`;
     if(runChoiceConfirmed)finishHumanRunAndHukumChoice();
    });
    // Either table may be confirmed first. Neither table changes the other's selection.
@@ -4231,13 +4240,14 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
 
  function finishHumanRunAndHukumChoice(){
-  // Confirm Run is the only required human action here. The right-side
-  // Final Hukum Color table is intentionally not consulted or modified.
-  // Keep the Hukum already selected in the first-five-card stage (or default ♠).
+  // The two panels have independent selections and independent confirmations.
+  // Start play only after each panel has been confirmed separately.
   if(bidStage!==3||!runChoiceConfirmed||!finalHukumConfirmed)return;
   stopDecisionTimer();
   if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
   if(selectedFinalHukumSuit)trumpSuit=selectedFinalHukumSuit;
+  // Preserve the right panel's 10–13 choice as its own Hukum commitment.
+  if(selectedFinalHukumBid!==null)auctionCalls[currentAuctionPlayer]=`${getSuitName(trumpSuit)} Final Hukum: ${selectedFinalHukumBid}`;
   auctionWinningSuit=trumpSuit;
   bidTargets[currentAuctionPlayer]=selectedRunTarget;
   bids[currentAuctionPlayer]=`${selectedRunTarget} Run`;
@@ -8881,6 +8891,13 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
   color:#12643d !important;
   font-weight:900 !important;
 }
+</style>
+
+
+<style id="baazigar-independent-run-hukum-controls-v26">
+#confirmRunOnlyBtn,#confirmHukumOnlyBtn,.run-target-number,.final-hukum-suit,.final-hukum-number{position:relative;z-index:8;pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#confirmRunOnlyBtn.active,#confirmHukumOnlyBtn.active{background:#d8f3df!important;border-color:#21834b!important;color:#145b32!important}
+#runChoiceStatus,#hukumChoiceStatus{display:block;position:relative;z-index:2}
 </style>
 
 </body>
