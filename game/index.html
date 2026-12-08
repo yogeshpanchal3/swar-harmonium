@@ -3042,11 +3042,13 @@ window.addEventListener('DOMContentLoaded',()=>{
  let fallbackAuction=false;
  let runChoiceQueue=[];
  let runChoiceIndex=0;
- let selectedRunTarget=null;
- let selectedFinalHukumSuit=null;
- let selectedFinalHukumBid=null;
- let runChoiceConfirmed=false;
- let finalHukumConfirmed=false;
+ // Independent state stores for the two separate decision tables.
+ const finalRunTableState={value:null,confirmed:false};
+ const finalHukumTableState={suit:null,bid:null,confirmed:false};
+ let selectedRunTarget=null, selectedFinalHukumSuit=null, selectedFinalHukumBid=null;
+ let runChoiceConfirmed=false, finalHukumConfirmed=false;
+ function syncFinalRunTableState(){finalRunTableState.value=selectedRunTarget;finalRunTableState.confirmed=runChoiceConfirmed;}
+ function syncFinalHukumTableState(){finalHukumTableState.suit=selectedFinalHukumSuit;finalHukumTableState.bid=selectedFinalHukumBid;finalHukumTableState.confirmed=finalHukumConfirmed;}
 
  const $=id=>document.getElementById(id);
 
@@ -3894,12 +3896,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
      <div style="margin:7px 0 10px;padding:12px 10px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 2px 8px rgba(23,61,93,.14)">
-      <div style="font-size:15px">रंग चुनने वाला: <span style="color:#9a4b20">${chooserName==='Kisi ne nahi'?'किसी ने नहीं':chooserName}</span></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:3px">
-       <span style="font-size:76px;line-height:.95;font-weight:900;color:${trumpSuit==='♥'?'#d51f3b':trumpSuit==='♦'?'#c65b13':trumpSuit==='♣'?'#111111':'#111111'};text-shadow:0 2px 3px rgba(0,0,0,.16)">${trumpSuit}</span>
-       <span style="font-size:28px;font-weight:900;color:${trumpSuit==='♥'?'#c5162e':trumpSuit==='♦'?'#a94b08':trumpSuit==='♣'?'#111111':'#111111'}">${noOneChoseColor?'हुकुम में बोलें':(trumpSuit==='♥'?'पान में बोलें':trumpSuit==='♦'?'ईंट में बोलें':trumpSuit==='♣'?'चिड़ी में बोलें':'हुकुम में बोलें')}</span>
-      </div>
-      ${noOneChoseColor?'<div style="font-size:12px;margin-top:5px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>':''}
+      <div style="font-size:22px;font-weight:900;color:#9a4b20">अपना FINAL RUN चुनें</div>
+      <div style="font-size:13px;margin-top:5px;color:#674b12">यह चयन केवल Run टेबल के लिए है। Hukum का रंग दाईं टेबल में अलग चुनें।</div>
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
@@ -3919,11 +3917,12 @@ window.addEventListener('DOMContentLoaded',()=>{
     </section>
    </div>`;
    selectedRunTarget=null;selectedFinalHukumSuit=noOneChoseColor?'♠':null;selectedFinalHukumBid=null;
-   if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    runChoiceConfirmed=false;finalHukumConfirmed=false;
+   syncFinalRunTableState();syncFinalHukumTableState();
+   if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedRunTarget=Number(btn.dataset.val);
-    runChoiceConfirmed=false;
+    runChoiceConfirmed=false;syncFinalRunTableState();
     content.querySelectorAll('.run-target-number').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmRunOnlyBtn').textContent='Confirm Run';
     $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Confirm this table.`;
@@ -3931,7 +3930,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('confirmRunOnlyBtn').setAttribute('aria-pressed','false');
    }));
    content.querySelectorAll('.final-hukum-suit').forEach(btn=>btn.addEventListener('click',()=>{
-    selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;
+    selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;syncFinalHukumTableState();
     content.querySelectorAll('.final-hukum-suit').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
     $('confirmHukumOnlyBtn').classList.remove('active');
@@ -3939,7 +3938,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('hukumChoiceStatus').textContent=`${getSuitName(selectedFinalHukumSuit)} selected. Ab isi table mein 10–13 chunein.`;
    }));
    content.querySelectorAll('.final-hukum-number').forEach(btn=>btn.addEventListener('click',()=>{
-    selectedFinalHukumBid=Number(btn.dataset.val);finalHukumConfirmed=false;
+    selectedFinalHukumBid=Number(btn.dataset.val);finalHukumConfirmed=false;syncFinalHukumTableState();
     content.querySelectorAll('.final-hukum-number').forEach(b=>b.classList.toggle('active',b===btn));
     $('confirmHukumOnlyBtn').textContent='Confirm Hukum Color';
     $('confirmHukumOnlyBtn').classList.remove('active');
@@ -3949,7 +3948,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    $('confirmRunOnlyBtn').addEventListener('click',()=>{
     if(selectedRunTarget===null){$('runChoiceStatus').textContent='Pehle isi Run table mein 2–13 select karein.';return;}
     if(selectedRunTarget<2||selectedRunTarget>13){$('runChoiceStatus').textContent='Run 2 se 13 ke beech chunein.';return;}
-    runChoiceConfirmed=true;
+    runChoiceConfirmed=true;syncFinalRunTableState();
     $('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
     $('confirmRunOnlyBtn').classList.add('active');
     $('confirmRunOnlyBtn').setAttribute('aria-pressed','true');
@@ -3959,7 +3958,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
     if(!selectedFinalHukumSuit){$('hukumChoiceStatus').textContent='Pehle isi table mein Hukum rang chunein.';return;}
     if(selectedFinalHukumBid===null){$('hukumChoiceStatus').textContent='Isi table mein 10, 11, 12 ya 13 chunein.';return;}
-    finalHukumConfirmed=true;
+    finalHukumConfirmed=true;syncFinalHukumTableState();
     $('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
     $('confirmHukumOnlyBtn').classList.add('active');
     $('confirmHukumOnlyBtn').setAttribute('aria-pressed','true');
@@ -4242,7 +4241,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  function finishHumanRunAndHukumChoice(){
   // The two panels have independent selections and independent confirmations.
   // Start play only after each panel has been confirmed separately.
-  if(bidStage!==3||!runChoiceConfirmed||!finalHukumConfirmed)return;
+  if(bidStage!==3||!finalRunTableState.confirmed||!finalHukumTableState.confirmed)return;
   stopDecisionTimer();
   if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
   if(selectedFinalHukumSuit)trumpSuit=selectedFinalHukumSuit;
@@ -8898,6 +8897,14 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
 #confirmRunOnlyBtn,#confirmHukumOnlyBtn,.run-target-number,.final-hukum-suit,.final-hukum-number{position:relative;z-index:8;pointer-events:auto;cursor:pointer;touch-action:manipulation}
 #confirmRunOnlyBtn.active,#confirmHukumOnlyBtn.active{background:#d8f3df!important;border-color:#21834b!important;color:#145b32!important}
 #runChoiceStatus,#hukumChoiceStatus{display:block;position:relative;z-index:2}
+</style>
+
+
+<style id="baazigar-independent-final-tables-v27">
+#bidModal .bid-panel { position:relative; isolation:isolate; }
+#bidModal .bid-panel button { position:relative; z-index:3; pointer-events:auto; cursor:pointer; touch-action:manipulation; }
+#bidModal #runChoiceStatus,#bidModal #hukumChoiceStatus { display:block; min-height:24px; }
+#bidModal #confirmRunOnlyBtn,#bidModal #confirmHukumOnlyBtn { display:block!important; width:100%!important; pointer-events:auto!important; }
 </style>
 
 </body>
