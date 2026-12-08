@@ -3888,8 +3888,12 @@ window.addEventListener('DOMContentLoaded',()=>{
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
      <div style="margin:7px 0 10px;padding:12px 10px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 2px 8px rgba(23,61,93,.14)">
-      <div style="font-size:22px;font-weight:900;color:#9a4b20">अपना FINAL RUN चुनें</div>
-      <div style="font-size:13px;margin-top:5px;color:#674b12">पहले 2–13 में Run चुनें, फिर Confirm Run दबाएँ। दाईं Hukum टेबल की जरूरत नहीं है।</div>
+      <div style="font-size:15px">रंग चुनने वाला: <span style="color:#9a4b20">${chooserName==='Kisi ne nahi'?'किसी ने नहीं':chooserName}</span></div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:3px">
+       <span style="font-size:76px;line-height:.95;font-weight:900;color:${trumpSuit==='♥'?'#d51f3b':trumpSuit==='♦'?'#c65b13':'#111111'};text-shadow:0 2px 3px rgba(0,0,0,.16)">${trumpSuit}</span>
+       <span style="font-size:28px;font-weight:900;color:${trumpSuit==='♥'?'#c5162e':trumpSuit==='♦'?'#a94b08':'#111111'}">${trumpSuit==='♥'?'पान में बोलें':trumpSuit==='♦'?'ईंट में बोलें':trumpSuit==='♣'?'चिड़ी में बोलें':'हुकुम में बोलें'}</span>
+      </div>
+      ${noOneChoseColor?'<div style="font-size:12px;margin-top:5px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>':''}
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
