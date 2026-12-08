@@ -3302,25 +3302,17 @@ window.addEventListener('DOMContentLoaded',()=>{
    return;
   }
   if(bidStage===3){
-   // Resolve each independent panel without copying one panel's choice into the other.
-   if(!runChoiceConfirmed){
-    if(selectedRunTarget===null){
-     let autoRun=Math.max(2,Math.min(13,estimateHandStrength(hands[0],trumpSuit)));
-     const order=(runChoiceQueue&&runChoiceQueue.length)?runChoiceQueue:[...auctionOrder];
-     const last=order[order.length-1];
-     if(last===0){const others=bidTargets.reduce((sum,v,i)=>sum+(i===0?0:(Number(v)||0)),0);autoRun=Math.max(autoRun,12-others);}
-     selectedRunTarget=Math.max(2,Math.min(13,autoRun));
-    }
-    runChoiceConfirmed=true;
-    const rs=$('runChoiceStatus');if(rs)rs.textContent=`✓ Run table auto-confirmed: ${selectedRunTarget} Run`;
+   // Timer fallback uses the Run table only. The optional Hukum table is never required.
+   if(selectedRunTarget===null){
+    let autoRun=Math.max(2,Math.min(13,estimateHandStrength(hands[0],trumpSuit)));
+    const order=(runChoiceQueue&&runChoiceQueue.length)?runChoiceQueue:[...auctionOrder];
+    const last=order[order.length-1];
+    if(last===0){const others=bidTargets.reduce((sum,v,i)=>sum+(i===0?0:(Number(v)||0)),0);autoRun=Math.max(autoRun,12-others);}
+    selectedRunTarget=Math.max(2,Math.min(13,autoRun));
    }
-   if(!finalHukumConfirmed){
-    if(!selectedFinalHukumSuit)selectedFinalHukumSuit=trumpSuit||'♠';
-    if(selectedFinalHukumBid===null)selectedFinalHukumBid=10;
-    finalHukumConfirmed=true;
-    const hs=$('hukumChoiceStatus');if(hs)hs.textContent=`✓ Final Hukum auto-confirmed: ${getSuitName(selectedFinalHukumSuit)} • ${selectedFinalHukumBid}`;
-   }
-   finishHumanRunAndHukumChoice();
+   runChoiceConfirmed=true;syncFinalRunTableState();
+   const rs=$('runChoiceStatus');if(rs)rs.textContent=`Timer complete: ${selectedRunTarget} Run selected.`;
+   finishHumanRunAndHukumChoice('run');
    return;
   }
  }
@@ -3897,7 +3889,7 @@ window.addEventListener('DOMContentLoaded',()=>{
      <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
      <div style="margin:7px 0 10px;padding:12px 10px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 2px 8px rgba(23,61,93,.14)">
       <div style="font-size:22px;font-weight:900;color:#9a4b20">अपना FINAL RUN चुनें</div>
-      <div style="font-size:13px;margin-top:5px;color:#674b12">यह चयन केवल Run टेबल के लिए है। Hukum का रंग दाईं टेबल में अलग चुनें।</div>
+      <div style="font-size:13px;margin-top:5px;color:#674b12">2–13 में किसी नंबर पर क्लिक करते ही गेम शुरू होगा। दाईं Hukum टेबल की जरूरत नहीं है।</div>
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
@@ -3905,7 +3897,7 @@ window.addEventListener('DOMContentLoaded',()=>{
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
     </section>
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
-     <h3>FINAL HUKUM COLOR • 10–13</h3>
+     <h3>FINAL HUKUM COLOR • 10–13 (OPTIONAL)</h3>
      <div class="bid-color-grid" style="grid-template-columns:1fr 1fr">${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n])=>{
       const style=su==='♥'?'background:#ffe1e1;color:#c5162e;border:2px solid #d94a59':su==='♦'?'background:#fff0d6;color:#b65312;border:2px solid #d58b32':su==='♣'?'background:#eeeeee;color:#111111;border:2px solid #333333':'background:#eeeeee;color:#111111;border:2px solid #333333';
       return `<button type="button" class="tool final-hukum-suit" data-suit="${su}" style="${style}">${su} ${n}</button>`;
@@ -3922,12 +3914,10 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedRunTarget=Number(btn.dataset.val);
-    runChoiceConfirmed=false;syncFinalRunTableState();
+    runChoiceConfirmed=true;syncFinalRunTableState();
     content.querySelectorAll('.run-target-number').forEach(b=>b.classList.toggle('active',b===btn));
-    $('confirmRunOnlyBtn').textContent='Confirm Run';
-    $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Confirm this table.`;
-    $('confirmRunOnlyBtn').classList.remove('active');
-    $('confirmRunOnlyBtn').setAttribute('aria-pressed','false');
+    $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Game shuru ho raha hai…`;
+    finishHumanRunAndHukumChoice('run');
    }));
    content.querySelectorAll('.final-hukum-suit').forEach(btn=>btn.addEventListener('click',()=>{
     selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;syncFinalHukumTableState();
@@ -3959,15 +3949,16 @@ window.addEventListener('DOMContentLoaded',()=>{
     if(!selectedFinalHukumSuit){$('hukumChoiceStatus').textContent='Pehle isi table mein Hukum rang chunein.';return;}
     if(selectedFinalHukumBid===null){$('hukumChoiceStatus').textContent='Isi table mein 10, 11, 12 ya 13 chunein.';return;}
     finalHukumConfirmed=true;syncFinalHukumTableState();
-    $('confirmHukumOnlyBtn').textContent='Hukum Color Confirmed ✓';
+    $('confirmHukumOnlyBtn').textContent='Hukum selected ✓';
     $('confirmHukumOnlyBtn').classList.add('active');
     $('confirmHukumOnlyBtn').setAttribute('aria-pressed','true');
-    $('hukumChoiceStatus').textContent=`✓ Final Hukum confirmed: ${getSuitName(selectedFinalHukumSuit)} • ${selectedFinalHukumBid}`;
-    if(runChoiceConfirmed)finishHumanRunAndHukumChoice();
+    $('hukumChoiceStatus').textContent=`${getSuitName(selectedFinalHukumSuit)} • ${selectedFinalHukumBid} selected. Game shuru ho raha hai…`;
+    finishHumanRunAndHukumChoice('hukum');
    });
    // Either table may be confirmed first. Neither table changes the other's selection.
    // The game begins only after both independent confirmations are complete.
-   confirm.textContent='Sirf Confirm Run dabakar game shuru karein';confirm.disabled=true;confirm.style.display='none';
+   $('confirmRunOnlyBtn').style.display='none';
+   confirm.textContent='2–13 Run par click karte hi game shuru hoga';confirm.disabled=true;confirm.style.display='none';
 
   }
  }
@@ -4238,20 +4229,31 @@ window.addEventListener('DOMContentLoaded',()=>{
   fallbackBidIndex++;processFallbackBidTurn();
  }
 
- function finishHumanRunAndHukumChoice(){
-  // The two panels have independent selections and independent confirmations.
-  // Start play only after each panel has been confirmed separately.
-  if(bidStage!==3||!finalRunTableState.confirmed||!finalHukumTableState.confirmed)return;
+ function finishHumanRunAndHukumChoice(choiceMode='run'){
+  // FINAL RUN (2–13) and FINAL HUKUM (10–13) are alternate, independent paths.
+  // Choosing either panel starts the game without reading or requiring the other panel.
+  if(bidStage!==3)return;
   stopDecisionTimer();
-  if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
-  if(selectedFinalHukumSuit)trumpSuit=selectedFinalHukumSuit;
-  // Preserve the right panel's 10–13 choice as its own Hukum commitment.
-  if(selectedFinalHukumBid!==null)auctionCalls[currentAuctionPlayer]=`${getSuitName(trumpSuit)} Final Hukum: ${selectedFinalHukumBid}`;
+
+  let chosenTarget=null;
+  if(choiceMode==='hukum'){
+   if(!selectedFinalHukumSuit||selectedFinalHukumBid===null)return;
+   trumpSuit=selectedFinalHukumSuit;
+   chosenTarget=Number(selectedFinalHukumBid);
+   auctionCalls[currentAuctionPlayer]=`${getSuitName(trumpSuit)} Final Hukum: ${chosenTarget}`;
+  }else{
+   if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
+   chosenTarget=Number(selectedRunTarget);
+   // Use the Hukum already established in the earlier Hukum/PASS round.
+   // Never read the optional Final Hukum panel here.
+  }
+
   auctionWinningSuit=trumpSuit;
-  bidTargets[currentAuctionPlayer]=selectedRunTarget;
-  bids[currentAuctionPlayer]=`${selectedRunTarget} Run`;
+  bidTargets[currentAuctionPlayer]=chosenTarget;
+  bids[currentAuctionPlayer]=`${chosenTarget} Run`;
   makerId=currentAuctionPlayer;
   hands.forEach(sortHand);
+
   // Keep the original 5-card color chooser's commitment unchanged.
   const lockedChooser=(colorChooser>=0 && colorChooser!==currentAuctionPlayer)?colorChooser:-1;
   const otherPlayers=[0,1,2,3].filter(p=>p!==currentAuctionPlayer && p!==lockedChooser);
@@ -4260,18 +4262,19 @@ window.addEventListener('DOMContentLoaded',()=>{
    const target=Math.max(2,Math.min(13,estimate));
    bidTargets[p]=target;bids[p]=`${target} Run`;
   });
-  // If the combined Bol is 11, the final player in the declaration order
-  // must raise their own call enough to make the total at least 12.
+
   const totalNow=bidTargets.reduce((sum,v)=>sum+(Number(v)||0),0);
   const declarationOrder=(runChoiceQueue&&runChoiceQueue.length)?runChoiceQueue:[...auctionOrder];
   const lastDeclarer=declarationOrder[declarationOrder.length-1];
   if(totalNow===11 && lastDeclarer===currentAuctionPlayer){
    const others=totalNow-(Number(bidTargets[currentAuctionPlayer])||0);
    const required=Math.max(2,12-others);
-   if(selectedRunTarget<required){
-    runChoiceConfirmed=false;
-    $('confirmRunOnlyBtn').textContent='Confirm Run';
-    preview.textContent=`Total Bol 11 ho raha hai. Aakhri player hone ke karan aapko kam-se-kam ${required} Run bolna hoga. Apna Run ${required} ya usse zyada select karein.`;
+   if(chosenTarget<required){
+    if(choiceMode==='hukum'){
+     $('hukumChoiceStatus').textContent=`Total Bol 11 ho raha hai. Is Hukum table mein ${required} ya usse zyada chunein.`;
+    }else{
+     $('runChoiceStatus').textContent=`Total Bol 11 ho raha hai. Is Run table mein ${required} ya usse zyada chunein.`;
+    }
     return;
    }
   }else if(totalNow===11 && lastDeclarer!==undefined){
@@ -4281,8 +4284,11 @@ window.addEventListener('DOMContentLoaded',()=>{
     bidTargets[lastDeclarer]=required;bids[lastDeclarer]=`${required} Run`;
    }
   }
+
   selectedRunTarget=null;selectedFinalHukumSuit=null;selectedFinalHukumBid=null;
-  runChoiceConfirmed=false;finalHukumConfirmed=false;runChoiceIndex++;
+  runChoiceConfirmed=false;finalHukumConfirmed=false;
+  syncFinalRunTableState();syncFinalHukumTableState();
+  runChoiceIndex++;
   $('bidModal').classList.remove('show');
   finishRunChoicesAndStartPlay();
  }
@@ -8905,6 +8911,16 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
 #bidModal .bid-panel button { position:relative; z-index:3; pointer-events:auto; cursor:pointer; touch-action:manipulation; }
 #bidModal #runChoiceStatus,#bidModal #hukumChoiceStatus { display:block; min-height:24px; }
 #bidModal #confirmRunOnlyBtn,#bidModal #confirmHukumOnlyBtn { display:block!important; width:100%!important; pointer-events:auto!important; }
+</style>
+
+
+<style id="baazigar-independent-choice-paths-v28">
+#bidModal .run-target-number,#bidModal .final-hukum-suit,#bidModal .final-hukum-number,
+#bidModal #confirmHukumOnlyBtn {
+ position:relative!important;z-index:12!important;pointer-events:auto!important;
+ cursor:pointer!important;touch-action:manipulation!important;
+}
+#bidModal #confirmRunOnlyBtn{display:none!important}
 </style>
 
 </body>
