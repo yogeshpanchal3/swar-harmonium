@@ -8786,6 +8786,36 @@ html body .card .pip-mark.pip-small {
 }
 </style>
 
+
+<style id="baazigar-played-cards-match-hand-v23">
+/* Played cards in the table use the same clear pip scale and face spacing
+   as the player's bottom hand. Rank and card dimensions remain unchanged. */
+html body .app-layout > .table .center .play-slot .card .pip-layout {
+  inset:7% 7% !important;
+}
+html body .app-layout > .table .center .play-slot .card .pip-mark {
+  font-size:clamp(20px,2.05vw,30px) !important;
+  line-height:1 !important;
+  font-weight:900 !important;
+}
+html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
+  font-size:clamp(11px,1.25vw,16px) !important;
+}
+@media screen and (max-width:700px) {
+  html body .app-layout > .table .center .play-slot .card .pip-layout {
+    inset:7% 7% !important;
+  }
+  html body .app-layout > .table .center .play-slot .card .pip-mark {
+    font-size:clamp(19px,5vw,25px) !important;
+    line-height:1 !important;
+    font-weight:900 !important;
+  }
+  html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
+    font-size:clamp(10px,2.8vw,14px) !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
