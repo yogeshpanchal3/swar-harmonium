@@ -3889,7 +3889,7 @@ window.addEventListener('DOMContentLoaded',()=>{
      <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
      <div style="margin:7px 0 10px;padding:12px 10px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 2px 8px rgba(23,61,93,.14)">
       <div style="font-size:22px;font-weight:900;color:#9a4b20">अपना FINAL RUN चुनें</div>
-      <div style="font-size:13px;margin-top:5px;color:#674b12">2–13 में किसी नंबर पर क्लिक करते ही गेम शुरू होगा। दाईं Hukum टेबल की जरूरत नहीं है।</div>
+      <div style="font-size:13px;margin-top:5px;color:#674b12">पहले 2–13 में Run चुनें, फिर Confirm Run दबाएँ। दाईं Hukum टेबल की जरूरत नहीं है।</div>
      </div>
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
@@ -3914,10 +3914,12 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedRunTarget=Number(btn.dataset.val);
-    runChoiceConfirmed=true;syncFinalRunTableState();
+    runChoiceConfirmed=false;syncFinalRunTableState();
     content.querySelectorAll('.run-target-number').forEach(b=>b.classList.toggle('active',b===btn));
-    $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Game shuru ho raha hai…`;
-    finishHumanRunAndHukumChoice('run');
+    $('confirmRunOnlyBtn').textContent='Confirm Run';
+    $('confirmRunOnlyBtn').classList.remove('active');
+    $('confirmRunOnlyBtn').setAttribute('aria-pressed','false');
+    $('runChoiceStatus').textContent=`${selectedRunTarget} Run selected. Ab Confirm Run dabayein.`;
    }));
    content.querySelectorAll('.final-hukum-suit').forEach(btn=>btn.addEventListener('click',()=>{
     selectedFinalHukumSuit=btn.dataset.suit;finalHukumConfirmed=false;syncFinalHukumTableState();
@@ -3942,8 +3944,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
     $('confirmRunOnlyBtn').classList.add('active');
     $('confirmRunOnlyBtn').setAttribute('aria-pressed','true');
-    $('runChoiceStatus').textContent=`✓ Run table confirmed: ${selectedRunTarget} Run`;
-    if(finalHukumConfirmed)finishHumanRunAndHukumChoice();
+    $('runChoiceStatus').textContent=`✓ Run table confirmed: ${selectedRunTarget} Run. Game shuru ho raha hai…`;
+    finishHumanRunAndHukumChoice('run');
    });
    $('confirmHukumOnlyBtn').addEventListener('click',()=>{
     if(!selectedFinalHukumSuit){$('hukumChoiceStatus').textContent='Pehle isi table mein Hukum rang chunein.';return;}
@@ -3957,8 +3959,9 @@ window.addEventListener('DOMContentLoaded',()=>{
    });
    // Either table may be confirmed first. Neither table changes the other's selection.
    // The game begins only after both independent confirmations are complete.
-   $('confirmRunOnlyBtn').style.display='none';
-   confirm.textContent='2–13 Run par click karte hi game shuru hoga';confirm.disabled=true;confirm.style.display='none';
+   $('confirmRunOnlyBtn').style.display='block';
+   $('confirmRunOnlyBtn').disabled=false;
+   confirm.textContent='Confirm Run dabakar game shuru karein';confirm.disabled=true;confirm.style.display='none';
 
   }
  }
@@ -8920,7 +8923,7 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
  position:relative!important;z-index:12!important;pointer-events:auto!important;
  cursor:pointer!important;touch-action:manipulation!important;
 }
-#bidModal #confirmRunOnlyBtn{display:none!important}
+#bidModal #confirmRunOnlyBtn{display:block!important;width:100%!important;pointer-events:auto!important;cursor:pointer!important}
 </style>
 
 </body>
