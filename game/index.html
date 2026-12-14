@@ -3337,29 +3337,26 @@ window.addEventListener('DOMContentLoaded',()=>{
 
  function cardHTML(c,back=false){
   if(back) return `<div class="card back"></div>`;
-  const red = c.s==='♥' || c.s==='♦';
-  const suitClass = c.s==='♥'?'hearts':c.s==='♦'?'diamonds':c.s==='♣'?'clubs':'spades';
+  const red=c.s==='♥'||c.s==='♦';
+  const suitClass=c.s==='♥'?'hearts':c.s==='♦'?'diamonds':c.s==='♣'?'clubs':'spades';
   const rank=String(c.r), suit=c.s;
-  const patterns={
-    2:[[50,25],[50,75]],
-    3:[[50,18],[50,50],[50,82]],
-    4:[[29,22],[71,22],[29,78],[71,78]],
-    5:[[29,20],[71,20],[50,50],[29,80],[71,80]],
-    6:[[29,17],[71,17],[29,50],[71,50],[29,83],[71,83]],
-    7:[[29,14],[71,14],[29,38],[71,38],[50,50],[29,86],[71,86]],
-    8:[[29,13],[71,13],[29,38],[71,38],[29,62],[71,62],[29,87],[71,87]],
-    9:[[29,12],[71,12],[29,34],[71,34],[50,50],[29,66],[71,66],[29,88],[71,88]],
-    10:[[29,11],[71,11],[29,31],[71,31],[29,50],[71,50],[29,69],[71,69],[29,89],[71,89]]
+  const layouts={
+    2:[[50,30],[50,78]],
+    3:[[50,24],[50,54],[50,84]],
+    4:[[30,28],[70,28],[30,82],[70,82]],
+    5:[[30,25],[70,25],[50,55],[30,85],[70,85]],
+    6:[[30,24],[70,24],[30,54],[70,54],[30,84],[70,84]],
+    7:[[30,22],[70,22],[30,44],[70,44],[50,57],[30,86],[70,86]],
+    8:[[30,21],[70,21],[30,42],[70,42],[30,63],[70,63],[30,85],[70,85]],
+    9:[[30,20],[70,20],[30,38],[70,38],[50,55],[30,72],[70,72],[30,90],[70,90]],
+    10:[[30,18],[70,18],[30,36],[70,36],[30,54],[70,54],[30,72],[70,72],[30,90],[70,90]]
   };
   let pips=[];
-  if(rank==='A') pips=[[50,50,'ace']];
-  else if(['J','Q','K'].includes(rank)) pips=[[50,50,'face']];
-  else pips=(patterns[Math.max(2,Math.min(10,Number(rank)||2))]||patterns[2]).map(([x,y])=>[x,y,'normal']);
-  const pipHTML=pips.map(([x,y,type])=>{
-    const content=type==='face'?`<span class="face-rank">${rank}</span><span class="face-suit">${suit}</span>`:suit;
-    return `<span class="pip-mark ${type==='ace'?'ace-pip':type==='face'?'face-pip':''}" style="left:${x}%;top:${y}%">${content}</span>`;
-  }).join('');
-  const isTrumpCard=(typeof trumpSuit!=='undefined' && c.s===trumpSuit)||c.isTrump===true||c.trump===true;
+  if(rank==='A') pips=[[50,56,'ace']];
+  else if(['J','Q','K'].includes(rank)) pips=[[50,38,'face'],[50,75,'face']];
+  else pips=(layouts[Math.max(2,Math.min(10,Number(rank)||2))]||layouts[2]).map(([x,y])=>[x,y,'normal']);
+  const pipHTML=pips.map(([x,y,type])=>`<span class="pip-mark ${type==='ace'?'ace-pip':type==='face'?'face-pip':''}" style="left:${x}%;top:${y}%">${suit}</span>`).join('');
+  const isTrumpCard=(typeof trumpSuit!=='undefined'&&c.s===trumpSuit)||c.isTrump===true||c.trump===true;
   return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrumpCard?'trump-card':''}">
     <div class="corner top-corner">${rank}<span>${suit}</span></div>
     <div class="pip-layout standard-pips">${pipHTML}</div>
@@ -8939,142 +8936,103 @@ html body .app-layout > .table .center .play-slot .card .pip-mark.pip-small {
 </style>
 
 
-<style id="baazigar-exact-reference-playing-cards-v34">
-/* Force the same long, overlapping, premium deck proportions as the supplied reference. */
-html body #hand0{
-  display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
-  justify-content:center!important;align-items:center!important;
-  gap:0!important;column-gap:0!important;row-gap:0!important;
-  height:158px!important;min-height:158px!important;max-height:158px!important;
-  padding:10px 12px!important;box-sizing:border-box!important;
-  overflow:visible!important;
+<style id="baazigar-reference-cards-final-v36">
+/* Authoritative reference-matched card face and fan layout. */
+html body .app-layout .table #hand0{
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+ align-items:center!important;justify-content:flex-start!important;
+ gap:0!important;column-gap:0!important;
+ height:158px!important;min-height:158px!important;max-height:158px!important;
+ padding:10px 14px!important;box-sizing:border-box!important;
+ overflow:visible!important;
 }
-html body #hand0 > .card{
-  display:block!important;position:relative!important;flex:0 0 78px!important;
-  width:78px!important;min-width:78px!important;max-width:78px!important;
-  height:132px!important;min-height:132px!important;max-height:132px!important;
-  margin:0 0 0 -9px!important;padding:0!important;
-  border:1px solid #b9c6ad!important;border-top:4px solid #86a66b!important;
-  border-radius:10px!important;
-  background:linear-gradient(155deg,#fffdf2 0%,#fff 58%,#f5f1df 100%)!important;
-  box-shadow:0 4px 8px rgba(28,48,28,.28),inset 0 0 0 1px rgba(255,255,255,.9)!important;
-  overflow:hidden!important;transform:none!important;
-}
-html body #hand0 > .card:first-child{margin-left:0!important}
-html body #hand0 > .card .top-corner,
-html body .play-slot .card .top-corner{
-  position:absolute!important;top:8px!important;left:7px!important;
-  display:flex!important;align-items:center!important;gap:3px!important;
-  font-family:Georgia,"Times New Roman",serif!important;
-  font-size:23px!important;font-weight:800!important;line-height:1!important;z-index:4!important;
-}
-html body #hand0 > .card .top-corner span,
-html body .play-slot .card .top-corner span{font-size:19px!important}
-html body #hand0 > .card .pip-layout.standard-pips,
-html body .play-slot .card .pip-layout.standard-pips{
-  position:absolute!important;inset:13% 9% 7%!important;
-}
-html body #hand0 > .card .pip-layout.standard-pips .pip-mark,
-html body .play-slot .card .pip-layout.standard-pips .pip-mark{
-  position:absolute!important;transform:translate(-50%,-50%)!important;
-  font-family:"DejaVu Sans","Arial Unicode MS",sans-serif!important;
-  font-size:25px!important;font-weight:900!important;line-height:1!important;
-}
-html body #hand0 > .card .pip-layout.standard-pips .ace-pip,
-html body .play-slot .card .pip-layout.standard-pips .ace-pip{
-  font-size:64px!important;
-}
-html body #hand0 > .card.red,html body .play-slot .card.red{color:#bd2437!important}
-html body #hand0 > .card.black,html body .play-slot .card.black{color:#182b25!important}
-/* Trump suit cards get the gold face and vertical TRUMP label shown in the reference. */
-html body #hand0 > .card.trump-card,
-html body .play-slot .card.trump-card{
-  border:2px solid #c99a32!important;border-top:4px solid #d5a43b!important;
-  background:linear-gradient(145deg,#fff9df 0%,#fff3c8 58%,#f4dfa0 100%)!important;
-  box-shadow:0 4px 9px rgba(90,65,12,.34),inset 0 0 0 1px #fff4c7!important;
-}
-html body #hand0 > .card .card-trump-tag,
-html body .play-slot .card .card-trump-tag{
-  position:absolute!important;right:4px!important;top:36%!important;
-  writing-mode:vertical-rl!important;display:block!important;
-  font:900 7px/1 Arial,sans-serif!important;letter-spacing:1px!important;
-  color:#72551b!important;
-}
-html body .app-layout .table .seat.bottom{
-  bottom:168px!important;z-index:120!important;
-}
-@media(max-width:700px){
- html body #hand0{
-   height:clamp(116px,25vw,145px)!important;min-height:clamp(116px,25vw,145px)!important;
-   max-height:clamp(116px,25vw,145px)!important;padding:6px 5px!important;
-   justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;
- }
- html body #hand0 > .card{
-   flex:0 0 clamp(56px,16vw,72px)!important;
-   width:clamp(56px,16vw,72px)!important;min-width:clamp(56px,16vw,72px)!important;
-   max-width:clamp(56px,16vw,72px)!important;
-   height:clamp(100px,22vw,128px)!important;min-height:clamp(100px,22vw,128px)!important;
-   max-height:clamp(100px,22vw,128px)!important;margin-left:-8px!important;
- }
- html body #hand0 > .card:first-child{margin-left:0!important}
- html body #hand0 > .card .top-corner{font-size:clamp(16px,4.5vw,21px)!important;top:5px!important;left:5px!important}
- html body #hand0 > .card .top-corner span{font-size:.82em!important}
- html body #hand0 > .card .pip-layout.standard-pips .pip-mark{font-size:clamp(17px,4.8vw,23px)!important}
- html body #hand0 > .card .pip-layout.standard-pips .ace-pip{font-size:clamp(45px,12vw,60px)!important}
- html body .app-layout .table .seat.bottom{bottom:clamp(118px,18vh,150px)!important}
-}
-</style>
-
-
-<style id="baazigar-reference-pips-final-v35">
-html body .card{
- box-sizing:border-box!important;
- background:linear-gradient(150deg,#fffef5 0%,#fff 58%,#f7f3e4 100%)!important;
- border:1px solid #c3cbb8!important;border-top:4px solid #83a765!important;
+html body .app-layout .table #hand0 > .card{
+ box-sizing:border-box!important;position:relative!important;display:block!important;
+ flex:0 0 82px!important;width:82px!important;min-width:82px!important;max-width:82px!important;
+ height:132px!important;min-height:132px!important;max-height:132px!important;
+ margin:0 0 0 -25px!important;padding:0!important;
+ border:1px solid #c5cdbb!important;border-top:4px solid #86a66b!important;
  border-radius:10px!important;
- box-shadow:0 4px 8px rgba(26,43,28,.25),inset 0 0 0 1px rgba(255,255,255,.95)!important;
- overflow:hidden!important;
+ background:linear-gradient(155deg,#fffef4 0%,#fff 58%,#f5f1df 100%)!important;
+ box-shadow:0 4px 8px rgba(28,48,28,.28),inset 0 0 0 1px rgba(255,255,255,.9)!important;
+ overflow:hidden!important;transform:none!important;
 }
-html body .card .top-corner{
- top:7px!important;left:7px!important;display:flex!important;align-items:center!important;
- gap:3px!important;font-family:Georgia,"Times New Roman",serif!important;
- font-size:22px!important;font-weight:800!important;line-height:1!important;z-index:5!important;
+html body .app-layout .table #hand0 > .card:first-child{margin-left:0!important}
+html body .app-layout .table #hand0 > .card .corner.top-corner{
+ position:absolute!important;top:7px!important;left:7px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ gap:2px!important;font-family:Georgia,"Times New Roman",serif!important;
+ font-size:22px!important;font-weight:800!important;line-height:.95!important;z-index:5!important;
 }
-html body .card .top-corner span{font-size:.82em!important}
-html body .card .pip-layout.standard-pips{position:absolute!important;inset:13% 9% 8%!important}
-html body .card .pip-layout.standard-pips .pip-mark{
- position:absolute!important;transform:translate(-50%,-50%)!important;
- display:flex!important;flex-direction:column!important;align-items:center!important;
- justify-content:center!important;font-family:"DejaVu Sans","Arial Unicode MS",sans-serif!important;
- font-size:25px!important;font-weight:900!important;line-height:1!important;
+html body .app-layout .table #hand0 > .card .corner.top-corner span{
+ display:block!important;margin:0!important;font-size:18px!important;line-height:1!important;
 }
-html body .card .pip-layout.standard-pips .ace-pip{font-size:67px!important}
-html body .card .pip-layout.standard-pips .face-pip{
- width:58%!important;height:62%!important;border:2px solid #c69b42!important;
- border-radius:5px!important;background:linear-gradient(145deg,#fff8df,#f3e2b5)!important;
- box-shadow:inset 0 0 0 2px #fff!important;color:inherit!important;
+html body .app-layout .table #hand0 > .card .pip-layout.standard-pips{
+ position:absolute!important;inset:20% 9% 6%!important;z-index:1!important;
 }
-html body .card .face-rank{font-family:Georgia,serif!important;font-size:36px!important;font-weight:900!important;line-height:1!important}
-html body .card .face-suit{font-size:31px!important;line-height:1!important}
-html body .card.red{color:#c52239!important}
-html body .card.black{color:#172d25!important}
-html body .card.trump-card{
+html body .app-layout .table #hand0 > .card .pip-layout.standard-pips .pip-mark{
+ position:absolute!important;display:block!important;
+ transform:translate(-50%,-50%)!important;
+ font-family:"DejaVu Sans","Arial Unicode MS",sans-serif!important;
+ font-size:19px!important;font-weight:900!important;line-height:1!important;
+ white-space:nowrap!important;
+}
+html body .app-layout .table #hand0 > .card .pip-layout.standard-pips .ace-pip{font-size:66px!important}
+html body .app-layout .table #hand0 > .card .pip-layout.standard-pips .face-pip{font-size:29px!important}
+html body .app-layout .table #hand0 > .card.red{color:#c52239!important}
+html body .app-layout .table #hand0 > .card.black{color:#172d25!important}
+html body .app-layout .table #hand0 > .card.trump-card{
  border:2px solid #c99a32!important;border-top:4px solid #d7a63c!important;
  background:linear-gradient(145deg,#fff9df 0%,#fff2c6 60%,#f3dfa0 100%)!important;
  box-shadow:0 4px 9px rgba(90,65,12,.32),inset 0 0 0 1px #fff5d1!important;
 }
-html body .card .card-trump-tag{
+html body .app-layout .table #hand0 > .card .card-trump-tag{
  position:absolute!important;right:4px!important;top:35%!important;
  writing-mode:vertical-rl!important;font:900 7px/1 Arial,sans-serif!important;
  letter-spacing:1px!important;color:#74551a!important;
 }
-@media(max-width:700px){
- html body .card .top-corner{font-size:clamp(15px,4vw,20px)!important;top:5px!important;left:5px!important}
- html body .card .pip-layout.standard-pips .pip-mark{font-size:clamp(16px,4.5vw,22px)!important}
- html body .card .pip-layout.standard-pips .ace-pip{font-size:clamp(44px,12vw,58px)!important}
- html body .card .face-rank{font-size:clamp(24px,6vw,32px)!important}
- html body .card .face-suit{font-size:clamp(22px,5.5vw,28px)!important}
+/* Cards in the center trick use exactly the same pip pattern, with compact sizing. */
+html body .app-layout .table .play-slot .card{
+ background:linear-gradient(155deg,#fffef4 0%,#fff 58%,#f5f1df 100%)!important;
+ border:1px solid #c5cdbb!important;border-top:4px solid #86a66b!important;
+ border-radius:9px!important;overflow:hidden!important;
 }
+html body .app-layout .table .play-slot .card .pip-layout.standard-pips{inset:20% 9% 6%!important}
+html body .app-layout .table .play-slot .card .pip-mark{font-size:17px!important}
+html body .app-layout .table .play-slot .card .ace-pip{font-size:48px!important}
+html body .app-layout .table .play-slot .card .face-pip{font-size:23px!important}
+@media(max-width:700px){
+ html body .app-layout .table #hand0{
+  height:clamp(120px,25vw,145px)!important;min-height:clamp(120px,25vw,145px)!important;
+  max-height:clamp(120px,25vw,145px)!important;padding:6px 8px!important;
+  justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;
+ }
+ html body .app-layout .table #hand0 > .card{
+  flex:0 0 66px!important;width:66px!important;min-width:66px!important;max-width:66px!important;
+  height:112px!important;min-height:112px!important;max-height:112px!important;
+  margin-left:-19px!important;
+ }
+ html body .app-layout .table #hand0 > .card:first-child{margin-left:0!important}
+ html body .app-layout .table #hand0 > .card .corner.top-corner{font-size:18px!important;top:5px!important;left:5px!important}
+ html body .app-layout .table #hand0 > .card .corner.top-corner span{font-size:15px!important}
+ html body .app-layout .table #hand0 > .card .pip-layout.standard-pips{inset:21% 8% 6%!important}
+ html body .app-layout .table #hand0 > .card .pip-mark{font-size:16px!important}
+ html body .app-layout .table #hand0 > .card .ace-pip{font-size:51px!important}
+}
+</style>
+
+
+<style id="baazigar-rank-two-clear-pips-v37">
+html body .card.rank-2 .pip-layout.standard-pips{position:absolute!important;inset:17% 8% 8%!important}
+html body .card.rank-2 .pip-layout.standard-pips .pip-mark{
+ position:absolute!important;display:block!important;transform:translate(-50%,-50%)!important;
+ font-family:"DejaVu Sans","Arial Unicode MS",sans-serif!important;
+ font-size:clamp(25px,3vw,38px)!important;font-weight:900!important;line-height:1!important
+}
+html body .card.rank-2 .corner.top-corner{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important}
+html body .card.rank-2.red{color:#c52239!important}
+html body .card.rank-2.black{color:#172d25!important}
+@media(max-width:700px){html body .card.rank-2 .pip-layout.standard-pips .pip-mark{font-size:clamp(21px,6vw,30px)!important}}
 </style>
 
 </body>
