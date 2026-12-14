@@ -3340,26 +3340,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   const red=c.s==='♥'||c.s==='♦';
   const suitClass=c.s==='♥'?'hearts':c.s==='♦'?'diamonds':c.s==='♣'?'clubs':'spades';
   const rank=String(c.r), suit=c.s;
-  const layouts={
-    2:[[50,30],[50,78]],
-    3:[[50,24],[50,54],[50,84]],
-    4:[[30,28],[70,28],[30,82],[70,82]],
-    5:[[30,25],[70,25],[50,55],[30,85],[70,85]],
-    6:[[30,24],[70,24],[30,54],[70,54],[30,84],[70,84]],
-    7:[[30,22],[70,22],[30,44],[70,44],[50,57],[30,86],[70,86]],
-    8:[[30,21],[70,21],[30,42],[70,42],[30,63],[70,63],[30,85],[70,85]],
-    9:[[30,20],[70,20],[30,38],[70,38],[50,55],[30,72],[70,72],[30,90],[70,90]],
-    10:[[30,18],[70,18],[30,36],[70,36],[30,54],[70,54],[30,72],[70,72],[30,90],[70,90]]
-  };
-  let pips=[];
-  if(rank==='A') pips=[[50,56,'ace']];
-  else if(['J','Q','K'].includes(rank)) pips=[[50,38,'face'],[50,75,'face']];
-  else pips=(layouts[Math.max(2,Math.min(10,Number(rank)||2))]||layouts[2]).map(([x,y])=>[x,y,'normal']);
-  const pipHTML=pips.map(([x,y,type])=>`<span class="pip-mark ${type==='ace'?'ace-pip':type==='face'?'face-pip':''}" style="left:${x}%;top:${y}%">${suit}</span>`).join('');
+  // User-requested deck face: exactly TWO suit marks on every rank (A through K).
+  const twoPipPositions=[[50,34],[50,76]];
+  const pipHTML=twoPipPositions.map(([x,y])=>
+    `<span class="pip-mark fixed-two-pip" style="left:${x}%;top:${y}%">${suit}</span>`
+  ).join('');
   const isTrumpCard=(typeof trumpSuit!=='undefined'&&c.s===trumpSuit)||c.isTrump===true||c.trump===true;
   return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrumpCard?'trump-card':''}">
     <div class="corner top-corner">${rank}<span>${suit}</span></div>
-    <div class="pip-layout standard-pips">${pipHTML}</div>
+    <div class="pip-layout standard-pips fixed-two-pips">${pipHTML}</div>
     ${isTrumpCard?'<span class="card-trump-tag">TRUMP</span>':''}
   </div>`;
 }
@@ -9033,6 +9022,29 @@ html body .card.rank-2 .corner.top-corner{display:flex!important;flex-direction:
 html body .card.rank-2.red{color:#c52239!important}
 html body .card.rank-2.black{color:#172d25!important}
 @media(max-width:700px){html body .card.rank-2 .pip-layout.standard-pips .pip-mark{font-size:clamp(21px,6vw,30px)!important}}
+</style>
+
+
+<style id="baazigar-exactly-two-suit-marks-v38">
+/* Every face card, including A, 2-10, J, Q and K, shows exactly two suit pips. */
+html body .card .pip-layout.fixed-two-pips{
+  position:absolute!important;inset:16% 8% 7%!important;
+}
+html body .card .pip-layout.fixed-two-pips .fixed-two-pip{
+  position:absolute!important;display:block!important;
+  transform:translate(-50%,-50%)!important;
+  font-family:"DejaVu Sans","Arial Unicode MS",sans-serif!important;
+  font-size:clamp(24px,2.7vw,36px)!important;
+  font-weight:900!important;line-height:1!important;
+  white-space:nowrap!important;
+}
+html body .card.red{color:#c52239!important}
+html body .card.black{color:#172d25!important}
+@media(max-width:700px){
+  html body .card .pip-layout.fixed-two-pips .fixed-two-pip{
+    font-size:clamp(21px,5.8vw,30px)!important;
+  }
+}
 </style>
 
 </body>
