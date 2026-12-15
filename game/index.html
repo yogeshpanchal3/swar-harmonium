@@ -2768,8 +2768,20 @@ body{overflow-x:hidden}
   </div>
  </div>
 
+ <!-- FIRST STEP: SINGLE OR TEAM GAME -->
+ <div class="modal show" id="gameTypeModal" role="dialog" aria-modal="true">
+  <div class="dialog mode-dialog">
+   <div style="font-size:38px;margin-bottom:5px">🃏 👥 🏆</div>
+   <h2>Aap kaise khelna chahte hain?</h2>
+   <p class="mode-subtitle">Single khelein ya 2-2 ki team banayein?</p>
+   <div class="mode-options">
+    <button type="button" class="mode-option" id="chooseSingleGame"><strong>👤 Single</strong><span>Har khiladi apna alag score banayega</span></button>
+    <button type="button" class="mode-option" id="chooseTeamGame"><strong>👥 Team (2 vs 2)</strong><span>Aap + saamne wala saathi</span></button>
+   </div>
+  </div>
+ </div>
  <!-- GAME TARGET SELECTION MODAL -->
- <div class="modal show" id="gameModeModal" role="dialog" aria-modal="true" aria-labelledby="gameModeTitle">
+ <div class="modal" id="gameModeModal" role="dialog" aria-modal="true" aria-labelledby="gameModeTitle">
   <div class="dialog mode-dialog">
    <div style="font-size:38px;margin-bottom:5px">🏆 🃏 🎉</div>
    <h2 id="gameModeTitle">Aap kaunsi Baazi khelna chahte hain?</h2>
@@ -2781,8 +2793,9 @@ body{overflow-x:hidden}
    <div class="mode-options">
     <button type="button" class="mode-option" id="choose31"><strong>31</strong><span>31 POINTS KI BAAZI</span><span>Chhoti aur tez baazi ⚡</span></button>
     <button type="button" class="mode-option" id="choose51"><strong>51</strong><span>51 POINTS KI BAAZI</span><span>Lambi aur mazedaar baazi 👑</span></button>
+    <button type="button" class="mode-option" id="choose101" style="display:none"><strong>101</strong><span>101 POINTS KI BAAZI</span><span>Team ki lambi baazi 🏆</span></button>
    </div>
-   <p class="mode-foot">Aapke chune hue target par pahunchne wala pehla khiladi game jeetega.</p>
+   <p class="mode-foot">Single mein pehla khiladi, Team mein pehli team target score tak pahunchkar jeetegi.</p>
   </div>
  </div>
 
@@ -2929,6 +2942,8 @@ window.addEventListener('DOMContentLoaded',()=>{
  // Firebase room lobby connection
  const firebaseConfig={apiKey:"AIzaSyCZysVXuHm5ywIJCOVDrwxbKiM30sMRsfw",authDomain:"baazigar-e77bc.firebaseapp.com",databaseURL:"https://baazigar-e77bc-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"baazigar-e77bc",storageBucket:"baazigar-e77bc.firebasestorage.app",messagingSenderId:"971444192218",appId:"1:971444192218:web:47fb39f9672f213ed0f6e3"};
  let fbAuth=null,fbDb=null,activeRoomCode=null,roomCallback=null,selectedPlayMode='computer',onlineUser=null;
+ let selectedGameType='single';
+ let isTeamMode=false;
  try{if(window.firebase&&!firebase.apps.length)firebase.initializeApp(firebaseConfig);fbAuth=firebase.auth();fbDb=firebase.database();}catch(e){console.error(e);}
  async function onlineLogin(){if(!fbAuth||!fbDb)throw Error('Firebase SDK load nahi hua. Internet check karein.');if(!fbAuth.currentUser)await fbAuth.signInAnonymously();onlineUser=fbAuth.currentUser;return onlineUser;}
  function roomError(t){$('onlineError').textContent=t||'';}
@@ -3595,6 +3610,24 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('surrenderWon').textContent=String(Number(tricksWon[0])||0);
  }
 
+
+ function teamMembers(team){return team===0?[0,2]:[1,3];}
+ function teamLabel(team){
+  const members=teamMembers(team);
+  return team===0?`Team A (${names[members[0]]} + ${names[members[1]]})`:`Team B (${names[members[0]]} + ${names[members[1]]})`;
+ }
+ function teamBid(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(bidTargets[p])||0),0);}
+ function teamWon(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(tricksWon[p])||0),0);}
+ function teamScore(team){return Number(totalScores[team]||0);}
+ function syncTeamScoreSlots(){
+  if(isTeamMode){totalScores[2]=totalScores[0];totalScores[3]=totalScores[1];}
+ }
+ function teamWinnerIndex(){
+  if(!isTeamMode)return totalScores.findIndex(score=>score>=targetScore);
+  if(totalScores[0]>=targetScore)return 0;
+  if(totalScores[1]>=targetScore)return 1;
+  return -1;
+ }
  function render(){
 
   // Re-apply the dynamic Hukum grouping on every render so a suit chosen
@@ -3693,10 +3726,17 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   const scoreboardBody=$('scoreboardBody');
   if(scoreboardBody){
-   scoreboardBody.innerHTML=names.map((name,p)=>{
-    const bid=bids[p]??'-';
-    return `<tr class="${turn===p&&phase==='play'?'current':''}"><td class="player-name">${name}</td><td><strong>Bol: ${bid}</strong></td><td><strong>Won: ${tricksWon[p]}</strong></td><td>${totalScores[p]}</td></tr>`;
-   }).join('');
+   if(isTeamMode){
+    scoreboardBody.innerHTML=[0,1].map(team=>{
+     const members=teamMembers(team),active=members.includes(turn)&&phase==='play';
+     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}</td><td><strong>Bol: ${teamBid(team)}</strong></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
+    }).join('');
+   }else{
+    scoreboardBody.innerHTML=names.map((name,p)=>{
+     const bid=bids[p]??'-';
+     return `<tr class="${turn===p&&phase==='play'?'current':''}"><td class="player-name">${name}</td><td><strong>Bol: ${bid}</strong></td><td><strong>Won: ${tricksWon[p]}</strong></td><td>${totalScores[p]}</td></tr>`;
+    }).join('');
+   }
   }
 
   const trumpMarker=$('topTrumpMarker');
@@ -4160,22 +4200,26 @@ window.addEventListener('DOMContentLoaded',()=>{
   stopDecisionTimer();
   clearTimeout(botTimer);
   $('bidModal').classList.remove('show');
-  for(let p=0;p<4;p++) totalScores[p]+=(Number(bidTargets[p])||0);
+  if(isTeamMode){
+   totalScores[0]+=teamBid(0);totalScores[1]+=teamBid(1);syncTeamScoreSlots();
+  }else{
+   for(let p=0;p<4;p++) totalScores[p]+=(Number(bidTargets[p])||0);
+  }
   render();
-  const winnerIndex=totalScores.findIndex(score=>score>=targetScore);
-  const lines=names.map((n,i)=>`${n}: Bol ${bidTargets[i]}, Won 0, +${bidTargets[i]} points, Total Score ${totalScores[i]}`);
+  const winnerIndex=teamWinnerIndex();
+  const lines=isTeamMode?[0,1].map(t=>`${teamLabel(t)}: Bol ${teamBid(t)}, Won 0, +${teamBid(t)} points, Total Score ${teamScore(t)}`):names.map((n,i)=>`${n}: Bol ${bidTargets[i]}, Won 0, +${bidTargets[i]} points, Total Score ${totalScores[i]}`);
   $('modalTitle').textContent=winnerIndex>=0?'🏆 Game Winner!':'Round Skip — Bol Points Added';
   if(winnerIndex>=0){
-   settleCoinGame(winnerIndex);
+   settleCoinGame(isTeamMode?(winnerIndex===0?0:1):winnerIndex);
    gameOver=true;phase='over';stopDecisionTimer();
-   $('modalText').innerHTML=celebrationMarkup([winnerIndex])+`<strong>${names[winnerIndex]} ne ${targetScore} points complete kar liye!</strong><br><br>${lines.join('<br>')}<br><br>Game Khatam!`;
+   $('modalText').innerHTML=celebrationMarkup(isTeamMode?teamMembers(winnerIndex):[winnerIndex])+`<strong>${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} ne ${targetScore} points complete kar liye!</strong><br><br>${lines.join('<br>')}<br><br>Game Khatam!`;
    $('restartAfterWin').style.display='block';celebrationSound();
-   $('message').textContent=`🏆 ${names[winnerIndex]} wins the game!`;
-   $('notice').textContent=`${names[winnerIndex]} is the Baazigar!`;
+   $('message').textContent=`🏆 ${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} wins the game!`;
+   $('notice').textContent=`${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} is the Baazigar!`;
    $('modal').classList.add('show');return;
   }
   $('restartAfterWin').style.display='none';
-  $('modalText').innerHTML=`<strong>Total Bol ${totalBol} hai, isliye is round mein cards nahi khelenge.</strong><br><br>Chaaron players ko unke declared Bol ke points add kar diye gaye hain.<br><br>${lines.join('<br>')}<br><br>Agla round shuru ho raha hai...`;
+  $('modalText').innerHTML=`<strong>Total Bol ${totalBol} hai, isliye is round mein cards nahi khelenge.</strong><br><br>Dono teams ko unki combined declared Bol ke points add kar diye gaye hain.<br><br>${lines.join('<br>')}<br><br>Agla round shuru ho raha hai...`;
   $('modal').classList.add('show');
   setTimeout(()=>{
    $('modal').classList.remove('show');
@@ -4645,12 +4689,21 @@ window.addEventListener('DOMContentLoaded',()=>{
   animationBusy=false;
   phase='over';
 
-  totalScores[0]-=humanBol;
-  for(let p=1;p<4;p++)totalScores[p]+=(Number(bidTargets[p])||0);
+  if(isTeamMode){
+   totalScores[0]-=teamBid(0);
+   totalScores[1]+=teamBid(1);
+   syncTeamScoreSlots();
+  }else{
+   totalScores[0]-=humanBol;
+   for(let p=1;p<4;p++)totalScores[p]+=(Number(bidTargets[p])||0);
+  }
   render();
 
-  const winnerIndex=totalScores.findIndex(score=>score>=targetScore);
-  const surrenderLines=names.map((n,p)=>{
+  const winnerIndex=teamWinnerIndex();
+  const surrenderLines=isTeamMode?[0,1].map(t=>{
+   const bid=teamBid(t),delta=t===0?-bid:bid;
+   return `${teamLabel(t)}: Bol ${bid}, Won ${teamWon(t)}, ${t===0?'Surrender':'Bol Points'} (${delta>0?'+':''}${delta}), Total Score ${teamScore(t)}`;
+  }):names.map((n,p)=>{
    const bol=Number(bidTargets[p]||0);
    const delta=p===0?-bol:bol;
    const sign=delta>0?'+':'';
@@ -4659,13 +4712,13 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   $('modalTitle').textContent=winnerIndex>=0?'🏆 Game Winner!':'Baazi Surrendered';
   if(winnerIndex>=0){
-   settleCoinGame(winnerIndex);
+   settleCoinGame(isTeamMode?(winnerIndex===0?0:1):winnerIndex);
    gameOver=true;
-   $('modalText').innerHTML=celebrationMarkup([winnerIndex])+`<strong>${names[winnerIndex]} ne sabse pehle ${targetScore} points complete kar liye!</strong><br><br>${surrenderLines.join('<br>')}<br><br>Game Khatam!`;
+   $('modalText').innerHTML=celebrationMarkup(isTeamMode?teamMembers(winnerIndex):[winnerIndex])+`<strong>${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} ne sabse pehle ${targetScore} points complete kar liye!</strong><br><br>${surrenderLines.join('<br>')}<br><br>Game Khatam!`;
    $('restartAfterWin').style.display='block';
    celebrationSound();
-   $('message').textContent=`🏆 ${names[winnerIndex]} wins the game!`;
-   $('notice').textContent=`${names[winnerIndex]} is the Baazigar!`;
+   $('message').textContent=`🏆 ${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} wins the game!`;
+   $('notice').textContent=`${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} is the Baazigar!`;
    $('modal').classList.add('show');
    render();
    return;
@@ -4692,33 +4745,40 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   // Meeting or exceeding the Bol earns the declared Bol points.
   // Only falling short deducts the full declared Bol. Scores may go negative.
-  for(let p=0;p<4;p++){
-   const target=Number(bidTargets[p]||0);
-   if(tricksWon[p]>=target){
-    totalScores[p]+=target;
-   }else{
-    totalScores[p]-=target;
+  if(isTeamMode){
+   for(let t=0;t<2;t++){
+    const bid=teamBid(t),won=teamWon(t);
+    totalScores[t]+=(won>=bid?bid:-bid);
+   }
+   syncTeamScoreSlots();
+  }else{
+   for(let p=0;p<4;p++){
+    const target=Number(bidTargets[p]||0);
+    totalScores[p]+=(tricksWon[p]>=target?target:-target);
    }
   }
 
   render();
-  const winnerIndex=totalScores.findIndex(score=>score>=targetScore);
+  const winnerIndex=teamWinnerIndex();
   $('modalTitle').textContent=winnerIndex>=0?'🏆 Game Winner!':'Round Complete';
-  const roundLines=names.map((n,i)=>{
+  const roundLines=isTeamMode?[0,1].map(t=>{
+   const bid=teamBid(t),won=teamWon(t),ok=won>=bid,delta=ok?`+${bid}`:`-${bid}`;
+   return `${teamLabel(t)}: Bol ${bid}, Won ${won}, ${ok?'Bol Sahi':'Bol Galat'} (${delta}), Total Score ${teamScore(t)}`;
+  }):names.map((n,i)=>{
    const target=bidTargets[i]??'-';
    const result=tricksWon[i]>=target?'Bol Sahi':'Bol Galat';
    const delta=tricksWon[i]>=target?`+${target}`:`-${target}`;
    return `${n}: Bol ${target}, Won ${tricksWon[i]}, ${result} (${delta}), Total Score ${totalScores[i]}`;
   });
   if(winnerIndex>=0){
-   settleCoinGame(winnerIndex);
+   settleCoinGame(isTeamMode?(winnerIndex===0?0:1):winnerIndex);
    gameOver=true;
    phase='over';
-   $('modalText').innerHTML=celebrationMarkup([winnerIndex])+`<strong>${names[winnerIndex]} ne sabse pehle ${targetScore} points complete kar liye!</strong><br><br>${roundLines.join('<br>')}<br><br>Game Khatam!`;
+   $('modalText').innerHTML=celebrationMarkup(isTeamMode?teamMembers(winnerIndex):[winnerIndex])+`<strong>${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} ne sabse pehle ${targetScore} points complete kar liye!</strong><br><br>${roundLines.join('<br>')}<br><br>Game Khatam!`;
    $('restartAfterWin').style.display='block';
    celebrationSound();
-   $('message').textContent=`🏆 ${names[winnerIndex]} wins the game!`;
-   $('notice').textContent=`${names[winnerIndex]} is the Baazigar!`;
+   $('message').textContent=`🏆 ${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} wins the game!`;
+   $('notice').textContent=`${isTeamMode?teamLabel(winnerIndex):names[winnerIndex]} is the Baazigar!`;
    $('modal').classList.add('show');
    render();
    return;
@@ -4760,6 +4820,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    roundStarter=0;
    targetScore=null;
    $('gameModeModal').classList.remove('show');
+   $('gameTypeModal').classList.add('show');
    openProfileModal();
   }
 
@@ -4788,8 +4849,29 @@ window.addEventListener('DOMContentLoaded',()=>{
  $('createOnlineRoom').addEventListener('click',createRoom);$('joinOnlineRoom').addEventListener('click',joinRoom);
  $('copyRoomCode').addEventListener('click',async()=>{if(activeRoomCode){try{await navigator.clipboard.writeText(activeRoomCode);$('onlineRoomStatus').textContent='Code copied!';}catch(e){$('onlineRoomStatus').textContent='Room code: '+activeRoomCode;}}});
  $('closeOnlineLobby').addEventListener('click',()=>{$('onlineLobbyModal').classList.remove('show');$('gameModeModal').classList.add('show');});
+ $('chooseSingleGame').addEventListener('click',()=>{
+  selectedGameType='single';isTeamMode=false;
+  $('gameTypeModal').classList.remove('show');
+  $('choose31').style.display='';$('choose51').style.display='';
+  $('choose51').querySelector('span').textContent='51 POINTS KI BAAZI';
+  $('choose101').style.display='none';
+  $('gameModeTitle').textContent='Aap kaunsi Baazi khelna chahte hain?';
+  $('modeTargetFoot')?.remove();
+  $('gameModeModal').classList.add('show');
+ });
+ $('chooseTeamGame').addEventListener('click',()=>{
+  selectedGameType='team';isTeamMode=true;
+  $('gameTypeModal').classList.remove('show');
+  $('choose31').style.display='none';$('choose51').style.display='';
+  $('choose51').querySelector('strong').textContent='51';
+  $('choose51').querySelector('span').textContent='51 POINTS KI TEAM BAAZI';
+  $('choose101').style.display='';
+  $('gameModeTitle').textContent='Team Baazi ka Target Chunein';
+  $('gameModeModal').classList.add('show');
+ });
  $('choose31').addEventListener('click',()=>beginSelectedGame(31));
  $('choose51').addEventListener('click',()=>beginSelectedGame(51));
+ $('choose101').addEventListener('click',()=>beginSelectedGame(101));
  $('restartAfterWin').addEventListener('click',()=>{
   stopDecisionTimer();
   $('modal').classList.remove('show');
@@ -4814,10 +4896,11 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   $('modalTitle').textContent='Current Round Score';
 
-  $('modalText').innerHTML=
-   names.map((n,i)=>
-    `${n}: Bid ${bidTargets[i]??'-'}, Won ${tricksWon[i]}, Total Score ${totalScores[i]}`
-   ).join('<br>');
+  $('modalText').innerHTML=isTeamMode?[0,1].map(t=>
+   `${teamLabel(t)}: Bid ${teamBid(t)}, Won ${teamWon(t)}, Total Score ${teamScore(t)}`
+  ).join('<br>'):names.map((n,i)=>
+   `${n}: Bid ${bidTargets[i]??'-'}, Won ${tricksWon[i]}, Total Score ${totalScores[i]}`
+  ).join('<br>');
 
   $('modal').classList.add('show');
 
