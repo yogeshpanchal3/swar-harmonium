@@ -3945,18 +3945,9 @@ window.addEventListener('DOMContentLoaded',()=>{
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
    content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
-     <h3>FINAL RUN • AAPKI 13-CARD HAND</h3>
-     <div style="margin:7px 0 10px;padding:12px 10px;border:2px solid #d4a84d;border-radius:12px;background:linear-gradient(135deg,#fff8e7,#fff0c9);color:#173d5d;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 2px 8px rgba(23,61,93,.14)">
-      <div style="font-size:15px">रंग चुनने वाला: <span style="color:#9a4b20">${chooserName==='Kisi ne nahi'?'किसी ने नहीं':chooserName}</span></div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:12px;margin-top:3px">
-       <span style="font-size:76px;line-height:.95;font-weight:900;color:${trumpSuit==='♥'?'#d51f3b':trumpSuit==='♦'?'#c65b13':'#111111'};text-shadow:0 2px 3px rgba(0,0,0,.16)">${trumpSuit}</span>
-       <span style="font-size:28px;font-weight:900;color:${trumpSuit==='♥'?'#c5162e':trumpSuit==='♦'?'#a94b08':'#111111'}">${trumpSuit==='♥'?'पान में बोलें':trumpSuit==='♦'?'ईंट में बोलें':trumpSuit==='♣'?'चिड़ी में बोलें':'हुकुम में बोलें'}</span>
-      </div>
-      ${noOneChoseColor?'<div style="font-size:12px;margin-top:5px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>':''}
-     </div>
-     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${teamRunChoices(currentAuctionPlayer).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
+     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(teamRunChoices(currentAuctionPlayer).length?teamRunChoices(currentAuctionPlayer):(isTeamMode?Array.from({length:13},(_,i)=>i+1):Array.from({length:12},(_,i)=>i+2))).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
-     <div id="runChoiceStatus" aria-live="polite" style="min-height:20px;margin-top:6px;font-size:12px;font-weight:800;color:#17486f">Run select karke Confirm Run dabayein.</div>
+     <div id="runChoiceStatus" aria-live="polite" style="display:none"> </div>
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
     </section>
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
@@ -4007,8 +3998,8 @@ window.addEventListener('DOMContentLoaded',()=>{
     $('hukumChoiceStatus').textContent=`${getSuitName(selectedFinalHukumSuit||'♠')} • ${selectedFinalHukumBid} selected. Confirm this table.`;
    }));
    $('confirmRunOnlyBtn').addEventListener('click',()=>{
-    if(selectedRunTarget===null){$('runChoiceStatus').textContent='Pehle isi Run table mein 2–13 select karein.';return;}
-    if(selectedRunTarget<2||selectedRunTarget>13){$('runChoiceStatus').textContent='Run 2 se 13 ke beech chunein.';return;}
+    if(selectedRunTarget===null){$('runChoiceStatus').textContent='';return;}
+    if(selectedRunTarget<(isTeamMode?1:2)||selectedRunTarget>13){$('runChoiceStatus').textContent='Run number valid range mein chunein.';return;}
     runChoiceConfirmed=true;syncFinalRunTableState();
     $('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
     $('confirmRunOnlyBtn').classList.add('active');
