@@ -3621,7 +3621,9 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
 
 
- function teamMembers(team){return team===0?[0,2]:[1,3];}
+ // Seat indexes: 0 = You (bottom), 1 = Top, 2 = Left, 3 = Right.
+  // Team partners must sit opposite each other: Bottom + Top, Left + Right.
+  function teamMembers(team){return team===0?[0,1]:[2,3];}
  function teamLabel(team){
   const members=teamMembers(team);
   return team===0?`Team A (${names[members[0]]} + ${names[members[1]]})`:`Team B (${names[members[0]]} + ${names[members[1]]})`;
