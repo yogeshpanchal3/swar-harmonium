@@ -3438,23 +3438,33 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   fullDeck=shuffle(makeDeck());
 
-  // First deal: 5 cards to each player for the Hukum / PASS decision.
-  // The remaining 32 cards stay in the deck until Step 1 is confirmed.
-  for(let i=0;i<4;i++){
-   hands[i]=fullDeck.slice(i*5,(i*5)+5);
+  if(isTeamMode){
+   // Team mode has no colour auction: all players receive 13 cards and Spades
+   // remain the fixed Hukum for the whole round.
+   for(let p=0;p<4;p++)hands[p]=fullDeck.slice(p*13,(p+1)*13);
+   hands.forEach(sortHand);
+   trumpSuit='♠';auctionWinningSuit='♠';colorChooser=-1;allPassedFirstStage=true;
+   firstHukumChoices=['PASS','PASS','PASS','PASS'];
+   playerAuctionInfo=['Fixed Hukum ♠','Fixed Hukum ♠','Fixed Hukum ♠','Fixed Hukum ♠'];
+   bids=['-','-','-','-'];bidTargets=[null,null,null,null];
+   tricksWon=[0,0,0,0];
+   const rotatingOrder=[roundStarter];
+   for(let i=1;i<4;i++)rotatingOrder.push(nextPlayer(rotatingOrder[i-1]));
+   auctionOrder=[...rotatingOrder];runChoiceQueue=[...auctionOrder];runChoiceIndex=0;
+   render();
+   $('notice').textContent='Team Baazi: Hukum ♠ fixed hai. Rang chunne ki zaroorat nahi—seedha Run declare karein.';
+   $('message').style.display='none';
+   setTimeout(()=>processRunChoiceTurn(),500);
+  }else{
+   // Single mode retains the original colour / PASS selection flow.
+   for(let i=0;i<4;i++)hands[i]=fullDeck.slice(i*5,(i*5)+5);
+   hands.forEach(sortHand);
+   firstHukumChoices=['PASS','PASS','PASS','PASS'];
+   render();
+   $('notice').textContent='Sabhi players apne pehle 5 patte dekhkar Hukum ya PASS chun rahe hain.';
+   $('message').style.display='none';
+   setTimeout(()=>startFirstChoiceAuction(),500);
   }
-
-  hands.forEach(sortHand);
-  firstHukumChoices=['PASS','PASS','PASS','PASS'];
-
-  render();
-
-  $('notice').textContent='Sabhi players apne pehle 5 patte dekhkar Hukum ya PASS chun rahe hain.';
-  $('message').style.display='none';
-
-  setTimeout(()=>{
-   startFirstChoiceAuction();
-  },500);
  }
 
  /* FIND CURRENT WINNER OF THE CARDS ALREADY PLAYED */
@@ -3611,7 +3621,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
 
 
- function teamMembers(team){return team===0?[0,2]:[1,3];}
+ function teamMembers(team){return team===0?[0,1]:[2,3];}
  function teamLabel(team){
   const members=teamMembers(team);
   return team===0?`Team A (${names[members[0]]} + ${names[members[1]]})`:`Team B (${names[members[0]]} + ${names[members[1]]})`;
@@ -3949,6 +3959,15 @@ window.addEventListener('DOMContentLoaded',()=>{
    selectedRunTarget=null;selectedFinalHukumSuit=noOneChoseColor?'♠':null;selectedFinalHukumBid=null;
    runChoiceConfirmed=false;finalHukumConfirmed=false;
    syncFinalRunTableState();syncFinalHukumTableState();
+   if(isTeamMode){
+    selectedFinalHukumSuit='♠';syncFinalHukumTableState();
+    content.querySelectorAll('.final-hukum-suit').forEach(b=>b.style.display='none');
+    const hukumHeading=content.querySelectorAll('.bid-panel h3')[1];
+    if(hukumHeading)hukumHeading.textContent='FINAL HUKUM • FIXED ♠ • 10–13';
+    const suitGrid=content.querySelector('.final-hukum-suit')?.parentElement;
+    if(suitGrid)suitGrid.style.display='none';
+    const hukumStatus=$('hukumChoiceStatus');if(hukumStatus)hukumStatus.textContent='Team mode mein Hukum ♠ fixed hai. Rang badal nahi sakte.';
+   }
    if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
     selectedRunTarget=Number(btn.dataset.val);
