@@ -3470,13 +3470,9 @@ window.addEventListener('DOMContentLoaded',()=>{
    const secondTeam=1-firstTeam;
    // Both partners of the higher-scoring team declare first. The lower-scoring
    // team sees their combined bid in the scoreboard before making its own bids.
-   auctionOrder=[...teamMembers(firstTeam),...teamMembers(secondTeam)];
-   // Human's opposite-seat partner (seat 1) must always declare before the human (seat 0).
-   if(auctionOrder.includes(0)){
-    auctionOrder=auctionOrder.filter(p=>p!==0 && p!==1);
-    const humanTeamInsertAt=auctionOrder.findIndex(p=>!teamMembers(0).includes(p));
-    auctionOrder.splice(humanTeamInsertAt<0?auctionOrder.length:humanTeamInsertAt,0,1,0);
-   }
+   // Higher-scoring team always declares first. Within the human team,
+   // the opposite-seat partner (seat 1) declares before the human (seat 0).
+   auctionOrder=firstTeam===0?[1,0,2,3]:[2,3,1,0];
    runChoiceQueue=[...auctionOrder];runChoiceIndex=0;
    render();
    $('notice').textContent='Team Baazi: Hukum ♠ fixed hai. Rang chunne ki zaroorat nahi—seedha Run declare karein.';
@@ -3567,12 +3563,20 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   const ledSuit=trick[0].card.s;
 
-  // Team Mode: follow the led suit if you have it, but let the player choose
-  // any rank in that suit. Do not force the highest card or force an overtake.
-  // If void in the led suit, any card (including Hukum) is a free choice.
+  // Team Mode: follow suit. If an opponent is currently winning and
+  // you can beat that card in the led suit, an overtake is mandatory.
+  // You may choose any winning card (not necessarily the highest).
+  // If your partner is winning, any card in the led suit is allowed.
+  // If void in the led suit, any card is allowed.
   if(isTeamMode){
    const teamFollow=hand.filter(c=>c.s===ledSuit);
-   return teamFollow.length?teamFollow:[...hand];
+   if(!teamFollow.length)return [...hand];
+   const currentWinner=getCurrentWinner(trick);
+   const myTeam=teamMembers(0).includes(p)?0:1;
+   const partnerIsWinning=teamMembers(myTeam).includes(currentWinner.p);
+   if(partnerIsWinning)return teamFollow;
+   const higherCards=teamFollow.filter(c=>c.v>currentWinner.card.v);
+   return higherCards.length?higherCards:teamFollow;
   }
 
   // Find cards of the suit led
