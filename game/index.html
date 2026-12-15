@@ -3448,9 +3448,13 @@ window.addEventListener('DOMContentLoaded',()=>{
    playerAuctionInfo=['Fixed Hukum ♠','Fixed Hukum ♠','Fixed Hukum ♠','Fixed Hukum ♠'];
    bids=['-','-','-','-'];bidTargets=[null,null,null,null];
    tricksWon=[0,0,0,0];
-   const rotatingOrder=[roundStarter];
-   for(let i=1;i<4;i++)rotatingOrder.push(nextPlayer(rotatingOrder[i-1]));
-   auctionOrder=[...rotatingOrder];runChoiceQueue=[...auctionOrder];runChoiceIndex=0;
+   const starterTeam=teamMembers(0).includes(roundStarter)?0:1;
+   const firstTeam=teamScore(0)===teamScore(1)?starterTeam:(teamScore(0)>teamScore(1)?0:1);
+   const secondTeam=1-firstTeam;
+   // Both partners of the higher-scoring team declare first. The lower-scoring
+   // team sees their combined bid in the scoreboard before making its own bids.
+   auctionOrder=[...teamMembers(firstTeam),...teamMembers(secondTeam)];
+   runChoiceQueue=[...auctionOrder];runChoiceIndex=0;
    render();
    $('notice').textContent='Team Baazi: Hukum ♠ fixed hai. Rang chunne ki zaroorat nahi—seedha Run declare karein.';
    $('message').style.display='none';
@@ -3547,6 +3551,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(sameSuit.length){
 
    const currentWinner=getCurrentWinner(trick);
+   const playerTeam=teamMembers(0).includes(p)?0:1;
+   const partnerIsWinning=isTeamMode && teamMembers(playerTeam).includes(currentWinner.p);
+
+   // In Team Mode, protect a partner who is already winning: following suit
+   // with a lower card is allowed, and a higher card is not forced.
+   if(partnerIsWinning){
+    const safeFollow=sameSuit.filter(c=>c.v<=currentWinner.card.v);
+    return safeFollow.length?safeFollow:sameSuit;
+   }
 
    // SPECIAL CASE: another player has already cut the led suit with Hukum.
    // In this one situation, if we still hold the led suit, ANY card of
@@ -3566,6 +3579,11 @@ window.addEventListener('DOMContentLoaded',()=>{
     c.v>currentWinner.card.v
    );
 
+   if(isTeamMode && higherCards.length){
+    // Against an opponent's winning card, Team Mode must use the highest
+    // available card of the led suit rather than wasting a smaller winner.
+    return [higherCards.reduce((best,c)=>c.v>best.v?c:best,higherCards[0])];
+   }
    return higherCards.length?higherCards:sameSuit;
   }
 
@@ -3573,6 +3591,16 @@ window.addEventListener('DOMContentLoaded',()=>{
   const trumpCards=hand.filter(c=>c.s===trumpSuit);
   const hukumAlreadyCut = ledSuit!==trumpSuit &&
    trick.some(play=>play.card.s===trumpSuit);
+  const currentWinner=getCurrentWinner(trick);
+  const playerTeam=teamMembers(0).includes(p)?0:1;
+  const partnerIsWinning=isTeamMode && teamMembers(playerTeam).includes(currentWinner.p);
+
+  // If partner already owns the trick, discard a non-trump card instead of
+  // cutting with Hukum. Only use Hukum if no non-trump discard exists.
+  if(partnerIsWinning){
+   const safeDiscards=hand.filter(c=>c.s!==trumpSuit);
+   return safeDiscards.length?safeDiscards:trumpCards.length?trumpCards:[...hand];
+  }
 
   if(trumpCards.length){
 
@@ -3591,6 +3619,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    // Hukum has not cut yet: any Hukum must be used when player
    // cannot follow the led suit.
    if(currentWinner.card.s!==trumpSuit){
+    if(isTeamMode)return [trumpCards.reduce((best,c)=>c.v>best.v?c:best,trumpCards[0])];
     return trumpCards;
    }
 
@@ -3600,6 +3629,9 @@ window.addEventListener('DOMContentLoaded',()=>{
     c.v>currentWinner.card.v
    );
 
+   if(isTeamMode && higherTrump.length){
+    return [higherTrump.reduce((best,c)=>c.v>best.v?c:best,higherTrump[0])];
+   }
    return higherTrump.length?higherTrump:trumpCards;
   }
 
@@ -4271,6 +4303,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   }
   bidTargets[currentAuctionPlayer]=target;
   bids[currentAuctionPlayer]=`${target} Run`;
+  if(isTeamMode)render(); // Show the updated combined team Bol before the next team bids.
   if(playerAuctionInfo[currentAuctionPlayer]==='-')playerAuctionInfo[currentAuctionPlayer]=firstHukumChoices[currentAuctionPlayer]==='PASS'?'PASS (first choice)':'PASS';
   runChoiceIndex++;processRunChoiceTurn();
  }
@@ -4328,6 +4361,19 @@ window.addEventListener('DOMContentLoaded',()=>{
   bids[currentAuctionPlayer]=`${chosenTarget} Run`;
   makerId=currentAuctionPlayer;
   hands.forEach(sortHand);
+
+  if(isTeamMode && choiceMode==='run'){
+   // Do not pre-fill the other three players: each teammate declares separately.
+   // The live scoreboard now shows this team's combined bid for the opponents.
+   selectedRunTarget=null;
+   runChoiceConfirmed=false;
+   syncFinalRunTableState();
+   render();
+   runChoiceIndex++;
+   $('bidModal').classList.remove('show');
+   processRunChoiceTurn();
+   return;
+  }
 
   // Keep the original 5-card color chooser's commitment unchanged.
   const lockedChooser=(colorChooser>=0 && colorChooser!==currentAuctionPlayer)?colorChooser:-1;
@@ -4580,6 +4626,15 @@ window.addEventListener('DOMContentLoaded',()=>{
    return byLow[0];
   }
 
+  // Team play: never overtake a partner who is already winning the trick.
+  if(isTeamMode && trick.length){
+   const currentWinner=getCurrentWinner(trick);
+   const playerTeam=teamMembers(0).includes(p)?0:1;
+   if(teamMembers(playerTeam).includes(currentWinner.p)){
+    return [...legal].sort((a,b)=>a.v-b.v)[0];
+   }
+  }
+
   // Find the cards that would win this trick right now.
   const winningCards=legal.filter(c=>
    getCurrentWinner([...trick,{p,card:c}]).p===p
@@ -4594,6 +4649,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   }
 
   if(winningCards.length){
+   if(isTeamMode){
+    // Opponents are currently winning: spend the highest available card
+    // that can take the trick (e.g. King over 8 or 10).
+    return winningCards[winningCards.length-1];
+   }
    // If one more trick is enough, take it with the cheapest winning card
    // (e.g. use 7 instead of Queen/Ace when 7 already beats the table).
    // If several tricks are still required and few turns remain, step up
