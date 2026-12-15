@@ -3544,6 +3544,14 @@ window.addEventListener('DOMContentLoaded',()=>{
 
   const ledSuit=trick[0].card.s;
 
+  // Team Mode: follow the led suit if you have it, but let the player choose
+  // any rank in that suit. Do not force the highest card or force an overtake.
+  // If void in the led suit, any card (including Hukum) is a free choice.
+  if(isTeamMode){
+   const teamFollow=hand.filter(c=>c.s===ledSuit);
+   return teamFollow.length?teamFollow:[...hand];
+  }
+
   // Find cards of the suit led
   const sameSuit=hand.filter(c=>c.s===ledSuit);
 
@@ -3673,8 +3681,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   // combined declared Run equal 11.
   const maxThisPlayer=Math.max(0,opposingBid-partnerBid-1);
   const forbidden=11-opposingBid-partnerBid;
+  // Show the full 1–13 bidding range. Only block the one value that would
+  // make the combined team bids exactly 11; higher totals remain selectable.
   return Array.from({length:13},(_,i)=>i+1)
-   .filter(n=>n<=maxThisPlayer && n!==forbidden);
+   .filter(n=>n!==forbidden);
  }
  function teamWon(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(tricksWon[p])||0),0);}
  function teamScore(team){return Number(totalScores[team]||0);}
@@ -3788,7 +3798,8 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(isTeamMode){
     scoreboardBody.innerHTML=[0,1].map(team=>{
      const members=teamMembers(team),active=members.includes(turn)&&phase==='play';
-     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}</td><td><strong>Bol: ${teamBid(team)}</strong></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
+     const memberBids=members.map(p=>`${names[p]}: ${Number(bidTargets[p])||0}`).join(' + ');
+     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}</td><td><strong>Bol: ${teamBid(team)}</strong><div style="font-size:10px;font-weight:700;opacity:.8;margin-top:3px">${memberBids}</div></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
     }).join('');
    }else{
     scoreboardBody.innerHTML=names.map((name,p)=>{
