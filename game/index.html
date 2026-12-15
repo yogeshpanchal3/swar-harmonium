@@ -3245,7 +3245,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   playerProfileName=val.slice(0,20);localStorage.setItem('baazigarPlayerName',playerProfileName);names[0]=playerProfileName;publishCoinBalance();
   selectedStake=Number($('stakeSelect').value)||50;if(selectedStake>coinBalance){alert('Aapke paas itne Coins nahi hain.');return;}
   const bottomName=document.querySelector('.seat.bottom .name');if(bottomName)bottomName.textContent=playerProfileName;
-  $('profileModal').classList.remove('show');$('gameModeModal').classList.add('show');render();
+  $('profileModal').classList.remove('show');$('gameModeModal').classList.remove('show');$('gameTypeModal').classList.add('show');render();
  });
  $('stakeSelect').addEventListener('change',e=>{selectedStake=Number(e.target.value)||50;updateCoinUI();});
 
