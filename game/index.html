@@ -3319,7 +3319,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(bidStage===3){
    // Timer fallback uses the Run table only. The optional Hukum table is never required.
    if(selectedRunTarget===null){
-    let autoRun=Math.max(2,Math.min(13,estimateHandStrength(hands[0],trumpSuit)));
+    let autoRun=Math.max(isTeamMode?0:2,Math.min(13,estimateHandStrength(hands[0],trumpSuit)));
     const order=(runChoiceQueue&&runChoiceQueue.length)?runChoiceQueue:[...auctionOrder];
     const last=order[order.length-1];
     if(last===0){const others=bidTargets.reduce((sum,v,i)=>sum+(i===0?0:(Number(v)||0)),0);autoRun=Math.max(autoRun,12-others);}
@@ -3979,7 +3979,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
    content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
-     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:13},(_,i)=>i+1):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
+     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:14},(_,i)=>i):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
      <div id="runChoiceStatus" aria-live="polite" style="display:none"> </div>
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
@@ -4003,7 +4003,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     selectedFinalHukumSuit=null;syncFinalHukumTableState();
     const hukumHeading=content.querySelectorAll('.bid-panel h3')[1];
     if(hukumHeading)hukumHeading.textContent='FINAL HUKUM COLOR • RANG + 10–13';
-    const hukumStatus=$('hukumChoiceStatus');if(hukumStatus)hukumStatus.textContent='Team mode mein rang chunein, phir 10–13 number select karein. Wahi rang Hukum banega.';
+    const hukumStatus=$('hukumChoiceStatus');if(hukumStatus)hukumStatus.textContent='Team mode: rang aur 10–13 chunein. Aapke saamne wali seat par baithe partner ka Run 0 rahega.';
    }
    if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
@@ -4033,7 +4033,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    }));
    $('confirmRunOnlyBtn').addEventListener('click',()=>{
     if(selectedRunTarget===null){$('runChoiceStatus').textContent='';return;}
-    if(selectedRunTarget<(isTeamMode?1:2)||selectedRunTarget>13){$('runChoiceStatus').textContent='Run number valid range mein chunein.';return;}
+    if(selectedRunTarget<(isTeamMode?0:2)||selectedRunTarget>13){$('runChoiceStatus').textContent='Run number valid range mein chunein.';return;}
     runChoiceConfirmed=true;syncFinalRunTableState();
     $('confirmRunOnlyBtn').textContent=`Run ${selectedRunTarget} Confirmed ✓`;
     $('confirmRunOnlyBtn').classList.add('active');
@@ -4285,6 +4285,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  function processRunChoiceTurn(){
   if(runChoiceIndex>=runChoiceQueue.length){finishRunChoicesAndStartPlay();return;}
   currentAuctionPlayer=runChoiceQueue[runChoiceIndex];
+  if(isTeamMode && bidTargets[currentAuctionPlayer]===0){runChoiceIndex++;processRunChoiceTurn();return;}
   if(currentAuctionPlayer===colorChooser){runChoiceIndex++;processRunChoiceTurn();return;}
   if(currentAuctionPlayer===0){selectedRunTarget=null;openBidStage(3);return;}
   // AI estimates its target from its complete 13-card hand and the final Hukum suit.
@@ -4350,7 +4351,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    chosenTarget=Number(selectedFinalHukumBid);
    auctionCalls[currentAuctionPlayer]=`${getSuitName(trumpSuit)} Final Hukum: ${chosenTarget}`;
   }else{
-   if(selectedRunTarget===null||selectedRunTarget<(isTeamMode?1:2)||selectedRunTarget>13)return;
+   if(selectedRunTarget===null||selectedRunTarget<(isTeamMode?0:2)||selectedRunTarget>13)return;
    chosenTarget=Number(selectedRunTarget);
    // Use the Hukum already established in the earlier Hukum/PASS round.
    // Never read the optional Final Hukum panel here.
@@ -4361,6 +4362,27 @@ window.addEventListener('DOMContentLoaded',()=>{
   bids[currentAuctionPlayer]=`${chosenTarget} Run`;
   makerId=currentAuctionPlayer;
   hands.forEach(sortHand);
+
+  if(isTeamMode && choiceMode==='hukum'){
+   // In team mode, the player selecting the Hukum suit takes the 10–13 bid.
+   // Their partner sits opposite: bottom↔top (0↔1), left↔right (2↔3).
+   // That opposite-seat partner is assigned 0 Run and is skipped in bidding.
+   const partnerAcross=(currentAuctionPlayer===0?1:currentAuctionPlayer===1?0:currentAuctionPlayer===2?3:2);
+   bidTargets[partnerAcross]=0;
+   bids[partnerAcross]='0 Run';
+   auctionCalls[partnerAcross]='Partner Hukum selection: 0 Run';
+   selectedRunTarget=null;selectedFinalHukumSuit=null;selectedFinalHukumBid=null;
+   runChoiceConfirmed=false;finalHukumConfirmed=false;
+   syncFinalRunTableState();syncFinalHukumTableState();
+   runChoiceIndex++;
+   while(runChoiceIndex<runChoiceQueue.length && bidTargets[runChoiceQueue[runChoiceIndex]]===0){
+    runChoiceIndex++;
+   }
+   $('bidModal').classList.remove('show');
+   render();
+   processRunChoiceTurn();
+   return;
+  }
 
   if(isTeamMode && choiceMode==='run'){
    // Do not pre-fill the other three players: each teammate declares separately.
