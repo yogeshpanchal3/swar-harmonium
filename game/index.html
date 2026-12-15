@@ -4253,6 +4253,18 @@ window.addEventListener('DOMContentLoaded',()=>{
   // not allowed: the last declarer must raise their Bol to make at least 12.
   let total=bidTargets.reduce((sum,v)=>sum+(Number(v)||0),0);
   const declarationOrder=(runChoiceQueue&&runChoiceQueue.length)?runChoiceQueue:[...auctionOrder];
+  // In Team Mode, the second team must bring the combined table total to at least 10.
+  // If their declared combined Run is short, complete the difference automatically.
+  if(isTeamMode && total<10){
+   const lastTeam=declarationOrder.length? (teamMembers(0).includes(declarationOrder[declarationOrder.length-1])?0:1) : 1;
+   const lastMember=[...declarationOrder].reverse().find(p=>teamMembers(lastTeam).includes(p) && Number(bidTargets[p])>0);
+   if(lastMember!==undefined){
+    const add=10-total;
+    bidTargets[lastMember]=Number(bidTargets[lastMember]||0)+add;
+    bids[lastMember]=`${bidTargets[lastMember]} Run`;
+    total=bidTargets.reduce((sum,v)=>sum+(Number(v)||0),0);
+   }
+  }
   const lastDeclarer=declarationOrder[declarationOrder.length-1];
   if(total===11 && lastDeclarer!==undefined){
    const others=total-(Number(bidTargets[lastDeclarer])||0);
@@ -4298,12 +4310,20 @@ window.addEventListener('DOMContentLoaded',()=>{
    $('modal').classList.add('show');return;
   }
   $('restartAfterWin').style.display='none';
-  $('modalText').innerHTML=`<strong>Total Bol ${totalBol} hai, isliye is round mein cards nahi khelenge.</strong><br><br>Dono teams ko unki combined declared Bol ke points add kar diye gaye hain.<br><br>${lines.join('<br>')}<br><br>Agla round shuru ho raha hai...`;
+  if(isTeamMode){
+   $('modalTitle').textContent='';
+   $('modalText').innerHTML=`<strong>Team A ka Run ${teamBid(0)} &nbsp; | &nbsp; Team B ka Run ${teamBid(1)} &nbsp; — CLOSE</strong>`;
+   $('closeModal').style.display='none';
+  }else{
+   $('modalTitle').textContent='Round Close';
+   $('modalText').textContent=`Total Bol ${totalBol} — CLOSE`;
+  }
   $('modal').classList.add('show');
   setTimeout(()=>{
    $('modal').classList.remove('show');
+   $('closeModal').style.display='';
    round++;roundStarter=nextPlayer(roundStarter);startRound();
-  },3500);
+  },4000);
  }
  function processRunChoiceTurn(){
   if(runChoiceIndex>=runChoiceQueue.length){finishRunChoicesAndStartPlay();return;}
