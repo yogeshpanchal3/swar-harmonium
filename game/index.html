@@ -3670,21 +3670,10 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
  function teamBid(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(bidTargets[p])||0),0);}
  function teamRunChoices(player){
-  if(!isTeamMode)return Array.from({length:12},(_,i)=>i+2);
-  const ownTeam=teamMembers(0).includes(player)?0:1;
-  const opposingBid=teamBid(1-ownTeam);
-  const partnerBid=teamMembers(ownTeam)
-   .filter(p=>p!==player)
-   .reduce((sum,p)=>sum+(Number(bidTargets[p])||0),0);
-  // The responding team's combined bid must stay below the opposing team's
-  // combined bid. Also remove the exact value that would make both teams'
-  // combined declared Run equal 11.
-  const maxThisPlayer=Math.max(0,opposingBid-partnerBid-1);
-  const forbidden=11-opposingBid-partnerBid;
-  // Show the full 1–13 bidding range. Only block the one value that would
-  // make the combined team bids exactly 11; higher totals remain selectable.
-  return Array.from({length:13},(_,i)=>i+1)
-   .filter(n=>n!==forbidden);
+  // Team bidding always displays the complete 1–13 range. The player can
+  // decide after seeing both opponents' and partner's declared Runs.
+  if(isTeamMode)return Array.from({length:13},(_,i)=>i+1);
+  return Array.from({length:12},(_,i)=>i+2);
  }
  function teamWon(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(tricksWon[p])||0),0);}
  function teamScore(team){return Number(totalScores[team]||0);}
@@ -3798,8 +3787,8 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(isTeamMode){
     scoreboardBody.innerHTML=[0,1].map(team=>{
      const members=teamMembers(team),active=members.includes(turn)&&phase==='play';
-     const memberBids=members.map(p=>`${names[p]}: ${Number(bidTargets[p])||0}`).join(' + ');
-     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}</td><td><strong>Bol: ${teamBid(team)}</strong><div style="font-size:10px;font-weight:700;opacity:.8;margin-top:3px">${memberBids}</div></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
+     const memberBids=members.map(p=>`${names[p]}: ${bidTargets[p]===null||bidTargets[p]===undefined?'—':Number(bidTargets[p])}`).join(' | ');
+     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}<div style="font-size:11px;font-weight:800;line-height:1.45;margin-top:4px;color:#17486f">${memberBids}</div></td><td><strong>Team Bol: ${teamBid(team)}</strong></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
     }).join('');
    }else{
     scoreboardBody.innerHTML=names.map((name,p)=>{
@@ -3990,7 +3979,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
    content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
-     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(teamRunChoices(currentAuctionPlayer).length?teamRunChoices(currentAuctionPlayer):(isTeamMode?Array.from({length:13},(_,i)=>i+1):Array.from({length:12},(_,i)=>i+2))).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
+     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:13},(_,i)=>i+1):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
      <div id="runChoiceStatus" aria-live="polite" style="display:none"> </div>
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
