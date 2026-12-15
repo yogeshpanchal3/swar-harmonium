@@ -2669,7 +2669,24 @@ body{overflow-x:hidden}
   body>.app-layout>#baazigarCommunity{margin-top:4px !important;}
 }
 </style>
-</head>
+<style id="team-individual-run-scoreboard-v53">
+.mehfil-panel .scoreboard table{table-layout:auto !important}
+.mehfil-panel .scoreboard th,.mehfil-panel .scoreboard td{padding:7px 5px}
+.mehfil-panel .scoreboard th:nth-child(1){width:25%}
+.mehfil-panel .scoreboard th:nth-child(2){width:13%}
+.mehfil-panel .scoreboard th:nth-child(3){width:30%}
+.mehfil-panel .scoreboard th:nth-child(4){width:12%}
+.mehfil-panel .scoreboard th:nth-child(5){width:20%}
+@media(max-width:700px){
+ .mehfil-panel .scoreboard table{font-size:11px !important}
+ .mehfil-panel .scoreboard th,.mehfil-panel .scoreboard td{padding:6px 3px !important}
+ .mehfil-panel .scoreboard th:nth-child(1){width:23%}
+ .mehfil-panel .scoreboard th:nth-child(2){width:12%}
+ .mehfil-panel .scoreboard th:nth-child(3){width:31%}
+ .mehfil-panel .scoreboard th:nth-child(4){width:12%}
+ .mehfil-panel .scoreboard th:nth-child(5){width:22%}
+}
+</style></head>
 
 <body>
 <div class="baazigar-action-bar" id="baazigarActionBar" aria-label="Game actions" style="display:none">
@@ -2860,7 +2877,7 @@ body{overflow-x:hidden}
  <aside class="scoreboard" aria-label="Live scoreboard">
   <h3>🏆 TOTAL SCORE</h3>
   <table>
-   <thead><tr><th>Player</th><th>Bol</th><th>Won</th><th>Total Score</th></tr></thead>
+   <thead><tr><th>Player / Team</th><th>Team Bol</th><th>Player-wise Run</th><th>Won</th><th>Total Score</th></tr></thead>
    <tbody id="scoreboardBody">
     <tr><td class="player-name">You</td><td>-</td><td>0</td><td>0</td></tr>
     <tr><td class="player-name">Johnny</td><td>-</td><td>0</td><td>0</td></tr>
@@ -3787,8 +3804,8 @@ window.addEventListener('DOMContentLoaded',()=>{
    if(isTeamMode){
     scoreboardBody.innerHTML=[0,1].map(team=>{
      const members=teamMembers(team),active=members.includes(turn)&&phase==='play';
-     const memberBids=members.map(p=>`${names[p]}: ${bidTargets[p]===null||bidTargets[p]===undefined?'—':Number(bidTargets[p])}`).join(' | ');
-     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}<div style="font-size:11px;font-weight:800;line-height:1.45;margin-top:4px;color:#17486f">${memberBids}</div></td><td><strong>Team Bol: ${teamBid(team)}</strong></td><td><strong>Won: ${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
+     const memberBids=members.map(p=>`${names[p]}: ${bidTargets[p]===null||bidTargets[p]===undefined?'—':Number(bidTargets[p])}`).join(' + ');
+     return `<tr class="${active?'current':''}"><td class="player-name">${teamLabel(team)}</td><td><strong>${teamBid(team)}</strong></td><td><strong style="white-space:normal;line-height:1.5">${memberBids}</strong></td><td><strong>${teamWon(team)}</strong></td><td>${teamScore(team)}</td></tr>`;
     }).join('');
    }else{
     scoreboardBody.innerHTML=names.map((name,p)=>{
@@ -3979,6 +3996,14 @@ window.addEventListener('DOMContentLoaded',()=>{
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
    content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
+     ${isTeamMode?(()=>{
+       const myTeam=teamMembers(0).includes(currentAuctionPlayer)?0:1;
+       const partner=teamMembers(myTeam).find(p=>p!==currentAuctionPlayer);
+       const opponents=teamMembers(1-myTeam);
+       const partnerRun=bidTargets[partner]===null||bidTargets[partner]===undefined?'Abhi nahi bola':`${Number(bidTargets[partner])} Run`;
+       const opponentRuns=opponents.map(p=>`${names[p]}: ${bidTargets[p]===null||bidTargets[p]===undefined?'—':Number(bidTargets[p])}`).join(' + ');
+       return `<div style="margin:0 0 10px;padding:8px;border:1px solid #cda85c;border-radius:9px;background:#fff8e8;color:#173d5d;font-size:12px;font-weight:800;line-height:1.5;text-align:left"><div>Aapke partner ${names[partner]} ka Run: <strong>${partnerRun}</strong></div><div>Dusri team ke Run: <strong>${opponentRuns}</strong></div><div>Aapka Run chunne ke baad aapki team ka total bhi update hoga.</div></div>`;
+      })():''}
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:14},(_,i)=>i):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
      <div id="runChoiceStatus" aria-live="polite" style="display:none"> </div>
