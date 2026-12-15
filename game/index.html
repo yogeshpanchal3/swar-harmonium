@@ -3349,7 +3349,6 @@ window.addEventListener('DOMContentLoaded',()=>{
   return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrumpCard?'trump-card':''}">
     <div class="corner top-corner">${rank}<span>${suit}</span></div>
     <div class="pip-layout standard-pips fixed-two-pips">${pipHTML}</div>
-    ${isTrumpCard?'<span class="card-trump-tag">TRUMP</span>':''}
   </div>`;
 }
 
@@ -9045,6 +9044,25 @@ html body .card.black{color:#172d25!important}
     font-size:clamp(21px,5.8vw,30px)!important;
   }
 }
+</style>
+
+
+<style id="baazigar-card-border-rules-v39">
+html body .card,html body .app-layout .table .card,html body .app-layout .table .play-slot .card,html body #hand0 > .card{
+ border:2px solid #111!important;border-top:2px solid #111!important;
+ box-shadow:0 2px 5px rgba(0,0,0,.22)!important;
+}
+html body .card.trump-card,html body .app-layout .table .card.trump-card,html body .app-layout .table .play-slot .card.trump-card,html body #hand0 > .card.trump-card{
+ border:3px solid #111!important;outline:3px solid #e6b92e!important;outline-offset:-5px!important;
+ box-shadow:0 2px 6px rgba(0,0,0,.28),inset 0 0 0 1px #e6b92e!important;
+}
+html body .play-slot .card,html body .played-card,html body .trick-card,html body .table-card{
+ border-color:#111!important;border-top-color:#111!important;
+}
+html body .play-slot .card.trump-card,html body .played-card.trump-card,html body .trick-card.trump-card,html body .table-card.trump-card{
+ border-color:#111!important;outline:3px solid #e6b92e!important;
+}
+html body .card .card-trump-tag{display:none!important}
 </style>
 
 </body>
