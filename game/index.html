@@ -3621,12 +3621,27 @@ window.addEventListener('DOMContentLoaded',()=>{
  }
 
 
- function teamMembers(team){return team===0?[0,1]:[2,3];}
+ function teamMembers(team){return team===0?[0,2]:[1,3];}
  function teamLabel(team){
   const members=teamMembers(team);
   return team===0?`Team A (${names[members[0]]} + ${names[members[1]]})`:`Team B (${names[members[0]]} + ${names[members[1]]})`;
  }
  function teamBid(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(bidTargets[p])||0),0);}
+ function teamRunChoices(player){
+  if(!isTeamMode)return Array.from({length:12},(_,i)=>i+2);
+  const ownTeam=teamMembers(0).includes(player)?0:1;
+  const opposingBid=teamBid(1-ownTeam);
+  const partnerBid=teamMembers(ownTeam)
+   .filter(p=>p!==player)
+   .reduce((sum,p)=>sum+(Number(bidTargets[p])||0),0);
+  // The responding team's combined bid must stay below the opposing team's
+  // combined bid. Also remove the exact value that would make both teams'
+  // combined declared Run equal 11.
+  const maxThisPlayer=Math.max(0,opposingBid-partnerBid-1);
+  const forbidden=11-opposingBid-partnerBid;
+  return Array.from({length:13},(_,i)=>i+1)
+   .filter(n=>n<=maxThisPlayer && n!==forbidden);
+ }
  function teamWon(team){return teamMembers(team).reduce((sum,p)=>sum+(Number(tricksWon[p])||0),0);}
  function teamScore(team){return Number(totalScores[team]||0);}
  function syncTeamScoreSlots(){
@@ -3939,7 +3954,7 @@ window.addEventListener('DOMContentLoaded',()=>{
       </div>
       ${noOneChoseColor?'<div style="font-size:12px;margin-top:5px;color:#674b12">कोई रंग नहीं चुना गया — डिफॉल्ट हुकुम रहेगा</div>':''}
      </div>
-     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${Array.from({length:12},(_,i)=>i+2).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
+     <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${teamRunChoices(currentAuctionPlayer).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
      <div id="runChoiceStatus" aria-live="polite" style="min-height:20px;margin-top:6px;font-size:12px;font-weight:800;color:#17486f">Run select karke Confirm Run dabayein.</div>
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
@@ -3960,13 +3975,10 @@ window.addEventListener('DOMContentLoaded',()=>{
    runChoiceConfirmed=false;finalHukumConfirmed=false;
    syncFinalRunTableState();syncFinalHukumTableState();
    if(isTeamMode){
-    selectedFinalHukumSuit='♠';syncFinalHukumTableState();
-    content.querySelectorAll('.final-hukum-suit').forEach(b=>b.style.display='none');
+    selectedFinalHukumSuit=null;syncFinalHukumTableState();
     const hukumHeading=content.querySelectorAll('.bid-panel h3')[1];
-    if(hukumHeading)hukumHeading.textContent='FINAL HUKUM • FIXED ♠ • 10–13';
-    const suitGrid=content.querySelector('.final-hukum-suit')?.parentElement;
-    if(suitGrid)suitGrid.style.display='none';
-    const hukumStatus=$('hukumChoiceStatus');if(hukumStatus)hukumStatus.textContent='Team mode mein Hukum ♠ fixed hai. Rang badal nahi sakte.';
+    if(hukumHeading)hukumHeading.textContent='FINAL HUKUM COLOR • RANG + 10–13';
+    const hukumStatus=$('hukumChoiceStatus');if(hukumStatus)hukumStatus.textContent='Team mode mein rang chunein, phir 10–13 number select karein. Wahi rang Hukum banega.';
    }
    if(noOneChoseColor){const defaultSuit=content.querySelector('.final-hukum-suit[data-suit="♠"]');if(defaultSuit)defaultSuit.classList.add('active');}
    content.querySelectorAll('.run-target-number').forEach(btn=>btn.addEventListener('click',()=>{
@@ -4252,9 +4264,15 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(currentAuctionPlayer===0){selectedRunTarget=null;openBidStage(3);return;}
   // AI estimates its target from its complete 13-card hand and the final Hukum suit.
   const estimate=estimateHandStrength(hands[currentAuctionPlayer],trumpSuit);
-  let target=Math.max(2,Math.min(13,Math.round(estimate)));
+  let target=Math.max(isTeamMode?1:2,Math.min(13,Math.round(estimate)));
+  if(isTeamMode){
+   const allowed=teamRunChoices(currentAuctionPlayer);
+   if(allowed.length){
+    target=allowed.reduce((best,n)=>Math.abs(n-target)<Math.abs(best-target)?n:best,allowed[0]);
+   }
+  }
   const isLastDeclarer=runChoiceIndex===runChoiceQueue.length-1;
-  if(isLastDeclarer){
+  if(isLastDeclarer && !isTeamMode){
    const declaredBefore=bidTargets.reduce((sum,v)=>sum+(Number(v)||0),0);
    if(declaredBefore+target===11) target=Math.min(13,Math.max(target,12-declaredBefore));
   }
@@ -4306,7 +4324,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    chosenTarget=Number(selectedFinalHukumBid);
    auctionCalls[currentAuctionPlayer]=`${getSuitName(trumpSuit)} Final Hukum: ${chosenTarget}`;
   }else{
-   if(selectedRunTarget===null||selectedRunTarget<2||selectedRunTarget>13)return;
+   if(selectedRunTarget===null||selectedRunTarget<(isTeamMode?1:2)||selectedRunTarget>13)return;
    chosenTarget=Number(selectedRunTarget);
    // Use the Hukum already established in the earlier Hukum/PASS round.
    // Never read the optional Final Hukum panel here.
