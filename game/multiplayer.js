@@ -263,7 +263,7 @@
         `<span class="pip-mark fixed-two-pip" style="left:${x}%;top:${y}%">${suit}</span>`
       ).join('');
       const isTrump = !!(state && state.trumpSuit && suit === state.trumpSuit);
-      return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrump?'trump-card':''}">
+      return `<div class="card online-two-pip-card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrump?'trump-card':''}">
         <div class="corner top-corner">${rank}<span>${suit}</span></div>
         <div class="pip-layout standard-pips fixed-two-pips">${pipHTML}</div>
       </div>`;
@@ -1119,7 +1119,8 @@
         if (!isHost || !activeRoomCode) return;
         isOnlineActive = true;
         state = {
-          phase: 'bid1', round: 1, targetScore, teamMode: (window.baazigarOnlineGameType === 'team'), gameType: (window.baazigarOnlineGameType || 'single'), roundStarter: 0, turn: 0,
+          phase: 'bid1', round: 1, targetScore, teamMode: ((window.baazigarOnlineGameType || (()=>{try{return localStorage.getItem('baazigarOnlineGameType')}catch(e){return 'single'}})()) === 'team'),
+          gameType: (window.baazigarOnlineGameType || (()=>{try{return localStorage.getItem('baazigarOnlineGameType')}catch(e){return 'single'}})() || 'single'), roundStarter: 0, turn: 0,
           trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, hukumWinningBid: 0, hukumWinnerBidIndex: -1, bid3Order: [], bid3Index: 0, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], roundScored: false, trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
