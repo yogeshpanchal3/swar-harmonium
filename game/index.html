@@ -5025,7 +5025,7 @@ window.addEventListener('DOMContentLoaded',()=>{
  $('copyRoomCode').addEventListener('click',async()=>{if(activeRoomCode){try{await navigator.clipboard.writeText(activeRoomCode);$('onlineRoomStatus').textContent='Code copied!';}catch(e){$('onlineRoomStatus').textContent='Room code: '+activeRoomCode;}}});
  $('closeOnlineLobby').addEventListener('click',()=>{$('onlineLobbyModal').classList.remove('show');$('gameModeModal').classList.add('show');});
  $('chooseSingleGame').addEventListener('click',()=>{
-  selectedGameType='single';isTeamMode=false;
+  selectedGameType='single';isTeamMode=false;window.baazigarOnlineGameType='single';
   $('gameTypeModal').classList.remove('show');
   $('choose31').style.display='';$('choose51').style.display='';
   $('choose51').querySelector('span').textContent='51 POINTS KI BAAZI';
@@ -5035,7 +5035,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   $('gameModeModal').classList.add('show');
  });
  $('chooseTeamGame').addEventListener('click',()=>{
-  selectedGameType='team';isTeamMode=true;
+  selectedGameType='team';isTeamMode=true;window.baazigarOnlineGameType='team';
   $('gameTypeModal').classList.remove('show');
   $('choose31').style.display='none';$('choose51').style.display='';
   $('choose51').querySelector('strong').textContent='51';
