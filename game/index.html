@@ -9422,6 +9422,62 @@ html body .hand.bottom#hand0 > .card.trump-card{
 }
 </style>
 
+
+<style id="baazigar-mobile-hand-grid-repair-v59">
+@media screen and (max-width:700px) {
+  /* Keep the 13-card hand as a compact 7 + 6 grid; never let one card stretch. */
+  html body .app-layout > .table:has(#bidModal.show .dialog.run-choice-compact) > .hand.bottom#hand0,
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    display:grid !important;
+    position:fixed !important;
+    left:50% !important;
+    right:auto !important;
+    top:auto !important;
+    bottom:8px !important;
+    width:calc(100vw - 18px) !important;
+    max-width:calc(100vw - 18px) !important;
+    height:clamp(146px,19vh,170px) !important;
+    min-height:146px !important;
+    max-height:170px !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(0,1fr)) !important;
+    grid-auto-flow:row !important;
+    gap:4px 3px !important;
+    padding:5px !important;
+    box-sizing:border-box !important;
+    align-items:stretch !important;
+    justify-items:stretch !important;
+    align-content:stretch !important;
+    justify-content:stretch !important;
+    transform:translateX(-50%) !important;
+    overflow:visible !important;
+    z-index:160 !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card {
+    display:block !important;
+    position:relative !important;
+    flex:none !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    height:100% !important;
+    min-height:0 !important;
+    max-height:none !important;
+    margin:0 !important;
+    padding:0 !important;
+    box-sizing:border-box !important;
+    aspect-ratio:auto !important;
+    transform:none !important;
+    justify-self:stretch !important;
+    align-self:stretch !important;
+    overflow:hidden !important;
+  }
+  html body .app-layout > .table > .hand.bottom#hand0 > .card:nth-child(13) {
+    grid-column:7 !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
