@@ -9343,6 +9343,85 @@ html body .hand.bottom#hand0 > .card.trump-card{
 }
 </style>
 
+
+<style id="baazigar-mobile-final-bid-no-overlap-v58">
+@media screen and (max-width:700px) {
+  /* Mobile only: reserve a dedicated bottom lane for the player's cards.
+     The bidding window occupies only the space above that lane. */
+  html body #bidModal.modal.show {
+    position:fixed !important;
+    inset:0 0 176px 0 !important;
+    width:100vw !important;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    box-sizing:border-box !important;
+    padding:8px 8px 10px !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    z-index:150 !important;
+  }
+  html body #bidModal.modal.show > .dialog,
+  html body #bidModal.modal.show > .dialog.run-choice-compact {
+    width:min(96vw,520px) !important;
+    max-width:96vw !important;
+    height:auto !important;
+    max-height:calc(100% - 8px) !important;
+    min-height:0 !important;
+    margin:auto !important;
+    padding:9px 8px !important;
+    box-sizing:border-box !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior:contain !important;
+  }
+  html body #bidModal.modal.show .dialog.run-choice-compact #bidStageContent {
+    min-height:0 !important;
+    overflow:visible !important;
+  }
+  html body #bidModal.modal.show .dialog.run-choice-compact #bidStageContent > div {
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:7px !important;
+    min-width:0 !important;
+  }
+  html body #bidModal.modal.show .dialog.run-choice-compact .bid-panel {
+    position:relative !important;
+    z-index:1 !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:auto !important;
+    overflow:visible !important;
+    box-sizing:border-box !important;
+    padding:7px !important;
+  }
+  html body #bidModal.modal.show .dialog.run-choice-compact .bid-panel .bid-number-grid,
+  html body #bidModal.modal.show .dialog.run-choice-compact .bid-panel .bid-color-grid {
+    position:relative !important;
+    z-index:2 !important;
+    display:grid !important;
+    gap:5px !important;
+  }
+  html body .app-layout > .table:has(#bidModal.show .dialog.run-choice-compact) > .hand.bottom#hand0,
+  html body .app-layout > .table > .hand.bottom#hand0 {
+    display:flex !important;
+    position:fixed !important;
+    left:50% !important;
+    right:auto !important;
+    bottom:8px !important;
+    top:auto !important;
+    width:calc(100vw - 18px) !important;
+    height:clamp(146px,19vh,170px) !important;
+    transform:translateX(-50%) !important;
+    z-index:160 !important;
+    overflow:visible !important;
+  }
+}
+</style>
+
 </body>
 </html>
 
