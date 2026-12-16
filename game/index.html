@@ -3570,11 +3570,27 @@ window.addEventListener('DOMContentLoaded',()=>{
   // If void in the led suit, any card is allowed.
   if(isTeamMode){
    const teamFollow=hand.filter(c=>c.s===ledSuit);
-   if(!teamFollow.length)return [...hand];
    const currentWinner=getCurrentWinner(trick);
    const myTeam=teamMembers(0).includes(p)?0:1;
-   const partnerIsWinning=teamMembers(myTeam).includes(currentWinner.p);
-   if(partnerIsWinning)return teamFollow;
+   const partnerIsWinning=!!currentWinner && teamMembers(myTeam).includes(currentWinner.p);
+
+   // Partner is already winning: never overtake the partner with a higher
+   // card of the led suit. If void in the led suit, do not waste Hukum;
+   // discard a non-trump card instead. Only use the lowest Hukum if no
+   // non-trump discard exists.
+   if(partnerIsWinning){
+    if(teamFollow.length){
+     const safeFollow=teamFollow.filter(c=>c.v<=currentWinner.card.v);
+     return safeFollow.length?safeFollow:teamFollow;
+    }
+    const safeDiscards=hand.filter(c=>c.s!==trumpSuit);
+    if(safeDiscards.length)return [safeDiscards.reduce((a,c)=>c.v<a.v?c:a,safeDiscards[0])];
+    const lowestTrump=hand.filter(c=>c.s===trumpSuit).sort((a,b)=>a.v-b.v);
+    return lowestTrump.length?[lowestTrump[0]]:[...hand];
+   }
+
+   // If an opponent is winning, follow suit and overtake when possible.
+   if(!teamFollow.length)return [...hand];
    const higherCards=teamFollow.filter(c=>c.v>currentWinner.card.v);
    return higherCards.length?higherCards:teamFollow;
   }
@@ -4004,7 +4020,7 @@ window.addEventListener('DOMContentLoaded',()=>{
    const chooserName=noOneChoseColor?'Kisi ne nahi':(names[colorChooser]||'Player');
    const firstColorText=noOneChoseColor?'Koi rang select nahi hua — Default Hukum (♠) rahega':`${trumpSuit} ${getSuitName(trumpSuit)}`;
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
-   content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
+   content.innerHTML=`${!isTeamMode?`<div style="grid-column:1/-1;margin:0 0 8px;padding:8px 10px;border:1px solid #cda85c;border-radius:9px;background:#fff7e6;color:#173d5d;font-size:13px;font-weight:900;text-align:center">Rang select karne wala: ${chooserName}<br>Chuna gaya rang: ${firstColorText}</div>`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:14},(_,i)=>i):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
