@@ -98,11 +98,25 @@
       return win;
     }
 
-    function legalCards(hand, trick, trump) {
+    function legalCards(hand, trick, trump, seat = -1) {
       if (!hand.length) return [];
       if (!trick.length) return [...hand];
       const led = trick[0].card.s;
       const same = hand.filter(c => c.s === led);
+      if (state && state.teamMode && seat >= 0 && trick.length) {
+        const current = getWinner(trick, trump);
+        const partner = seat===0?1:seat===1?0:seat===2?3:2;
+        if (current && current.p===partner) {
+          if (same.length) {
+            const safe=same.filter(c=>c.v<=current.card.v);
+            return safe.length?safe:same;
+          }
+          const discards=hand.filter(c=>c.s!==trump);
+          if(discards.length)return [discards.reduce((a,c)=>c.v<a.v?c:a,discards[0])];
+          const lowTrump=hand.filter(c=>c.s===trump).sort((a,b)=>a.v-b.v);
+          return lowTrump.length?[lowTrump[0]]:[...hand];
+        }
+      }
       if (same.length) {
         const cut = led !== trump && trick.some(t => t.card.s === trump);
         if (cut) return same;
@@ -221,7 +235,7 @@
 
     function botPickCard(seat) {
       const hand = allHands[seat];
-      const leg = legalCards(hand, state.trick, state.trumpSuit);
+      const leg = legalCards(hand, state.trick, state.trumpSuit, seat);
       if (!leg.length) return null;
       const need = Math.max(0, state.bidTargets[seat] - state.tricksWon[seat]);
       const byLow = [...leg].sort((a, b) => a.v - b.v);
@@ -244,46 +258,14 @@
       if (back) return '<div class="card back"></div>';
       const red = c.s === '♥' || c.s === '♦';
       const suitClass = c.s === '♥' ? 'hearts' : c.s === '♦' ? 'diamonds' : c.s === '♣' ? 'clubs' : 'spades';
-      const rank = String(c.r);
-      const value = Number(c.v || ({A:14,K:13,Q:12,J:11}[rank] || rank));
-      const pipPoints = {
-        2:[[50,22],[50,78]],3:[[50,18],[50,50],[50,82]],
-        4:[[28,22],[72,22],[28,78],[72,78]],5:[[28,22],[72,22],[50,50],[28,78],[72,78]],
-        6:[[28,18],[72,18],[28,50],[72,50],[28,82],[72,82]],
-        7:[[28,16],[72,16],[28,43],[72,43],[50,58],[28,84],[72,84]],
-        8:[[28,16],[72,16],[28,39],[72,39],[28,61],[72,61],[28,84],[72,84]],
-        9:[[28,15],[72,15],[28,36],[72,36],[50,50],[28,64],[72,64],[28,85],[72,85]],
-        10:[[28,14],[72,14],[28,32],[72,32],[28,50],[72,50],[28,68],[72,68],[28,86],[72,86]]
-      };
-      let center = '';
-      if (rank === 'A') {
-        center = `<span class="ace-mark">${c.s}</span>`;
-      } else if (['J','Q','K'].includes(rank)) {
-        const robe = rank === 'J' ? '#c93632' : rank === 'Q' ? '#245b9a' : '#d9a52b';
-        const hair = rank === 'Q' ? '#292b35' : '#513322';
-        const crown = rank !== 'J';
-        center = `<svg class="court-art" viewBox="0 0 100 120" aria-hidden="true">
-          <rect x="5" y="4" width="90" height="112" rx="3" fill="#fff8df" stroke="#24364a" stroke-width="2"/>
-          <rect x="9" y="8" width="82" height="104" rx="2" fill="#f6e6b6" stroke="#c59b39" stroke-width="1.5"/>
-          <path d="M14 18 L25 10 L34 18 L44 9 L55 18 L66 10 L77 18 L86 12 L86 31 L14 31Z" fill="#d5a52b" stroke="#513b20" stroke-width="1.5"/>
-          ${crown ? '<path d="M28 19 L33 8 L43 17 L50 5 L58 17 L68 8 L73 20Z" fill="#e2b52d" stroke="#59401c" stroke-width="1.5"/><circle cx="50" cy="10" r="3" fill="#c82d35"/>' : ''}
-          <path d="M36 31 Q50 20 64 31 L69 54 Q63 67 50 67 Q37 67 31 54Z" fill="#e7b88e" stroke="#6b4935" stroke-width="1.5"/>
-          <path d="M33 38 Q30 21 50 22 Q70 22 67 40 L61 34 Q50 29 39 36Z" fill="${hair}" stroke="#34271e" stroke-width="1"/>
-          <circle cx="43" cy="46" r="2" fill="#252525"/><circle cx="57" cy="46" r="2" fill="#252525"/>
-          <path d="M45 57 Q50 60 55 57" fill="none" stroke="#8c3430" stroke-width="1.5"/>
-          <path d="M23 108 L27 74 Q34 63 50 64 Q66 63 73 74 L77 108Z" fill="${robe}" stroke="#493a2c" stroke-width="2"/>
-          <path d="M40 67 L50 82 L60 67 L57 108 L43 108Z" fill="#fff0c7" stroke="#8a6a37" stroke-width="1"/>
-          <path d="M18 82 L34 71 L40 78 L28 98 M82 82 L66 71 L60 78 L72 98" fill="none" stroke="#d5a52b" stroke-width="5"/>
-          <circle cx="50" cy="91" r="4" fill="#e5c34d" stroke="#5c4725" stroke-width="1"/>
-        </svg>`;
-      } else {
-        const points = pipPoints[Math.max(2, Math.min(10, value))] || [[50,50]];
-        center = `<div class="pip-layout">${points.map(([x,y]) => `<span class="pip-mark" style="left:${x}%;top:${y}%">${c.s}</span>`).join('')}</div>`;
-      }
-      return `<div class="card ${red ? 'red' : 'black'} ${suitClass} rank-${rank.toLowerCase()}">
-        <div class="corner top-corner">${rank}<span>${c.s}</span></div>
-        ${center}
-        <div class="corner bottom-corner">${rank}<span>${c.s}</span></div>
+      const rank = String(c.r), suit = c.s;
+      const pipHTML = [[50,34],[50,76]].map(([x,y]) =>
+        `<span class="pip-mark fixed-two-pip" style="left:${x}%;top:${y}%">${suit}</span>`
+      ).join('');
+      const isTrump = !!(state && state.trumpSuit && suit === state.trumpSuit);
+      return `<div class="card ${red?'red':'black'} ${suitClass} rank-${rank.toLowerCase()} ${isTrump?'trump-card':''}">
+        <div class="corner top-corner">${rank}<span>${suit}</span></div>
+        <div class="pip-layout standard-pips fixed-two-pips">${pipHTML}</div>
       </div>`;
     }
 
@@ -310,7 +292,7 @@
         handEl.innerHTML = '';
 
         if (v === 0) {
-          const leg = (state.phase === 'play' && state.turn === mySeat) ? legalCards(myHand, state.trick, state.trumpSuit) : [];
+          const leg = (state.phase === 'play' && state.turn === mySeat) ? legalCards(myHand, state.trick, state.trumpSuit, mySeat) : [];
           myHand.forEach(c => {
             const wrap = document.createElement('div');
             wrap.innerHTML = cardHTML(c);
@@ -369,7 +351,7 @@
       }
 
       // Bidding Modal
-      if ((state.phase === 'bid1' || state.phase === 'bid2' || state.phase === 'bid3') && state.turn === mySeat) {
+      if ((state.phase === 'bid1' || state.phase === 'bid2' || state.phase === 'bid3' || state.phase === 'teamBid') && state.turn === mySeat) {
         openOnlineBidModal();
       } else if ($('bidModal')) {
         $('bidModal').classList.remove('show');
@@ -395,7 +377,54 @@
       const desc = $('bidDescription');
       const preview = $('bidPreview');
 
-      if (state.phase === 'bid1') {
+      if (state.phase === 'teamBid') {
+        if (dialog) dialog.classList.add('run-choice-compact');
+        if (title) title.style.display = 'none';
+        if (desc) desc.style.display = 'none';
+        content.innerHTML = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start">
+            <section class="bid-panel" style="text-align:center">
+              <h3>TEAM RUN • 0–13</h3>
+              <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">
+                ${Array.from({length:14},(_,n)=>`<button type="button" class="tool online-team-run" data-val="${n}">${n}</button>`).join('')}
+              </div>
+              <button class="tool" id="confirmTeamRun" style="width:100%;margin-top:8px">Confirm Run</button>
+            </section>
+            <section class="bid-panel" style="text-align:center">
+              <h3>FINAL HUKUM • 10–13</h3>
+              <div class="bid-color-grid" style="grid-template-columns:1fr 1fr">
+                ${[['♠','Hukam'],['♥','Paan'],['♦','Eent'],['♣','Chidi']].map(([su,n])=>`<button class="tool team-hukum-suit" data-suit="${su}">${su} ${n}</button>`).join('')}
+              </div>
+              <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr);margin-top:7px">
+                ${[10,11,12,13].map(n=>`<button class="tool team-hukum-number" data-val="${n}">${n}</button>`).join('')}
+              </div>
+              <button class="tool" id="confirmTeamHukum" style="width:100%;margin-top:8px">Confirm Hukum</button>
+            </section>
+          </div>`;
+        let teamRun=null, teamSuit=null, teamHukum=null;
+        content.querySelectorAll('.online-team-run').forEach(b=>b.onclick=()=>{
+          teamRun=Number(b.dataset.val);
+          content.querySelectorAll('.online-team-run').forEach(x=>x.classList.toggle('active',x===b));
+        });
+        content.querySelectorAll('.team-hukum-suit').forEach(b=>b.onclick=()=>{
+          teamSuit=b.dataset.suit;
+          content.querySelectorAll('.team-hukum-suit').forEach(x=>x.classList.toggle('active',x===b));
+        });
+        content.querySelectorAll('.team-hukum-number').forEach(b=>b.onclick=()=>{
+          teamHukum=Number(b.dataset.val);
+          content.querySelectorAll('.team-hukum-number').forEach(x=>x.classList.toggle('active',x===b));
+        });
+        $('confirmTeamRun').onclick=()=>{
+          if(teamRun===null){if(preview)preview.textContent='0–13 mein Run chunein.';return;}
+          modal.classList.remove('show');
+          sendAction({type:'teamBid',mode:'run',run:teamRun});
+        };
+        $('confirmTeamHukum').onclick=()=>{
+          if(!teamSuit||teamHukum===null){if(preview)preview.textContent='Hukum rang aur 10–13 chunein.';return;}
+          modal.classList.remove('show');
+          sendAction({type:'teamBid',mode:'hukum',hukumSuit:teamSuit,run:teamHukum});
+        };
+      } else if (state.phase === 'bid1') {
         if (dialog) dialog.classList.remove('run-choice-compact');
         if (title) title.style.display = '';
         if (desc) desc.style.display = '';
@@ -607,6 +636,32 @@
       const order = [state.roundStarter];
       for (let i = 1; i < 4; i++) order.push(nextSeat(order[i - 1]));
 
+      if (state.teamMode) {
+        allHands = [fullDeck.slice(0,13), fullDeck.slice(13,26), fullDeck.slice(26,39), fullDeck.slice(39,52)];
+        allHands.forEach(h => sortHand(h, state.trumpSuit || '♠'));
+        state.phase = 'teamBid';
+        state.trumpSuit = state.trumpSuit || '♠';
+        state.colorChooser = -1;
+        state.leadPlayer = -1;
+        state.hukumLeadPlayer = -1;
+        state.bidTargets = [0,0,0,0];
+        state.bids = ['-','-','-','-'];
+        state.tricksWon = [0,0,0,0];
+        state.trick = [];
+        state.handCounts = [13,13,13,13];
+        state.teamBidIndex = 0;
+        const aScore = (state.totalScores[0]||0) + (state.totalScores[1]||0);
+        const bScore = (state.totalScores[2]||0) + (state.totalScores[3]||0);
+        const first = aScore >= bScore ? [1,0] : [2,3];
+        const second = aScore >= bScore ? [2,3] : [1,0];
+        state.teamBidOrder = [...first,...second];
+        state.turn = state.teamBidOrder[0];
+        state.notice = `${seatsMeta[state.turn].name} pehle Team Run bolega.`;
+        myHand = [...allHands[mySeat]];
+        pushState(); renderOnline(); scheduleBot();
+        return;
+      }
+
       state.phase = 'bid1';
       state.trumpSuit = null;
       state.colorChooser = -1;
@@ -639,6 +694,42 @@
 
     function handleHostAction(act) {
       if (!state || act.seat !== state.turn || animBusy) return;
+
+      if (state.phase === 'teamBid' && act.type === 'teamBid') {
+        const run = Number(act.run);
+        if (!Number.isInteger(run) || run < 0 || run > 13) return;
+        const partner = (act.seat === 0 ? 1 : act.seat === 1 ? 0 : act.seat === 2 ? 3 : 2);
+        if (act.mode === 'hukum') {
+          if (!SUITS.includes(act.hukumSuit) || run < 10 || run > 13) return;
+          state.trumpSuit = act.hukumSuit;
+          state.bidTargets[act.seat] = run;
+          state.bids[act.seat] = `Hukum ${act.hukumSuit} • Run ${run}`;
+          state.bidTargets[partner] = 0;
+          state.bids[partner] = '0 (Partner Hukum)';
+          state.hukumLeadPlayer = act.seat;
+          allHands.forEach(h=>sortHand(h,state.trumpSuit));
+        } else {
+          state.bidTargets[act.seat] = run;
+          state.bids[act.seat] = `Run: ${run}`;
+        }
+        state.teamBidIndex = (Number(state.teamBidIndex)||0)+1;
+        while(state.teamBidIndex < state.teamBidOrder.length &&
+          state.bids[state.teamBidOrder[state.teamBidIndex]] !== '-') state.teamBidIndex++;
+        if (state.teamBidIndex >= state.teamBidOrder.length) {
+          const a = state.bidTargets[0]+state.bidTargets[1];
+          const b = state.bidTargets[2]+state.bidTargets[3];
+          state.phase='play';
+          state.leadPlayer=state.hukumLeadPlayer>=0?state.hukumLeadPlayer:state.roundStarter;
+          state.turn=state.leadPlayer;
+          state.notice=`Team A Run ${a} • Team B Run ${b}`;
+        } else {
+          state.turn=state.teamBidOrder[state.teamBidIndex];
+          state.notice=`${seatsMeta[state.turn].name} apni Team Run bolega.`;
+        }
+        myHand=[...allHands[mySeat]];
+        pushState();renderOnline();scheduleBot();
+        return;
+      }
 
       if (state.phase === 'bid1' && act.type === 'bid1') {
         if (act.choice !== 'PASS') {
@@ -770,7 +861,7 @@
         const hand = allHands[act.seat];
         const cObj = hand.find(c => c.s === act.card.s && c.r === act.card.r);
         if (!cObj) return;
-        const leg = legalCards(hand, state.trick, state.trumpSuit);
+        const leg = legalCards(hand, state.trick, state.trumpSuit, act.seat);
         if (!leg.some(c => c.s === cObj.s && c.r === cObj.r)) return;
 
         allHands[act.seat] = hand.filter(c => !(c.s === cObj.s && c.r === cObj.r));
@@ -825,6 +916,23 @@
       // Guard against duplicate scoring if the last-trick callback fires more than once.
       if (!isHost || !state || state.roundScored) return;
       state.roundScored = true;
+      if (state.teamMode) {
+        const aBid=(Number(state.bidTargets[0])||0)+(Number(state.bidTargets[1])||0);
+        const bBid=(Number(state.bidTargets[2])||0)+(Number(state.bidTargets[3])||0);
+        const aWon=(Number(state.tricksWon[0])||0)+(Number(state.tricksWon[1])||0);
+        const bWon=(Number(state.tricksWon[2])||0)+(Number(state.tricksWon[3])||0);
+        const aOld=Math.max(Number(state.totalScores[0])||0,Number(state.totalScores[1])||0);
+        const bOld=Math.max(Number(state.totalScores[2])||0,Number(state.totalScores[3])||0);
+        const aNew=aOld+(aWon>=aBid?aBid:-aBid);
+        const bNew=bOld+(bWon>=bBid?bBid:-bBid);
+        state.totalScores=[aNew,aNew,bNew,bNew];
+        const teamWinner=aNew>=state.targetScore?0:(bNew>=state.targetScore?2:-1);
+        state.phase=teamWinner>=0?'gameOver':'roundOver';
+        state.lastWinner=teamWinner;
+        pushState();renderOnline();showResultModal(teamWinner);
+        if(teamWinner<0)setTimeout(()=>{$('modal')?.classList.remove('show');state.round++;state.roundStarter=nextSeat(state.roundStarter);hostStartRound();},3500);
+        return;
+      }
       for (let s = 0; s < 4; s++) {
         const target = Number(state.bidTargets[s]) || 0;
         const won = Number(state.tricksWon[s]) || 0;
@@ -847,9 +955,19 @@
     }
 
     function showResultModal(winIdx) {
-      const lines = seatsMeta.map((m, s) => `${m.name}: Bol ${state.bidTargets[s]}, Won ${state.tricksWon[s]} → Total: <b>${state.totalScores[s]}</b>`).join('<br>');
-      $('modalTitle').textContent = winIdx >= 0 ? '🏆 Game Winner!' : `Round ${state.round} Complete`;
-      $('modalText').innerHTML = (winIdx >= 0 ? `<h3>शाबाश! ${seatsMeta[winIdx].name} Jeet Gaye! 🎉</h3><br>` : '') + lines;
+      if (state.teamMode) {
+        const aBid=(Number(state.bidTargets[0])||0)+(Number(state.bidTargets[1])||0);
+        const bBid=(Number(state.bidTargets[2])||0)+(Number(state.bidTargets[3])||0);
+        const aWon=(Number(state.tricksWon[0])||0)+(Number(state.tricksWon[1])||0);
+        const bWon=(Number(state.tricksWon[2])||0)+(Number(state.tricksWon[3])||0);
+        const lines=`Team A (${seatsMeta[0].name} + ${seatsMeta[1].name}): Run ${aBid}, Won ${aWon}, Total <b>${state.totalScores[0]}</b><br>Team B (${seatsMeta[2].name} + ${seatsMeta[3].name}): Run ${bBid}, Won ${bWon}, Total <b>${state.totalScores[2]}</b>`;
+        $('modalTitle').textContent = winIdx >= 0 ? '🏆 Team Game Winner!' : `Round ${state.round} Complete`;
+        $('modalText').innerHTML = (winIdx >= 0 ? `<h3>शाबाश! Team ${winIdx===0?'A':'B'} Jeet Gayi! 🎉</h3><br>` : '') + lines;
+      } else {
+        const lines = seatsMeta.map((m, s) => `${m.name}: Bol ${state.bidTargets[s]}, Won ${state.tricksWon[s]} → Total: <b>${state.totalScores[s]}</b>`).join('<br>');
+        $('modalTitle').textContent = winIdx >= 0 ? '🏆 Game Winner!' : `Round ${state.round} Complete`;
+        $('modalText').innerHTML = (winIdx >= 0 ? `<h3>शाबाश! ${seatsMeta[winIdx].name} Jeet Gaye! 🎉</h3><br>` : '') + lines;
+      }
       $('modal').classList.add('show');
     }
 
@@ -859,7 +977,11 @@
       if (seatsMeta[state.turn]?.type !== 'bot') return;
       botTimer = setTimeout(() => {
         const s = state.turn;
-        if (state.phase === 'bid1') {
+        if (state.phase === 'teamBid') {
+          const run = Math.max(0, Math.min(13, estimateFullHandRun(allHands[s], state.trumpSuit || '♠')));
+          handleHostAction({type:'teamBid',seat:s,mode:'run',run});
+        }
+        else if (state.phase === 'bid1') {
           const openingFive = firstFiveHands[s];
           const highest = Number(state.highestColorBid) || 0;
           const minBid = Math.max(5, highest + 1);
@@ -902,6 +1024,7 @@
         const d = snap.val();
         if (!d) { setErr('Room band ho gaya.'); return; }
         isHost = (d.hostUid === onlineUser.uid);
+        window.baazigarOnlineGameType = d.gameType || 'single';
         const ps = Object.values(d.players || {}).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
         const botNames = ['Aarav', 'Priya', 'Kabir', 'Rohan'];
         seatsMeta = [0, 1, 2, 3].map(i => ps[i]
@@ -955,7 +1078,7 @@
           const u = await ensureLogin();
           const code = String(Math.floor(100000 + Math.random() * 900000));
           await fbDb.ref('rooms/' + code).set({
-            code, status: 'waiting', hostUid: u.uid, targetScore,
+            code, status: 'waiting', hostUid: u.uid, targetScore, gameType: (window.baazigarOnlineGameType || 'single'),
             players: { [u.uid]: { uid: u.uid, name: getPlayerName(), joinedAt: Date.now() } }
           });
           setErr('');
@@ -996,7 +1119,7 @@
         if (!isHost || !activeRoomCode) return;
         isOnlineActive = true;
         state = {
-          phase: 'bid1', round: 1, targetScore, roundStarter: 0, turn: 0,
+          phase: 'bid1', round: 1, targetScore, teamMode: (window.baazigarOnlineGameType === 'team'), gameType: (window.baazigarOnlineGameType || 'single'), roundStarter: 0, turn: 0,
           trumpSuit: null, colorChooser: -1, leadPlayer: -1, hukumLeadPlayer: -1, hukumWinningBid: 0, hukumWinnerBidIndex: -1, bid3Order: [], bid3Index: 0, bidOrder: [0, 3, 1, 2], bid2Order: [0, 3, 1, 2], bidIndex: 0,
           bids: ['-', '-', '-', '-'], bidTargets: [0, 0, 0, 0], tricksWon: [0, 0, 0, 0],
           totalScores: [0, 0, 0, 0], roundScored: false, trick: [], handCounts: [0, 0, 0, 0], lastWinner: -1, notice: ''
