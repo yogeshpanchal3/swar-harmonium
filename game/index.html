@@ -4020,12 +4020,13 @@ window.addEventListener('DOMContentLoaded',()=>{
    const chooserName=noOneChoseColor?'Kisi ne nahi':(names[colorChooser]||'Player');
    const firstColorText=noOneChoseColor?'Koi rang select nahi hua — Default Hukum (♠) rahega':`${trumpSuit} ${getSuitName(trumpSuit)}`;
    desc.textContent='Dono tables ke choices alag-alag hain. Har table par apna selection karke usi table ka Confirm button dabayein.';
-   content.innerHTML=`${!isTeamMode?`<div style="grid-column:1/-1;margin:0 0 8px;padding:8px 10px;border:1px solid #cda85c;border-radius:9px;background:#fff7e6;color:#173d5d;font-size:13px;font-weight:900;text-align:center">Rang select karne wala: ${chooserName}<br>Chuna gaya rang: ${firstColorText}</div>`:''}<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start">
+   content.innerHTML=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start">
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <div class="bid-number-grid" style="grid-template-columns:repeat(4,1fr)">${(isTeamMode?Array.from({length:14},(_,i)=>i):Array.from({length:12},(_,i)=>i+2)).map(n=>`<button type="button" class="tool run-target-number" data-val="${n}" aria-label="${n} Run">${n}</button>`).join('')}</div>
      
      <div id="runChoiceStatus" aria-live="polite" style="display:none"> </div>
      <button type="button" class="tool" id="confirmRunOnlyBtn" style="width:100%;margin-top:6px;position:relative;z-index:8;pointer-events:auto;cursor:pointer">Confirm Run</button>
+     ${!isTeamMode?`<div style="margin:5px 2px 0;padding:4px 5px;border-radius:6px;background:#fff7e6;color:#173d5d;font-size:10px;line-height:1.25;font-weight:800;text-align:center">Rang select karne wala: ${chooserName} · Chuna gaya rang: ${firstColorText}</div>`:''}
     </section>
     <section class="bid-panel" style="width:100%;box-sizing:border-box;text-align:center">
      <h3>FINAL HUKUM COLOR • 10–13 (OPTIONAL)</h3>
