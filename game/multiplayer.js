@@ -327,16 +327,39 @@
         if ($('slot' + v)) $('slot' + v).innerHTML = t ? cardHTML(t.card) : '';
       }
 
-      // Scoreboard
+      // Scoreboard: Team Mode must use the same two-team summary as Offline Team.
       if ($('scoreboardBody')) {
-        $('scoreboardBody').innerHTML = seatsMeta.map((m, s) =>
-          `<tr class="${state.phase === 'play' && state.turn === s ? 'current' : ''}">
-            <td class="player-name">${m.name}</td>
-            <td><strong>Bol: ${state.bids[s]}</strong></td>
-            <td><strong>Won: ${state.tricksWon[s]}</strong></td>
-            <td>${state.totalScores[s]}</td>
-          </tr>`
-        ).join('');
+        if (state.teamMode) {
+          const teamRows = [
+            { id: 0, seats: [0, 1], label: `Team A (${seatsMeta[0].name} + ${seatsMeta[1].name})` },
+            { id: 1, seats: [2, 3], label: `Team B (${seatsMeta[2].name} + ${seatsMeta[3].name})` }
+          ];
+          $('scoreboardBody').innerHTML = teamRows.map(team => {
+            const [a, b] = team.seats;
+            const runA = Number(state.bidTargets?.[a]) || 0;
+            const runB = Number(state.bidTargets?.[b]) || 0;
+            const teamBol = runA + runB;
+            const teamWon = (Number(state.tricksWon?.[a]) || 0) + (Number(state.tricksWon?.[b]) || 0);
+            const teamScore = Number(state.totalScores?.[a]) || Number(state.totalScores?.[b]) || 0;
+            const isCurrent = state.phase === 'play' && team.seats.includes(state.turn);
+            return `<tr class="${isCurrent ? 'current' : ''}">
+              <td class="player-name">${team.label}</td>
+              <td><strong>${teamBol}</strong></td>
+              <td><strong>${seatsMeta[a].name}: ${runA} + ${seatsMeta[b].name}: ${runB}</strong></td>
+              <td><strong>${teamWon}</strong></td>
+              <td>${teamScore}</td>
+            </tr>`;
+          }).join('');
+        } else {
+          $('scoreboardBody').innerHTML = seatsMeta.map((m, s) =>
+            `<tr class="${state.phase === 'play' && state.turn === s ? 'current' : ''}">
+              <td class="player-name">${m.name}</td>
+              <td><strong>Bol: ${state.bids[s]}</strong></td>
+              <td><strong>Won: ${state.tricksWon[s]}</strong></td>
+              <td>${state.totalScores[s]}</td>
+            </tr>`
+          ).join('');
+        }
       }
 
       // Trump Marker & Status
