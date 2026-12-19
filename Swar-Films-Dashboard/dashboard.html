@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swar Films - Distribution Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-gray-800">
+
+    <!-- TOP GLOBAL BRAND BAR (Badi Yellow/Golden Patti matching Screenshot 1) -->
+    <div id="globalTopNavbar" style="background-color: #e5ab48;" class="h-14 px-6 flex items-center justify-between text-white shadow-sm flex-shrink-0 z-30">
+        <div class="font-bold text-xl tracking-wide flex items-center gap-2">
+            <span>Swar Films</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 text-sm font-semibold">
+            <div class="w-8 h-8 rounded-full bg-white text-[#e5ab48] font-bold flex items-center justify-center text-sm shadow-2xs">
+                S
+            </div>
+            <span id="topNavbarUserLabel">Swar Films</span>
+        </div>
+    </div>
+
+    <!-- MAIN SHELL: SIDEBAR + RIGHT CONTENT -->
+    <div class="flex flex-1 overflow-hidden">
+        <!-- LEFT SIDEBAR -->
+        <aside id="mainSidebar" class="w-60 bg-swar-sidebar text-white flex flex-col justify-between flex-shrink-0 shadow-lg z-20">
+            <div>
+                <!-- Brand Header -->
+                <div class="p-4 text-center border-b border-white/15">
+                    <div class="w-10 h-10 bg-white text-[#d96b52] rounded-full flex items-center justify-center mx-auto mb-1.5 text-lg shadow-sm">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <h2 class="font-bold text-base tracking-wide">Swar Films</h2>
+                    <p id="sidebarRoleBadge" class="text-[11px] text-white/85 uppercase tracking-wider mt-0.5">Admin Panel</p>
+                </div>
+
+                <!-- Dynamic Sidebar Menu -->
+                <nav id="sidebarMenu" class="mt-2 space-y-0.5 text-[13px] font-medium overflow-y-auto max-h-[calc(100vh-225px)]">
+                    <!-- Menu buttons injected via JS -->
+                </nav>
+            </div>
+
+            <!-- Sidebar Footer -->
+            <div class="p-3 border-t border-white/15 text-center text-[11px] text-white/80">
+                <button onclick="logoutUser()" class="w-full py-1.5 mb-2 bg-black/20 hover:bg-black/30 rounded text-white font-medium transition">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout / Switch Role
+                </button>
+                <div class="font-semibold">Swar Films</div>
+                <div>Version 1.0.0</div>
+            </div>
+        </aside>
+
+        <!-- RIGHT MAIN AREA -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Page Header Bar -->
+            <header id="pageHeaderBar" class="bg-[#f4f6f9] px-6 py-4 flex flex-wrap items-center justify-between border-b border-gray-200/80">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <i id="pageIcon" class="fa-solid fa-crown text-yellow-500 text-xl"></i>
+                        <h1 id="pageTitle" class="text-2xl font-semibold text-gray-800">Super Admin Dashboard</h1>
+                    </div>
+                    <p id="pageSubtitle" class="text-xs text-gray-500 mt-0.5">System Overview & My Earnings</p>
+                </div>
+
+                <!-- Top Right Dynamic Action Slot -->
+                <div id="headerRightSlot"></div>
+            </header>
+
+            <!-- Dynamic Page Content Container -->
+            <main id="mainContent" class="flex-1 overflow-y-auto p-6 space-y-6">
+                <!-- Yahan har button ka alag page load hoga -->
+            </main>
+        </div>
+    </div>
+
+    <!-- Modular Page Scripts -->
+    <script src="js/pages/overview.js"></script>
+    <script src="js/pages/approvals.js"></script>
+    <script src="js/pages/hierarchy.js"></script>
+    <script src="js/pages/admins.js"></script>
+    <script src="js/pages/songs.js"></script>
+    <script src="js/pages/isrc.js"></script>
+    <script src="js/pages/metadata.js"></script>
+    <script src="js/pages/revenue.js"></script>
+    <script src="js/pages/payouts.js"></script>
+    <script src="js/pages/payout_master.js"></script>
+    <script src="js/pages/my_earnings.js"></script>
+    <script src="js/pages/tickets.js"></script>
+    <script src="js/pages/agreements.js"></script>
+    <script src="js/pages/settings.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
