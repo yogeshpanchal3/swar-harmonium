@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Includes Odesli ISRC DSP Auto-Link Fetcher + Smart Fanlink + 54-Field View/Edit + COSMOS API)
+// Swar Films - Songs Management (ISRC + Seed URL Odesli Auto-Linker + Smart Fanlink + 54-Field Edit + COSMOS API)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -123,7 +123,7 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
                             isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
                             dolby_isrc: song.dolbyIsrc || '',
                             label: song.uploadedBy || 'Swar Films',
-                            publisher: song.publisher || song.uploadedBy || 'Swar Films',
+                            publisher: song.uploadedBy || 'Swar Films',
                             track_duration: song.duration || '00:03:30',
                             time_for_crbt_cut: song.crbtTime || '00:00:05',
                             original_release_date_of_movie: song.movieReleaseDate || '',
@@ -656,7 +656,6 @@ function renderSongsPage(currentRole, viewMode) {
                                                     <span>View Details</span>
                                                 </button>
 
-                                                <!-- DSP & SMART LINKS (Odesli ISRC Auto-Fetch + Fanlink) -->
                                                 <button onclick="openDspLinksModal('${song.id}')"
                                                     class="w-full px-3.5 py-2 text-left hover:bg-purple-50 text-purple-700 font-semibold flex items-center gap-2.5">
                                                     <i class="fa-solid fa-link w-4"></i>
@@ -746,10 +745,8 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         </div>
 
-        <!-- MODAL: DSP LIVE LINKS & ODESLI ISRC AUTO-FETCHER -->
         ${dspTargetSong ? renderDspLinksModalHTML(dspTargetSong) : ''}
 
-        <!-- MODAL A: ATTACH AUDIO & POSTER FILES FOR COSMOS S3 UPLOAD -->
         ${pdlAttachTargetSong ? `
             <div onclick="closePdlMediaAttachModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
@@ -768,30 +765,23 @@ function renderSongsPage(currentRole, viewMode) {
                             <div class="font-bold text-sm">${pdlAttachTargetSong.title}</div>
                             <div class="text-[11px] mt-0.5">ISRC: <strong class="font-mono">${pdlAttachTargetSong.isrc}</strong> &bull; UPC: <strong class="font-mono">${pdlAttachTargetSong.upc}</strong></div>
                         </div>
-
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">1. Select Audio File (.WAV / .MP3) *</label>
                             <input type="file" id="pdlPush_audio" accept=".wav,.mp3,audio/*" required class="w-full text-xs border border-gray-300 rounded-lg p-2">
                         </div>
-
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">2. Select 3000×3000 Poster (.JPG / .PNG) *</label>
                             <input type="file" id="pdlPush_poster" accept="image/*" required class="w-full text-xs border border-gray-300 rounded-lg p-2">
                         </div>
-
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick="closePdlMediaAttachModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
-                            <button type="submit" id="pdlPush_submitBtn" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold flex items-center gap-1.5">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <span>Push to PDL Now</span>
-                            </button>
+                            <button type="submit" id="pdlPush_submitBtn" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold">Push to PDL Now</button>
                         </div>
                     </form>
                 </div>
             </div>
         ` : ''}
 
-        <!-- MODAL B: PDL COSMOS API CONFIGURATION -->
         ${showPdlApiModal ? `
             <div onclick="closePdlApiSettingsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
@@ -808,29 +798,25 @@ function renderSongsPage(currentRole, viewMode) {
                     <form onsubmit="savePdlApiSettingsForm(event)" class="p-6 space-y-4 text-xs">
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Partner Dashboard Name</label>
-                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (pdl.gaonaweb.com)'}" required
-                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (pdl.gaonaweb.com)'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg">
                         </div>
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Vercel Proxy Endpoint URL</label>
-                            <input type="text" id="pdlCfg_url" value="${pdlConfig.endpointUrl || '/api/pdl-proxy'}" required
-                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono focus:outline-none focus:border-blue-500">
+                            <input type="text" id="pdlCfg_url" value="${pdlConfig.endpointUrl || '/api/pdl-proxy'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono">
                         </div>
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">COSMOS Bearer Token (JWT)</label>
-                            <textarea id="pdlCfg_key" rows="4" required
-                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px] focus:outline-none focus:border-blue-500">${pdlConfig.apiKey || ''}</textarea>
+                            <textarea id="pdlCfg_key" rows="4" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px]">${pdlConfig.apiKey || ''}</textarea>
                         </div>
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick="closePdlApiSettingsModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
-                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold">Save Settings</button>
+                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#2563eb] text-white font-semibold">Save Settings</button>
                         </div>
                     </form>
                 </div>
             </div>
         ` : ''}
 
-        <!-- MODAL C: TAKEDOWN REASON -->
         ${takedownTargetSong ? `
             <div onclick="closeTakedownReasonModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
@@ -863,29 +849,24 @@ function renderSongsPage(currentRole, viewMode) {
 
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Takedown Reason *</label>
-                            <textarea id="td_reasonInput" rows="3" required placeholder="Kyon takedown kar rahe ho uska poora kaaran yahan likhein..."
-                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-500"></textarea>
+                            <textarea id="td_reasonInput" rows="3" required placeholder="Kyon takedown kar rahe ho uska poora kaaran yahan likhein..." class="w-full px-3 py-2 border border-gray-300 rounded-lg"></textarea>
                         </div>
 
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick="closeTakedownReasonModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
-                            <button type="submit" class="px-4 py-2 rounded-lg bg-[#dc3545] hover:bg-[#bb2d3b] text-white font-semibold">Confirm Takedown</button>
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-[#dc3545] text-white font-semibold">Confirm Takedown</button>
                         </div>
                     </form>
                 </div>
             </div>
         ` : ''}
 
-        <!-- MODAL D: FULL 54-FIELD SONG DETAILS MODAL -->
         ${detailsTargetSong ? renderFull54FieldSongDetailsModalHTML(detailsTargetSong, currentRole === 'super_admin') : ''}
     `;
 
     document.getElementById('mainContent').innerHTML = html;
 }
 
-// ==========================================
-// DSP LIVE LINKS + ODESLI ISRC AUTO-FETCHER + SMART LINK
-// ==========================================
 function buildShareableSmartLinkUrl(song) {
     const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
     const links = song.dspLinks || {};
@@ -923,7 +904,6 @@ function renderDspLinksModalHTML(song) {
                 </div>
 
                 <form onsubmit="saveSongDspLinks(event, '${song.id}')" class="p-6 overflow-y-auto space-y-4 text-xs">
-                    <!-- Song Header + Odesli Auto-Fetch Button -->
                     <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <div class="font-bold text-sm text-gray-800">${song.title}</div>
@@ -933,34 +913,33 @@ function renderDspLinksModalHTML(song) {
                         <button type="button" id="odesliFetchBtn" onclick="fetchDspLinksFromOdesli('${song.id}')"
                             class="px-4 py-2 rounded-lg bg-[#6f42c1] hover:bg-[#5a32a3] text-white font-semibold flex items-center gap-1.5 shadow-xs transition">
                             <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span>Auto-Fetch Links via ISRC</span>
+                            <span>Auto-Fetch All Links</span>
                         </button>
                     </div>
 
                     <div id="odesliStatusMsg" class="hidden p-3 rounded-lg text-[11px] font-medium"></div>
 
-                    <!-- 6 Streaming Platforms -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-spotify text-[#1DB954] mr-1"></i> Spotify URL (Auto via Odesli)</label>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-spotify text-[#1DB954] mr-1"></i> Spotify URL</label>
                             <input type="url" id="dsp_spotify" value="${links.spotify || ''}" placeholder="https://open.spotify.com/track/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-apple text-gray-800 mr-1"></i> Apple Music URL (Auto via Odesli)</label>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-apple text-gray-800 mr-1"></i> Apple Music URL</label>
                             <input type="url" id="dsp_apple" value="${links.apple || ''}" placeholder="https://music.apple.com/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-youtube text-red-600 mr-1"></i> YouTube Music URL (Auto via Odesli)</label>
-                            <input type="url" id="dsp_youtube" value="${links.youtube || ''}" placeholder="https://music.youtube.com/watch?v=..."
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-youtube text-red-600 mr-1"></i> YouTube Music / Video URL</label>
+                            <input type="url" id="dsp_youtube" value="${links.youtube || ''}" placeholder="https://music.youtube.com/watch?v=... ya youtu.be/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-amazon text-sky-600 mr-1"></i> Amazon Music URL (Auto via Odesli)</label>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-amazon text-sky-600 mr-1"></i> Amazon Music URL</label>
                             <input type="url" id="dsp_amazon" value="${links.amazon || ''}" placeholder="https://music.amazon.in/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
@@ -984,7 +963,6 @@ function renderDspLinksModalHTML(song) {
                         </div>
                     </div>
 
-                    <!-- Shareable Smart Fanlink Box -->
                     <div class="bg-slate-900 text-white rounded-xl p-4 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Shareable Smart Fanlink (Instagram Bio / WhatsApp)</span>
@@ -1030,15 +1008,16 @@ async function fetchDspLinksFromOdesli(songId) {
 
     const btn = document.getElementById('odesliFetchBtn');
     const statusBox = document.getElementById('odesliStatusMsg');
-    const existingSpotify = document.getElementById('dsp_spotify').value.trim();
 
-    if ((!song.isrc || song.isrc === '-') && !existingSpotify) {
-        alert('Is song par abhi ISRC assign nahi hai. Pehle Super Admin se Approve/ISRC assign karwayein ya koi ek Spotify link paste karein.');
-        return;
-    }
+    // Use ANY already pasted link (Spotify / YouTube / Apple) as seed URL, or resolve via ISRC + Title
+    const seedUrl =
+        document.getElementById('dsp_spotify').value.trim() ||
+        document.getElementById('dsp_youtube').value.trim() ||
+        document.getElementById('dsp_apple').value.trim() ||
+        document.getElementById('dsp_amazon').value.trim();
 
     btn.disabled = true;
-    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Fetching from Odesli...</span>`;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Fetching DSP Links...</span>`;
 
     try {
         const res = await fetch('/api/pdl-proxy', {
@@ -1047,15 +1026,17 @@ async function fetchDspLinksFromOdesli(songId) {
             body: JSON.stringify({
                 action: 'odesli_lookup',
                 isrc: song.isrc,
-                songUrl: existingSpotify
+                title: song.title,
+                artist: song.artist,
+                songUrl: seedUrl
             })
         });
 
         const data = await res.json();
         const links = data && data.linksByPlatform;
 
-        if (!res.ok || !links) {
-            throw new Error('Abhi ye ISRC global DSPs par live index nahi hua hai (Go-Live date ke baad dobara try karein).');
+        if (!res.ok || !links || Object.keys(links).length === 0) {
+            throw new Error(data.error || 'ISRC se direct match nahi mila. Apna YouTube ya Spotify link kisi ek box mein paste karke dobara "Auto-Fetch All Links" dabayein!');
         }
 
         let foundCount = 0;
@@ -1070,6 +1051,9 @@ async function fetchDspLinksFromOdesli(songId) {
         if (links.youtubeMusic && links.youtubeMusic.url) {
             document.getElementById('dsp_youtube').value = links.youtubeMusic.url;
             foundCount++;
+        } else if (links.youtube && links.youtube.url) {
+            document.getElementById('dsp_youtube').value = links.youtube.url;
+            foundCount++;
         }
         if (links.amazonMusic && links.amazonMusic.url) {
             document.getElementById('dsp_amazon').value = links.amazonMusic.url;
@@ -1077,13 +1061,13 @@ async function fetchDspLinksFromOdesli(songId) {
         }
 
         statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 block';
-        statusBox.innerText = `✓ Odesli API ne ${foundCount} global DSP links automatic bhar diye hain! Ab JioSaavn/Gaana paste karke "Save DSP Links" dabayein.`;
+        statusBox.innerText = `✓ ${foundCount} DSP links automatic mil gaye hain! Ab "Save DSP Links" par click karein.`;
     } catch (err) {
         statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 block';
-        statusBox.innerText = `Info: ${err.message}`;
+        statusBox.innerText = `Tip: ${err.message}`;
     } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Auto-Fetch Links via ISRC</span>`;
+        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Auto-Fetch All Links</span>`;
     }
 }
 
@@ -1115,7 +1099,6 @@ function copySmartLinkFromModal() {
     alert('✓ Smart Fanlink copy ho gaya! Ab aap ise Instagram Bio ya WhatsApp par share kar sakte hain.');
 }
 
-// FULL 54-FIELD VIEW / EDIT MODAL (Super Admin Only Edit)
 function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
     const opts = typeof getUploadDropdownOptions === 'function' ? getUploadDropdownOptions() : {
         languages: ['haryanvi', 'hindi', 'punjabi', 'bhojpuri', 'rajasthani', 'english', 'instrumental', 'sanskrit'],
@@ -1408,9 +1391,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             throw new Error(`COSMOS API Rejected: ${errMsg}`);
         }
 
-        const { albumId, songId: cosmosSongId } = extractCosmosIds(data);
-        let stepLogs = ['1. Metadata created'];
-
+        const { albumId } = extractCosmosIds(data);
         if (!albumId) {
             renderSongsPage(currentUser.role);
             alert(`COSMOS Step 1 Response:\n${JSON.stringify(data).slice(0, 600)}`);
