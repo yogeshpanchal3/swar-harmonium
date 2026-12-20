@@ -1,65 +1,31 @@
-// Swar Films - My Earnings & Payout Details (White-Labeled Single Platform Fee View)
-const MY_EARNINGS_DATA_BY_ROLE = {
-    super_admin: {
-        totalEarned: 11617.18,
-        paidOut: 0.00,
-        pendingBalance: 11617.18,
-        records: [
-            { period: 'May 2026', songs: 0, grossAmount: 11617.18, commissionRate: '100.00%', netEarning: 11617.18, status: 'PENDING', paidDate: '-' },
-            { period: 'Apr 2026', songs: 0, grossAmount: 9420.50, commissionRate: '100.00%', netEarning: 9420.50, status: 'PAID', paidDate: '12 May 2026' }
-        ]
-    },
-    admin: {
-        totalEarned: 28500.50,
-        paidOut: 22400.00,
-        pendingBalance: 6100.50,
-        records: [
-            { period: 'May 2026', songs: 540, grossAmount: 6778.33, commissionRate: '90.00%', netEarning: 6100.50, status: 'PENDING', paidDate: '-' },
-            { period: 'Apr 2026', songs: 512, grossAmount: 24888.89, commissionRate: '90.00%', netEarning: 22400.00, status: 'PAID', paidDate: '15 May 2026' }
-        ]
-    },
-    label: {
-        totalEarned: 52100.00,
-        paidOut: 41250.00,
-        pendingBalance: 10850.00,
-        records: [
-            { period: 'May 2026', songs: 118, grossAmount: 13562.50, commissionRate: '80.00%', netEarning: 10850.00, status: 'PENDING', paidDate: '-' },
-            { period: 'Apr 2026', songs: 110, grossAmount: 51562.50, commissionRate: '80.00%', netEarning: 41250.00, status: 'PAID', paidDate: '18 May 2026' }
-        ]
-    },
-    sub_label: {
-        totalEarned: 15560.00,
-        paidOut: 11400.00,
-        pendingBalance: 4160.00,
-        records: [
-            { period: 'May 2026', songs: 42, grossAmount: 5546.67, commissionRate: '75.00%', netEarning: 4160.00, status: 'PENDING', paidDate: '-' },
-            { period: 'Apr 2026', songs: 39, grossAmount: 15200.00, commissionRate: '75.00%', netEarning: 11400.00, status: 'PAID', paidDate: '20 May 2026' }
-        ]
-    }
-};
-
+// Swar Films - My Earnings & Payout Details (Starts at ₹0.00 & Syncs Live With Uploaded Revenue)
 function renderMyEarningsPage(currentRole) {
-    const roleData = MY_EARNINGS_DATA_BY_ROLE[currentRole] || MY_EARNINGS_DATA_BY_ROLE.super_admin;
+    const revenueUploads = JSON.parse(localStorage.getItem('swarFilmsRevenueUploadsV1') || '[]');
     const dynamicRate = typeof getMyDynamicRoyaltyBreakdown === 'function'
         ? getMyDynamicRoyaltyBreakdown(currentRole)
         : { netSharePct: 100, totalCutPct: 0, breakdownText: 'Standard Rate' };
 
     const activeNetPct = dynamicRate.netSharePct;
-    const updatedRecords = roleData.records.map(r => {
-        const computedNet = Number(((r.grossAmount * activeNetPct) / 100).toFixed(2));
+
+    const records = revenueUploads.map(rev => {
+        const gross = Number(rev.totalAmount) || 0;
+        const net = Number(((gross * activeNetPct) / 100).toFixed(2));
         return {
-            ...r,
+            period: rev.period || 'Dec 2026',
+            songs: rev.songsCount || 0,
+            grossAmount: gross,
             commissionRate: activeNetPct.toFixed(2) + '%',
-            netEarning: computedNet
+            netEarning: net,
+            status: rev.status || 'PENDING',
+            paidDate: rev.paidDate || '-'
         };
     });
 
-    const totalEarnedSum = updatedRecords.reduce((s, x) => s + x.netEarning, 0);
-    const paidOutSum = updatedRecords.filter(x => x.status === 'PAID').reduce((s, x) => s + x.netEarning, 0);
-    const pendingSum = updatedRecords.filter(x => x.status === 'PENDING').reduce((s, x) => s + x.netEarning, 0);
+    const totalEarnedSum = records.reduce((s, x) => s + x.netEarning, 0);
+    const paidOutSum = records.filter(x => x.status === 'PAID').reduce((s, x) => s + x.netEarning, 0);
+    const pendingSum = records.filter(x => x.status === 'PENDING').reduce((s, x) => s + x.netEarning, 0);
 
     const html = `
-        <!-- SINGLE-TIER WHITE-LABELED ROYALTY RATE CARD -->
         ${currentRole !== 'super_admin' ? `
             <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-[#e5a93c] flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -123,7 +89,13 @@ function renderMyEarningsPage(currentRole) {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-[12px]">
-                        ${updatedRecords.map(row => `
+                        ${records.length === 0 ? `
+                            <tr>
+                                <td colspan="7" class="py-12 text-center text-gray-400">
+                                    Abhi koi earnings history nahi hai (₹0.00). Revenue report upload hone par yahan dikhega.
+                                </td>
+                            </tr>
+                        ` : records.map(row => `
                             <tr class="hover:bg-gray-50/70 transition">
                                 <td class="py-4 px-4 font-bold text-gray-800">${row.period}</td>
                                 <td class="py-4 px-4 text-center text-gray-700">${row.songs}</td>
@@ -149,22 +121,4 @@ function renderMyEarningsPage(currentRole) {
     `;
 
     document.getElementById('mainContent').innerHTML = html;
-}
-
-function exportMyEarningsStatementCSV() {
-    const roleData = MY_EARNINGS_DATA_BY_ROLE[currentUser.role] || MY_EARNINGS_DATA_BY_ROLE.super_admin;
-    const csvRows = [
-        ['Period', 'Songs', 'Gross Amount (INR)', 'Net Share Rate', 'Net Earning (INR)', 'Status', 'Paid Date'].join(','),
-        ...roleData.records.map(r => [
-            `"${r.period}"`, r.songs, r.grossAmount, r.commissionRate, r.netEarning, r.status, `"${r.paidDate}"`
-        ].join(','))
-    ];
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Swar_Films_${currentUser.role}_My_Earnings.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
 }
