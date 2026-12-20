@@ -1,4 +1,4 @@
-// Vercel Serverless Proxy for PDL COSMOS API + S3 Signed URL File Upload
+// Vercel Serverless Proxy for PDL COSMOS API + S3 File Upload + Odesli Songlink DSP Auto-Fetcher
 export const config = {
     api: {
         bodyParser: {
@@ -17,9 +17,28 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
+        const { action, isrc, songUrl, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
 
-        // Mode A: Upload Binary File (Poster JPG / Audio WAV) to COSMOS Signed S3 URL
+        // Mode 1: Odesli / Songlink Free API (Auto-fetch DSP links by ISRC or any 1 DSP URL)
+        if (action === 'odesli_fetch') {
+            let odesliUrl = '';
+            if (songUrl && songUrl.trim().startsWith('http')) {
+                odesliUrl = `https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(songUrl.trim())}&userCountry=IN`;
+            } else if (isrc && isrc.trim()) {
+                odesliUrl = `https://api.song.link/v1-alpha.1/links?platform=isrc&type=song&id=${encodeURIComponent(isrc.trim())}&userCountry=IN`;
+            } else {
+                return res.status(400).json({ error: 'Valid ISRC or Song URL required' });
+            }
+
+            const odRes = await fetch(odesliUrl);
+            const odData = await odRes.json();
+            if (!odRes.ok) {
+                return res.status(odRes.status).json({ error: odData.message || 'Song not indexed yet on Odesli' });
+            }
+            return res.status(200).json(odData);
+        }
+
+        // Mode 2: Upload Binary File (Poster JPG / Audio WAV) to COSMOS Signed S3 URL
         if (fullUrl && fileBase64) {
             const binaryBuffer = Buffer.from(fileBase64, 'base64');
             const s3Res = await fetch(fullUrl, {
@@ -38,7 +57,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, uploadedBytes: binaryBuffer.length });
         }
 
-        // Mode B: Standard COSMOS JSON API Call (http://pdl.gaonaweb.com/v2.0/...)
+        // Mode 3: Standard COSMOS JSON API Call
         if (!endpoint) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
@@ -65,7 +84,7 @@ export default async function handler(req, res) {
         return res.status(pdlResponse.status).json(parsed);
     } catch (error) {
         return res.status(500).json({
-            error: 'PDL Proxy Connection Failed',
+            error: 'Proxy Connection Failed',
             details: error.message
         });
     }
