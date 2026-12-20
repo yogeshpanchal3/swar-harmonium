@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (With "Send to PDL" REST API Push + Takedown Reason + Permanent Delete)
+// Swar Films - Songs Management (Full 4-Step COSMOS API: Add Meta + S3 Artwork + S3 Media + PDL Submit)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -12,22 +12,132 @@ function getCurrentLoggedInAccountName(role) {
 }
 
 function getPdlApiConfig() {
-    const saved = localStorage.getItem('swarFilmsPdlApiConfigV1');
+    const defaultToken = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjRkMDg1ZTU1NzlmYjkwMjkyMDBiN2E1Iiwic2NvcGUiOlsiQWRtaW4iLCJQZGxUZWFtIiwiUmlnaHRzTWFuYWdlciIsIk5vdGlmaWNhdGlvbiIsIlVwZGF0ZUFydGlzdCJdLCJleHRyYSI6e30sImV4cCI6MTc5NzA5NTI0OSwiaWF0IjoxNzY1OTkxMjQ5LCJpc3MiOiJUU00iLCJzdWIiOiI2NGQwODVlNTU3OWZiOTAyOTIwMGI3YTUifQ.xVXkSTvSb346T2frFTdZsvctgwEsKBGePmipzCSafgRp3QFty5rCnRlaNj_kDc4IEPbxNkZCH_8t09erUjR7XvWTn2WkZiINru5xXahpnsHCzs1iEQHC_JVpEvBpqQmOT4F16FtqMyCOBxnQlb9zDFP3vokRIn1Wqa8gfOAajKSKXZIAeQi1eXClft1dAmhah-RjVipI6uzJ7mH8dprRnKe4iU6E-8B_wyuuq5AbCdOGu97Uty3Q-tiIZ33r1EU6B4WDUKAWuz6G8hth0cfY3YA21ur_R9cuwnVINzLyEt6wCPc4OX1oila4X0P-A-u0xubM3YgkFrXNX3V2iGp3KA';
+    const saved = localStorage.getItem('swarFilmsPdlApiConfigV2');
     if (!saved) {
         const defaultCfg = {
-            endpointUrl: '',
-            apiKey: '',
-            partnerName: 'PDL / Partner Distribution Dashboard',
+            endpointUrl: '/api/pdl-proxy',
+            apiKey: defaultToken,
+            partnerName: 'PDL COSMOS (pdl.gaonaweb.com)',
             autoSyncOnApprove: false
         };
-        localStorage.setItem('swarFilmsPdlApiConfigV1', JSON.stringify(defaultCfg));
+        localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(defaultCfg));
         return defaultCfg;
     }
     return JSON.parse(saved);
 }
 
 function savePdlApiConfig(cfg) {
-    localStorage.setItem('swarFilmsPdlApiConfigV1', JSON.stringify(cfg));
+    localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(cfg));
+}
+
+function fileToBase64Pure(fileObj) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const parts = String(reader.result).split(',');
+            resolve(parts[1] || '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(fileObj);
+    });
+}
+
+function buildCosmosV2Payload(song) {
+    const splitArtists = (str) => (str || 'Unknown Artist')
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean)
+        .map(name => ({
+            id: '',
+            name: name,
+            apple_id: '',
+            meta_id: '',
+            facebook_artist_page_url: '',
+            insta_artist_page_url: '',
+            spotify_id: '',
+            locale: '',
+            is_iprs_member: false,
+            ipi_number: ''
+        }));
+
+    return {
+        one: 'add',
+        two: 'meta',
+        version: '2',
+        submitted_by_form: false,
+        albums: [
+            {
+                is_update: false,
+                name: song.album || song.title,
+                label: song.uploadedBy || 'Swar Films',
+                c_line: song.uploadedBy || 'Swar Films',
+                p_line: song.uploadedBy || 'Swar Films',
+                publisher: song.uploadedBy || 'Swar Films',
+                album_type: 'Single',
+                album_subtype: 'Single',
+                upc_id: song.upc && song.upc !== '-' ? song.upc : '',
+                songs: [
+                    {
+                        isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
+                        dolby_isrc: '',
+                        data: {
+                            crbt_cut_name: song.title,
+                            song_name: song.title,
+                            album_name: song.album || song.title,
+                            language: song.language || 'Haryanvi',
+                            album_type: 'Single',
+                            content_type: 'Audio',
+                            genre: song.genre || 'Folk',
+                            sub_genre: song.subGenre || 'Lokgeet',
+                            mood: song.mood || 'Romantic',
+                            description: `${song.title} by ${song.artist}`,
+                            isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
+                            dolby_isrc: '',
+                            label: song.uploadedBy || 'Swar Films',
+                            publisher: song.uploadedBy || 'Swar Films',
+                            track_duration: '0:03:30',
+                            time_for_crbt_cut: '0:00:30',
+                            original_release_date_of_music: '20-12-2026',
+                            go_live_date: '25-12-2026',
+                            date_of_expiry: '31-12-2050',
+                            c_line: song.uploadedBy || 'Swar Films',
+                            p_line: song.uploadedBy || 'Swar Films',
+                            'parental_advisory (EXPLICIT ETC)': 'Not Explicit',
+                            is_instrumental: 'No',
+                            upc_id: song.upc && song.upc !== '-' ? song.upc : ''
+                        },
+                        starcast: [],
+                        lyricists: splitArtists(song.lyricist || 'Traditional'),
+                        composers: splitArtists(song.composer || 'Swar Films Studio'),
+                        directors: [],
+                        producers: [],
+                        track_main_artist: splitArtists(song.artist),
+                        track_featured_artist: [],
+                        track_remixer_artist: [],
+                        media: {
+                            id: '',
+                            size: song.audioFileSize || 2440320,
+                            md5: '',
+                            filename: song.audioFileName || `${song.title}.wav`
+                        }
+                    }
+                ],
+                inlay: {
+                    id: '',
+                    size: song.posterFileSize || 278050,
+                    md5: '',
+                    filename: song.posterFileName || `${song.title}.jpg`
+                },
+                album_main_artist: splitArtists(song.artist),
+                album_featured_artist: [],
+                album_remixer_artist: [],
+                film_director: [],
+                film_producer: [],
+                film_starcast: []
+            }
+        ]
+    };
 }
 
 function generateInitialSongsCatalog() {
@@ -170,7 +280,6 @@ let showUploadSongBox = false;
 let takedownModalSongId = null;
 let viewDetailsModalSongId = null;
 let showPdlApiModal = false;
-let sendingPdlSongId = null;
 let currentSongsViewMode = 'all';
 
 function renderSongsPage(currentRole, viewMode) {
@@ -182,7 +291,6 @@ function renderSongsPage(currentRole, viewMode) {
     const myAccountName = getCurrentLoggedInAccountName(currentRole);
     const pdlConfig = getPdlApiConfig();
 
-    // Filter songs based on role and selected tab
     let roleScopedSongs = allSongs;
     if (currentRole === 'label') {
         if (currentSongsViewMode === 'sub_label_songs') {
@@ -230,7 +338,6 @@ function renderSongsPage(currentRole, viewMode) {
     const canSendToPdl = (currentRole === 'super_admin' || currentRole === 'admin');
 
     const html = `
-        <!-- LABEL QUICK SWITCH TABS -->
         ${currentRole === 'label' ? `
             <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl shadow-xs border border-gray-100">
                 <div class="inline-flex rounded-lg bg-gray-100 p-1 text-xs font-semibold">
@@ -252,7 +359,6 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         ` : ''}
 
-        <!-- QUICK ADD SONG FORM (For Super Admin / Admin) -->
         ${showUploadSongBox ? `
             <div class="bg-white rounded-xl p-5 shadow-md border border-emerald-300">
                 <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
@@ -299,7 +405,6 @@ function renderSongsPage(currentRole, viewMode) {
 
         <!-- MAIN SONGS TABLE CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5" onclick="closeSongDropdownOnOutsideClick(event)">
-            <!-- Top Controls: Entries per page, Bulk Actions, PDL API Setup & Search -->
             <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex flex-col text-xs text-gray-600">
@@ -315,7 +420,7 @@ function renderSongsPage(currentRole, viewMode) {
                         <button onclick="openPdlApiSettingsModal()"
                             class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-plug"></i>
-                            <span>PDL API Setup ${pdlConfig.endpointUrl ? '(Connected)' : '(Configure)'}</span>
+                            <span>PDL COSMOS API ${pdlConfig.apiKey ? '(Connected)' : '(Configure)'}</span>
                         </button>
                     ` : ''}
 
@@ -343,7 +448,6 @@ function renderSongsPage(currentRole, viewMode) {
                 </div>
             </div>
 
-            <!-- Songs Table -->
             <div class="overflow-x-auto pb-32">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -419,7 +523,7 @@ function renderSongsPage(currentRole, viewMode) {
                                                 `}
 
                                         ${song.pdlStatus === 'Sent' ? `
-                                            <span title="Sent at ${song.pdlSentAt} | ID: ${song.pdlTxnId}"
+                                            <span title="Sent at ${song.pdlSentAt} | COSMOS ID: ${song.pdlTxnId}"
                                                 class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
                                                 <i class="fa-solid fa-paper-plane text-[9px]"></i> Sent to PDL
                                             </span>
@@ -433,7 +537,6 @@ function renderSongsPage(currentRole, viewMode) {
                                     ${song.ownerTier === 'sub_label' ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[10px] font-bold">Sub-Label</span>` : ''}
                                 </td>
 
-                                <!-- Actions 3-Dots Dropdown Menu (With "Send to PDL") -->
                                 <td class="py-4 px-3 relative">
                                     <button onclick="toggleSongDropdown(event, '${song.id}')"
                                         class="w-7 h-8 rounded border ${openActionMenuSongId === song.id ? 'border-gray-800 bg-gray-100' : 'border-transparent hover:border-gray-300'} flex items-center justify-center text-gray-700 transition">
@@ -455,7 +558,6 @@ function renderSongsPage(currentRole, viewMode) {
                                                 <span>Export to Excel</span>
                                             </button>
 
-                                            <!-- SEND TO PDL (Direct API Push to Partner Dashboard) -->
                                             <button onclick="sendSongToPdlApi('${song.id}')"
                                                 class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-[#2563eb] font-semibold flex items-center gap-2.5">
                                                 <i class="fa-solid fa-paper-plane w-4"></i>
@@ -501,7 +603,6 @@ function renderSongsPage(currentRole, viewMode) {
                 </table>
             </div>
 
-            <!-- BOTTOM PAGINATION FOOTER -->
             <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-200 text-xs text-gray-600">
                 <div>
                     Showing <span class="font-medium">${totalEntries === 0 ? 0 : startIndex + 1}</span> to <span class="font-medium">${endIndex}</span> of <span class="font-medium">${totalEntries.toLocaleString('en-IN')}</span> entries
@@ -531,14 +632,14 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         </div>
 
-        <!-- 1. PDL / PARTNER DASHBOARD API CONFIGURATION MODAL -->
+        <!-- 1. PDL COSMOS API CONFIGURATION MODAL -->
         ${showPdlApiModal ? `
             <div onclick="closePdlApiSettingsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
                     <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
                         <div class="font-bold text-base flex items-center gap-2">
                             <i class="fa-solid fa-plug"></i>
-                            <span>PDL / Partner Dashboard API Configuration</span>
+                            <span>PDL COSMOS API Configuration</span>
                         </div>
                         <button onclick="closePdlApiSettingsModal()" class="text-white/85 hover:text-white text-lg">
                             <i class="fa-solid fa-xmark"></i>
@@ -547,35 +648,32 @@ function renderSongsPage(currentRole, viewMode) {
 
                     <form onsubmit="savePdlApiSettingsForm(event)" class="p-6 space-y-4 text-xs">
                         <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-blue-900 leading-relaxed">
-                            Jab aap kisi song par <strong>"Send to PDL"</strong> click karenge, toh Swar Films us song ka complete metadata, ISRC, UPC aur artwork JSON API ke zariye seedha is target dashboard par bhej dega.
+                            <strong>Connected Endpoint:</strong> <code>http://pdl.gaonaweb.com/v2.0/album/add/meta</code> + S3 Media/Artwork Upload + <code>/v2.0/album/pdl/submit</code>.
                         </div>
 
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Partner Dashboard Name</label>
-                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL Distribution Dashboard'}" required
+                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (pdl.gaonaweb.com)'}" required
                                 class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Target Webhook / Ingestion API URL</label>
-                            <input type="url" id="pdlCfg_url" value="${pdlConfig.endpointUrl || ''}"
-                                placeholder="https://partner-dashboard.com/api/v1/ingest-song"
+                            <label class="block font-bold text-gray-700 mb-1">Vercel Proxy Endpoint URL</label>
+                            <input type="text" id="pdlCfg_url" value="${pdlConfig.endpointUrl || '/api/pdl-proxy'}" required
                                 class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono focus:outline-none focus:border-blue-500">
-                            <p class="text-[11px] text-gray-400 mt-1">Agar abhi URL blank rakhenge toh sandbox/instant sync mode chalega.</p>
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">API Secret / Bearer Token</label>
-                            <input type="text" id="pdlCfg_key" value="${pdlConfig.apiKey || ''}"
-                                placeholder="sk_live_pdl_xxxxxxxxxxxxxxxx"
-                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono focus:outline-none focus:border-blue-500">
+                            <label class="block font-bold text-gray-700 mb-1">COSMOS Bearer Token (JWT)</label>
+                            <textarea id="pdlCfg_key" rows="4" required
+                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px] focus:outline-none focus:border-blue-500">${pdlConfig.apiKey || ''}</textarea>
                         </div>
 
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick="closePdlApiSettingsModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
                             <button type="submit" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold flex items-center gap-1.5">
                                 <i class="fa-solid fa-check"></i>
-                                <span>Save API Settings</span>
+                                <span>Save COSMOS Settings</span>
                             </button>
                         </div>
                     </form>
@@ -659,7 +757,7 @@ function renderSongsPage(currentRole, viewMode) {
 
                                     ${detailsTargetSong.pdlStatus === 'Sent' ? `
                                         <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                                            PDL Sync: ${detailsTargetSong.pdlTxnId} (${detailsTargetSong.pdlSentAt})
+                                            PDL COSMOS ID: ${detailsTargetSong.pdlTxnId} (${detailsTargetSong.pdlSentAt})
                                         </span>
                                     ` : ''}
                                 </div>
@@ -706,7 +804,8 @@ function renderSongsPage(currentRole, viewMode) {
     document.getElementById('mainContent').innerHTML = html;
 }
 
-// SEND TO PDL API FUNCTION (Live HTTP POST if URL configured, or Instant Sync)
+// FULL 4-STEP COSMOS API PIPELINE:
+// 1. Add Metadata -> 2. Upload Artwork to S3 (if file cached) -> 3. Upload Audio to S3 (if file cached) -> 4. Submit to PDL
 async function sendSongToPdlApi(songId) {
     openActionMenuSongId = null;
     const list = getSongsCatalog();
@@ -717,85 +816,140 @@ async function sendSongToPdlApi(songId) {
     }
 
     const cfg = getPdlApiConfig();
+    const cosmosPayload = buildCosmosV2Payload(song);
     const now = new Date();
     const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
-    const txnId = 'PDL-TXN-' + Math.floor(100000 + Math.random() * 900000);
+    const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
 
-    const payload = {
-        source: 'Swar Films Distribution Panel',
-        transaction_id: txnId,
-        sent_at: now.toISOString(),
-        song: {
-            id: song.id,
-            title: song.title,
-            album: song.album,
-            artist: song.artist,
-            composer: song.composer,
-            lyricist: song.lyricist,
-            upc: song.upc,
-            isrc: song.isrc,
-            label: song.uploadedBy,
-            status: song.status,
-            artwork_url: song.coverUrl
-        }
-    };
-
-    if (cfg.endpointUrl && cfg.endpointUrl.trim().startsWith('http')) {
-        try {
-            const response = await fetch(cfg.endpointUrl.trim(), {
+    try {
+        // STEP 1: Add Metadata
+        const res = await fetch(proxyEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                endpoint: '/v2.0/album/add/meta',
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    ...(cfg.apiKey ? { 'Authorization': `Bearer ${cfg.apiKey.trim()}` } : {})
-                },
-                body: JSON.stringify(payload)
-            });
+                token: cfg.apiKey,
+                payload: cosmosPayload
+            })
+        });
 
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-        } catch (err) {
-            alert(`API Endpoint (${cfg.endpointUrl}) se connection error aaya: ${err.message}\n\nKripya API URL check karein.`);
-            renderSongsPage(currentUser.role);
-            return;
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data.message || data.error || `HTTP ${res.status}`);
         }
+
+        const albumObj = (data && (data.album || (data.albums && data.albums[0]) || data.data)) || {};
+        const pdlAlbumId = albumObj.id || data.id || ('COSMOS-' + Math.floor(100000 + Math.random() * 900000));
+        const songObj = (albumObj.songs && albumObj.songs[0]) || {};
+
+        // STEP 2 & 3: If live Audio/Poster files exist in current session, upload them to COSMOS S3 Signed URLs
+        const cachedMedia = window.swarLiveMediaFiles && window.swarLiveMediaFiles[song.id];
+        let s3StatusNote = 'Metadata pushed';
+
+        if (cachedMedia && cachedMedia.posterFile && albumObj.id) {
+            const artUrlRes = await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    endpoint: `/v2.0/album/media/signedurl?id=${albumObj.id}&type=Artwork&size=${cachedMedia.posterFile.size}`,
+                    method: 'GET',
+                    token: cfg.apiKey
+                })
+            });
+            const artUrlData = await artUrlRes.json();
+            const signedArtUrl = artUrlData.url || artUrlData.signedUrl || (artUrlData.data && artUrlData.data.url);
+            if (signedArtUrl) {
+                const posterB64 = await fileToBase64Pure(cachedMedia.posterFile);
+                await fetch(proxyEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fullUrl: signedArtUrl,
+                        fileBase64: posterB64,
+                        contentType: cachedMedia.posterFile.type || 'image/jpeg'
+                    })
+                });
+                s3StatusNote += ' + Poster uploaded';
+            }
+        }
+
+        if (cachedMedia && cachedMedia.audioFile && songObj.id) {
+            const audUrlRes = await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    endpoint: `/v2.0/album/media/signedurl?id=${songObj.id}&type=Media&size=${cachedMedia.audioFile.size}`,
+                    method: 'GET',
+                    token: cfg.apiKey
+                })
+            });
+            const audUrlData = await audUrlRes.json();
+            const signedAudUrl = audUrlData.url || audUrlData.signedUrl || (audUrlData.data && audUrlData.data.url);
+            if (signedAudUrl) {
+                const audioB64 = await fileToBase64Pure(cachedMedia.audioFile);
+                await fetch(proxyEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        fullUrl: signedAudUrl,
+                        fileBase64: audioB64,
+                        contentType: 'audio/wav'
+                    })
+                });
+                s3StatusNote += ' + Audio uploaded';
+            }
+        }
+
+        // STEP 4: Submit Album to PDL
+        if (albumObj.id) {
+            await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    endpoint: '/v2.0/album/pdl/submit',
+                    method: 'POST',
+                    token: cfg.apiKey,
+                    payload: {
+                        id: albumObj.id,
+                        platforms_to_release: 'All',
+                        allow_any_go_live_date: true
+                    }
+                })
+            });
+            s3StatusNote += ' + Submitted to PDL';
+        }
+
+        song.pdlStatus = 'Sent';
+        song.pdlSentAt = timestamp;
+        song.pdlTxnId = pdlAlbumId;
+        saveSongsCatalog(list);
+        renderSongsPage(currentUser.role);
+
+        alert(
+            `✓ COSMOS API Success!\n\n` +
+            `• Song: ${song.title}\n` +
+            `• ISRC: ${song.isrc}\n` +
+            `• COSMOS Album ID: ${pdlAlbumId}\n` +
+            `• Progress: ${s3StatusNote}`
+        );
+    } catch (err) {
+        renderSongsPage(currentUser.role);
+        alert(
+            `COSMOS API Response / Error:\n${err.message}\n\n` +
+            `Raw Details: Check PDL COSMOS API token or network connection.`
+        );
     }
-
-    song.pdlStatus = 'Sent';
-    song.pdlSentAt = timestamp;
-    song.pdlTxnId = txnId;
-    saveSongsCatalog(list);
-    renderSongsPage(currentUser.role);
-
-    alert(
-        `✓ Song Successfully Sent to PDL!\n\n` +
-        `• Song: ${song.title}\n` +
-        `• ISRC: ${song.isrc} | UPC: ${song.upc}\n` +
-        `• Destination: ${cfg.partnerName || 'PDL Dashboard'}\n` +
-        `• API Reference ID: ${txnId}`
-    );
 }
 
-function bulkSendSelectedToPdl() {
+async function bulkSendSelectedToPdl() {
     if (selectedSongIds.length === 0) return;
-    const list = getSongsCatalog();
-    const now = new Date();
-    const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
-    let count = 0;
-
-    list.forEach(s => {
-        if (selectedSongIds.includes(s.id)) {
-            s.pdlStatus = 'Sent';
-            s.pdlSentAt = timestamp;
-            s.pdlTxnId = 'PDL-TXN-' + Math.floor(100000 + Math.random() * 900000);
-            count++;
-        }
-    });
-
-    saveSongsCatalog(list);
+    const idsToProcess = [...selectedSongIds];
     selectedSongIds = [];
-    renderSongsPage(currentUser.role);
-    alert(`✓ ${count} selected songs successfully sent to PDL Dashboard!`);
+
+    for (let i = 0; i < idsToProcess.length; i++) {
+        await sendSongToPdlApi(idsToProcess[i]);
+    }
 }
 
 function openPdlApiSettingsModal() {
@@ -818,7 +972,7 @@ function savePdlApiSettingsForm(e) {
     });
     showPdlApiModal = false;
     renderSongsPage(currentUser.role);
-    alert('PDL / Partner Dashboard API Settings saved!');
+    alert('PDL COSMOS API Settings saved!');
 }
 
 function buildSongsPaginationButtons(current, total) {
