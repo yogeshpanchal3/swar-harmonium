@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listen Now | Swar Films & Taraj Music Smart Link</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="min-h-screen bg-slate-950 text-white flex items-center justify-center p-4 relative overflow-x-hidden">
+
+    <!-- Blurred Background Cover -->
+    <div id="bgBlur" class="fixed inset-0 bg-cover bg-center scale-110 blur-2xl opacity-35 pointer-events-none"></div>
+    <div class="fixed inset-0 bg-gradient-to-b from-black/60 via-slate-950/85 to-black pointer-events-none"></div>
+
+    <!-- Main Smart Link Card -->
+    <div class="relative z-10 w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-white/15 rounded-3xl shadow-2xl overflow-hidden">
+        <!-- Cover Image -->
+        <div class="p-6 pb-4 text-center">
+            <img id="slCover" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80"
+                alt="Cover Art" class="w-56 h-56 mx-auto rounded-2xl object-cover shadow-2xl border border-white/20">
+
+            <h1 id="slTitle" class="text-xl font-bold mt-5 tracking-tight text-white">Loading Song...</h1>
+            <p id="slArtist" class="text-sm text-amber-400 font-medium mt-1">Artist</p>
+            <p id="slLabel" class="text-[11px] text-slate-400 mt-1 uppercase tracking-wider">Swar Films &bull; Taraj Music</p>
+        </div>
+
+        <!-- Streaming Platform Buttons -->
+        <div id="slPlatforms" class="px-6 pb-6 space-y-2.5">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Share Footer -->
+        <div class="px-6 py-4 bg-black/40 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>Powered by <strong class="text-white">Swar Films</strong></span>
+            <button onclick="copyCurrentFanlink()" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-share-nodes"></i>
+                <span id="copyBtnTxt">Copy Link</span>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const PLATFORM_META = [
+            { key: 'spotify', name: 'Spotify', icon: 'fa-brands fa-spotify', color: 'text-[#1DB954]', btnText: 'Play' },
+            { key: 'jiosaavn', name: 'JioSaavn', icon: 'fa-solid fa-music', color: 'text-[#2BC5B4]', btnText: 'Play' },
+            { key: 'gaana', name: 'Gaana', icon: 'fa-solid fa-compact-disc', color: 'text-[#E72C30]', btnText: 'Play' },
+            { key: 'appleMusic', name: 'Apple Music', icon: 'fa-brands fa-apple', color: 'text-white', btnText: 'Play' },
+            { key: 'youtubeMusic', name: 'YouTube Music', icon: 'fa-brands fa-youtube', color: 'text-[#FF0000]', btnText: 'Play' },
+            { key: 'youtube', name: 'YouTube Video', icon: 'fa-brands fa-youtube', color: 'text-[#FF0000]', btnText: 'Watch' },
+            { key: 'amazonMusic', name: 'Amazon Music', icon: 'fa-brands fa-amazon', color: 'text-[#00A8E1]', btnText: 'Play' }
+        ];
+
+        function initSmartLink() {
+            const params = new URLSearchParams(window.location.search);
+            const isrcParam = (params.get('isrc') || '').trim();
+            const titleParam = params.get('title') || '';
+            const artistParam = params.get('artist') || '';
+            const labelParam = params.get('label') || 'Swar Films';
+            const coverParam = params.get('cover') || '';
+
+            // Try reading from localStorage catalog first, fallback to URL params so link works on any device
+            const catalog = JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
+            const song = catalog.find(s => (isrcParam && s.isrc === isrcParam) || (titleParam && s.title === titleParam));
+
+            const title = (song && song.title) || titleParam || 'New Music Release';
+            const artist = (song && song.artist) || artistParam || 'Featured Artist';
+            const label = (song && song.uploadedBy) || labelParam;
+            const cover = (song && song.coverUrl) || coverParam || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=600&q=80';
+            const links = (song && song.dspLinks) || {};
+
+            // Also read any links passed directly via query string
+            PLATFORM_META.forEach(p => {
+                if (params.get(p.key)) {
+                    links[p.key] = params.get(p.key);
+                }
+            });
+
+            document.title = `${title} - ${artist} | Listen Now`;
+            document.getElementById('slTitle').innerText = title;
+            document.getElementById('slArtist').innerText = artist;
+            document.getElementById('slLabel').innerText = `℗ ${label}`;
+            document.getElementById('slCover').src = cover;
+            document.getElementById('bgBlur').style.backgroundImage = `url('${cover}')`;
+
+            const container = document.getElementById('slPlatforms');
+            const available = PLATFORM_META.filter(p => links[p.key] && links[p.key].startsWith('http'));
+
+            if (available.length === 0) {
+                const q = encodeURIComponent(`${title} ${artist}`);
+                container.innerHTML = `
+                    <div class="text-center text-xs text-slate-300 bg-white/5 border border-white/10 rounded-xl p-4 mb-2">
+                        Official DSP links are syncing. Search directly on your favorite app:
+                    </div>
+                    <a href="https://open.spotify.com/search/${q}" target="_blank" class="flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <span class="font-semibold text-sm flex items-center gap-3"><i class="fa-brands fa-spotify text-[#1DB954] text-lg"></i> Spotify</span>
+                        <span class="px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-bold">Listen</span>
+                    </a>
+                    <a href="https://www.jiosaavn.com/search/song/${q}" target="_blank" class="flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <span class="font-semibold text-sm flex items-center gap-3"><i class="fa-solid fa-music text-[#2BC5B4] text-lg"></i> JioSaavn</span>
+                        <span class="px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-bold">Listen</span>
+                    </a>
+                    <a href="https://music.youtube.com/search?q=${q}" target="_blank" class="flex items-center justify-between px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 transition">
+                        <span class="font-semibold text-sm flex items-center gap-3"><i class="fa-brands fa-youtube text-[#FF0000] text-lg"></i> YouTube Music</span>
+                        <span class="px-3 py-1 rounded-full bg-white text-slate-900 text-xs font-bold">Listen</span>
+                    </a>
+                `;
+                return;
+            }
+
+            container.innerHTML = available.map(p => `
+                <a href="${links[p.key]}" target="_blank" rel="noopener"
+                    class="flex items-center justify-between px-4 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 transition group">
+                    <span class="font-semibold text-sm flex items-center gap-3">
+                        <i class="${p.icon} ${p.color} text-xl w-6 text-center"></i>
+                        <span>${p.name}</span>
+                    </span>
+                    <span class="px-3.5 py-1 rounded-full bg-white group-hover:bg-amber-400 text-slate-950 text-xs font-bold transition">
+                        ${p.btnText}
+                    </span>
+                </a>
+            `).join('');
+        }
+
+        function copyCurrentFanlink() {
+            navigator.clipboard.writeText(window.location.href);
+            document.getElementById('copyBtnTxt').innerText = 'Copied!';
+            setTimeout(() => {
+                document.getElementById('copyBtnTxt').innerText = 'Copy Link';
+            }, 2000);
+        }
+
+        initSmartLink();
+    </script>
+</body>
+</html>
