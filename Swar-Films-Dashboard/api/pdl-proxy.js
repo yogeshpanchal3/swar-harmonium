@@ -1,4 +1,4 @@
-// Vercel Serverless Proxy for PDL COSMOS API + S3 File Upload + Odesli Songlink DSP Auto-Fetcher
+// Vercel Serverless Proxy for PDL COSMOS API + S3 Upload + ISRC-to-DSP Auto-Resolver (Deezer/iTunes + Odesli)
 export const config = {
     api: {
         bodyParser: {
@@ -17,28 +17,65 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { action, isrc, songUrl, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
+        const { action, isrc, songUrl, title, artist, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
 
-        // Mode 1: Odesli / Songlink Free API (Auto-fetch DSP links by ISRC or any 1 DSP URL)
-        if (action === 'odesli_fetch') {
-            let odesliUrl = '';
-            if (songUrl && songUrl.trim().startsWith('http')) {
-                odesliUrl = `https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(songUrl.trim())}&userCountry=IN`;
-            } else if (isrc && isrc.trim()) {
-                odesliUrl = `https://api.song.link/v1-alpha.1/links?platform=isrc&type=song&id=${encodeURIComponent(isrc.trim())}&userCountry=IN`;
-            } else {
-                return res.status(400).json({ error: 'Valid ISRC or Song URL required' });
+        // Mode 0: Smart ISRC / URL -> All DSP Links Resolver
+        if (action === 'odesli_lookup') {
+            let seedUrl = (songUrl && songUrl.startsWith('http')) ? songUrl.trim() : '';
+            let directAppleUrl = '';
+            let directDeezerUrl = '';
+
+            // 1. If no URL pasted yet, resolve ISRC via Deezer Public API & Apple iTunes Search API
+            if (!seedUrl && isrc && isrc !== '-') {
+                const cleanIsrc = isrc.trim().toUpperCase();
+
+                // Try Deezer ISRC endpoint (free, no key needed)
+                try {
+                    const dzRes = await fetch(`https://api.deezer.com/2.0/track/isrc:${encodeURIComponent(cleanIsrc)}`);
+                    const dzData = await dzRes.json();
+                    if (dzData && dzData.link) {
+                        directDeezerUrl = dzData.link;
+                        seedUrl = dzData.link;
+                    }
+                } catch (e) {}
+
+                // Try Apple iTunes Search by Title + Artist if Deezer didn't have it
+                if (!seedUrl && title) {
+                    try {
+                        const term = encodeURIComponent(`${title} ${artist || ''}`.trim());
+                        const itRes = await fetch(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&country=IN&limit=5`);
+                        const itData = await itRes.json();
+                        if (itData && Array.isArray(itData.results) && itData.results.length > 0) {
+                            directAppleUrl = itData.results[0].trackViewUrl || '';
+                            seedUrl = directAppleUrl;
+                        }
+                    } catch (e) {}
+                }
             }
 
-            const odRes = await fetch(odesliUrl);
-            const odData = await odRes.json();
-            if (!odRes.ok) {
-                return res.status(odRes.status).json({ error: odData.message || 'Song not indexed yet on Odesli' });
+            if (!seedUrl) {
+                return res.status(404).json({
+                    error: 'ISRC se direct link nahi mila. Kripya neeche kisi ek platform (Spotify ya YouTube) ka link paste karke dobara Auto-Fetch dabayein.'
+                });
             }
-            return res.status(200).json(odData);
+
+            // 2. Pass seedUrl into Odesli / Songlink API to get Spotify, Apple, YouTube Music, Amazon Music
+            const odesliRes = await fetch(`https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(seedUrl)}&userCountry=IN`);
+            const odesliData = await odesliRes.json();
+
+            if (!odesliRes.ok || !odesliData.linksByPlatform) {
+                return res.status(200).json({
+                    linksByPlatform: {
+                        ...(directAppleUrl ? { appleMusic: { url: directAppleUrl } } : {}),
+                        ...(directDeezerUrl ? { deezer: { url: directDeezerUrl } } : {})
+                    }
+                });
+            }
+
+            return res.status(200).json(odesliData);
         }
 
-        // Mode 2: Upload Binary File (Poster JPG / Audio WAV) to COSMOS Signed S3 URL
+        // Mode A: Upload Binary File to COSMOS Signed S3 URL
         if (fullUrl && fileBase64) {
             const binaryBuffer = Buffer.from(fileBase64, 'base64');
             const s3Res = await fetch(fullUrl, {
@@ -57,7 +94,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, uploadedBytes: binaryBuffer.length });
         }
 
-        // Mode 3: Standard COSMOS JSON API Call
+        // Mode B: Standard COSMOS JSON API Call
         if (!endpoint) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
@@ -84,7 +121,7 @@ export default async function handler(req, res) {
         return res.status(pdlResponse.status).json(parsed);
     } catch (error) {
         return res.status(500).json({
-            error: 'Proxy Connection Failed',
+            error: 'Proxy Request Failed',
             details: error.message
         });
     }
