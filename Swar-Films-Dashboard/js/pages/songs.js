@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Odesli/Songlink Auto-Fetch by ISRC + Smart Link Tracker + 54-Field Super Admin Edit)
+// Swar Films - Songs Management (Includes Odesli ISRC DSP Auto-Link Fetcher + Smart Fanlink + 54-Field View/Edit + COSMOS API)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -29,6 +29,158 @@ function getPdlApiConfig() {
 
 function savePdlApiConfig(cfg) {
     localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(cfg));
+}
+
+function fileToBase64Pure(fileObj) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+            const parts = String(reader.result).split(',');
+            resolve(parts[1] || '');
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(fileObj);
+    });
+}
+
+function extractCosmosIds(resp) {
+    if (!resp || typeof resp !== 'object') return { albumId: '', songId: '' };
+
+    const candidates = [
+        resp.album,
+        Array.isArray(resp.albums) ? resp.albums[0] : null,
+        Array.isArray(resp.data) ? resp.data[0] : resp.data,
+        Array.isArray(resp.result) ? resp.result[0] : resp.result,
+        resp
+    ].filter(Boolean);
+
+    let albumId = '';
+    let songId = '';
+
+    for (const obj of candidates) {
+        const foundAId = obj._id || obj.id || obj.album_id;
+        if (foundAId && typeof foundAId === 'string') {
+            albumId = foundAId;
+        }
+        if (Array.isArray(obj.songs) && obj.songs[0]) {
+            songId = obj.songs[0]._id || obj.songs[0].id || '';
+        }
+        if (albumId) break;
+    }
+
+    return { albumId, songId };
+}
+
+function buildCosmosV2Payload(song, audioFile, posterFile) {
+    const splitArtists = (str, extra = {}) => (str || '')
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean)
+        .map(name => ({
+            id: '',
+            name: name,
+            apple_id: extra.apple_id || '',
+            meta_id: '',
+            facebook_artist_page_url: extra.fb || '',
+            insta_artist_page_url: extra.ig || '',
+            spotify_id: extra.spotify_id || '',
+            locale: '',
+            is_iprs_member: extra.is_iprs || false,
+            ipi_number: extra.ipi || ''
+        }));
+
+    return {
+        one: 'add',
+        two: 'meta',
+        version: '2',
+        submitted_by_form: false,
+        albums: [
+            {
+                is_update: false,
+                name: song.album || song.title,
+                label: song.uploadedBy || 'Swar Films',
+                c_line: song.cLine || song.uploadedBy || 'Swar Films',
+                p_line: song.pLine || song.uploadedBy || 'Swar Films',
+                publisher: song.publisher || song.uploadedBy || 'Swar Films',
+                album_type: song.albumType || 'Single',
+                album_subtype: song.albumType || 'Single',
+                upc_id: song.upc && song.upc !== '-' ? song.upc : '',
+                songs: [
+                    {
+                        isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
+                        dolby_isrc: song.dolbyIsrc || '',
+                        data: {
+                            crbt_cut_name: song.crbtCutName || song.title,
+                            song_name: song.title,
+                            album_name: song.album || song.title,
+                            language: song.language || 'Haryanvi',
+                            album_type: song.albumType || 'Single',
+                            content_type: song.contentType || 'Audio',
+                            genre: song.genre || 'Folk',
+                            sub_genre: song.subGenre || 'Lokgeet',
+                            mood: song.mood || 'Romantic',
+                            description: song.description || `${song.title} by ${song.artist}`,
+                            isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
+                            dolby_isrc: song.dolbyIsrc || '',
+                            label: song.uploadedBy || 'Swar Films',
+                            publisher: song.publisher || song.uploadedBy || 'Swar Films',
+                            track_duration: song.duration || '00:03:30',
+                            time_for_crbt_cut: song.crbtTime || '00:00:05',
+                            original_release_date_of_movie: song.movieReleaseDate || '',
+                            original_release_date_of_music: song.musicReleaseDate || '2026-12-20',
+                            go_live_date: song.goLiveDate || '2026-12-25',
+                            date_of_expiry: song.expiryDate || '2050-12-31',
+                            c_line: song.cLine || song.uploadedBy || 'Swar Films',
+                            p_line: song.pLine || song.uploadedBy || 'Swar Films',
+                            film_banner: song.filmBanner || '',
+                            'parental_advisory (EXPLICIT ETC)': song.parental || 'Not Explicit',
+                            is_instrumental: song.instrumental || 'No',
+                            upc_id: song.upc && song.upc !== '-' ? song.upc : ''
+                        },
+                        starcast: splitArtists(song.filmCast, { apple_id: song.apStarcast }),
+                        lyricists: splitArtists(song.lyricist || 'Traditional', {
+                            apple_id: song.apLyricist,
+                            is_iprs: song.iprsLyricist === 'Yes',
+                            ipi: song.ipiLyricist
+                        }),
+                        composers: splitArtists(song.composer || 'Swar Films Studio', {
+                            apple_id: song.apComposer,
+                            is_iprs: song.iprsComposer === 'Yes',
+                            ipi: song.ipiComposer
+                        }),
+                        directors: splitArtists(song.filmDirector, { apple_id: song.apDirector }),
+                        producers: splitArtists(song.filmProducer, { apple_id: song.apProducer }),
+                        track_main_artist: splitArtists(song.artist, {
+                            apple_id: song.apMain,
+                            spotify_id: song.spMain,
+                            fb: song.fbLink,
+                            ig: song.igLink
+                        }),
+                        track_featured_artist: splitArtists(song.featArtist, { spotify_id: song.spFeat }),
+                        track_remixer_artist: splitArtists(song.remixer, { apple_id: song.apRemixer }),
+                        media: {
+                            id: '',
+                            size: audioFile ? audioFile.size : (song.audioFileSize || 2440320),
+                            md5: '',
+                            filename: audioFile ? audioFile.name : (song.audioFileName || `${song.title}.wav`)
+                        }
+                    }
+                ],
+                inlay: {
+                    id: '',
+                    size: posterFile ? posterFile.size : (song.posterFileSize || 278050),
+                    md5: '',
+                    filename: posterFile ? posterFile.name : (song.posterFileName || `${song.title}.jpg`)
+                },
+                album_main_artist: splitArtists(song.albumArtist || song.artist),
+                album_featured_artist: [],
+                album_remixer_artist: [],
+                film_director: splitArtists(song.filmDirector, { apple_id: song.apDirector }),
+                film_producer: splitArtists(song.filmProducer, { apple_id: song.apProducer }),
+                film_starcast: splitArtists(song.filmCast, { apple_id: song.apStarcast })
+            }
+        ]
+    };
 }
 
 function generateInitialSongsCatalog() {
@@ -145,3 +297,1442 @@ function generateInitialSongsCatalog() {
             featArtist: '',
             remixer: '',
             composer: 'Swar Films Studio',
+            iprsComposer: 'No',
+            ipiComposer: '',
+            lyricist: 'Traditional / Folk',
+            ipiLyricist: '',
+            iprsLyricist: 'No',
+            dolbyIsrc: '',
+            trackNo: '1',
+            duration: '00:03:30',
+            crbtTime: '00:00:05',
+            movieReleaseDate: '',
+            musicReleaseDate: '2026-12-18',
+            goLiveDate: '2026-12-20',
+            releaseTime: '',
+            expiryDate: '2050-12-31',
+            cLine: template.uploadedBy,
+            pLine: template.uploadedBy,
+            filmBanner: '',
+            filmDirector: '',
+            filmProducer: '',
+            filmCast: '',
+            parental: 'Not Explicit',
+            instrumental: 'No',
+            spMain: '',
+            spFeat: '',
+            apMain: '',
+            apRemixer: '',
+            apComposer: '',
+            apLyricist: '',
+            apProducer: '',
+            apDirector: '',
+            apStarcast: '',
+            fbLink: '',
+            igLink: '',
+            dspLinks: { spotify: '', jiosaavn: '', gaana: '', apple: '', youtube: '', amazon: '' },
+            status: 'Approved',
+            pdlStatus: '',
+            pdlSentAt: '',
+            pdlTxnId: '',
+            takedownReason: '',
+            takedownDate: '',
+            takedownBy: '',
+            uploadedDate: template.uploadedDate,
+            ownerTier: template.ownerTier,
+            parentLabel: template.parentLabel,
+            coverUrl: template.coverUrl
+        });
+    }
+    return fullList;
+}
+
+function getSongsCatalog() {
+    const saved = localStorage.getItem('swarFilmsSongsCatalogV3');
+    if (!saved) {
+        const initial = generateInitialSongsCatalog();
+        localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(initial));
+        return initial;
+    }
+    return JSON.parse(saved);
+}
+
+function saveSongsCatalog(list) {
+    localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(list));
+}
+
+let songsSearchQuery = '';
+let songsEntriesLimit = 25;
+let songsCurrentPage = 1;
+let selectedSongIds = [];
+let openActionMenuSongId = null;
+let showUploadSongBox = false;
+let takedownModalSongId = null;
+let viewDetailsModalSongId = null;
+let editedDetailPosterDataUrl = '';
+let showPdlApiModal = false;
+let pdlMediaAttachSongId = null;
+let dspLinksModalSongId = null;
+let currentSongsViewMode = 'all';
+
+function renderSongsPage(currentRole, viewMode) {
+    if (viewMode) {
+        currentSongsViewMode = viewMode;
+    }
+
+    const allSongs = getSongsCatalog();
+    const myAccountName = getCurrentLoggedInAccountName(currentRole);
+    const pdlConfig = getPdlApiConfig();
+
+    let roleScopedSongs = allSongs;
+    if (currentRole === 'label') {
+        if (currentSongsViewMode === 'sub_label_songs') {
+            roleScopedSongs = allSongs.filter(s => s.ownerTier === 'sub_label');
+        } else {
+            roleScopedSongs = allSongs.filter(s => s.ownerTier === 'label' && s.uploadedBy.toLowerCase() === myAccountName.toLowerCase());
+            if (roleScopedSongs.length === 0) {
+                roleScopedSongs = allSongs.filter(s => s.ownerTier === 'label');
+            }
+        }
+    } else if (currentRole === 'sub_label') {
+        roleScopedSongs = allSongs.filter(s => s.ownerTier === 'sub_label' && s.uploadedBy.toLowerCase() === myAccountName.toLowerCase());
+        if (roleScopedSongs.length === 0) {
+            roleScopedSongs = allSongs.filter(s => s.ownerTier === 'sub_label');
+        }
+    }
+
+    const searchedSongs = roleScopedSongs.filter(s => {
+        const q = songsSearchQuery.toLowerCase();
+        return !q ||
+            s.title.toLowerCase().includes(q) ||
+            s.artist.toLowerCase().includes(q) ||
+            s.upc.includes(q) ||
+            s.isrc.toLowerCase().includes(q) ||
+            s.uploadedBy.toLowerCase().includes(q) ||
+            s.status.toLowerCase().includes(q) ||
+            (s.pdlStatus && s.pdlStatus.toLowerCase().includes(q));
+    });
+
+    const totalEntries = searchedSongs.length;
+    const totalPages = Math.max(1, Math.ceil(totalEntries / songsEntriesLimit));
+    if (songsCurrentPage > totalPages) songsCurrentPage = totalPages;
+    if (songsCurrentPage < 1) songsCurrentPage = 1;
+
+    const startIndex = (songsCurrentPage - 1) * songsEntriesLimit;
+    const endIndex = Math.min(startIndex + songsEntriesLimit, totalEntries);
+    const paginatedSongs = searchedSongs.slice(startIndex, endIndex);
+
+    const allPageSelected = paginatedSongs.length > 0 && paginatedSongs.every(s => selectedSongIds.includes(s.id));
+
+    const takedownTargetSong = takedownModalSongId ? allSongs.find(s => s.id === takedownModalSongId) : null;
+    const detailsTargetSong = viewDetailsModalSongId ? allSongs.find(s => s.id === viewDetailsModalSongId) : null;
+    const pdlAttachTargetSong = pdlMediaAttachSongId ? allSongs.find(s => s.id === pdlMediaAttachSongId) : null;
+    const dspTargetSong = dspLinksModalSongId ? allSongs.find(s => s.id === dspLinksModalSongId) : null;
+
+    const canManageTakedownDelete = (currentRole === 'super_admin' || currentRole === 'admin');
+    const canSendToPdl = (currentRole === 'super_admin' || currentRole === 'admin');
+
+    const html = `
+        ${currentRole === 'label' ? `
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl shadow-xs border border-gray-100">
+                <div class="inline-flex rounded-lg bg-gray-100 p-1 text-xs font-semibold">
+                    <button onclick="navigateTo('my_songs')"
+                        class="px-4 py-2 rounded-md transition flex items-center gap-1.5 ${currentSongsViewMode === 'my_songs' ? 'bg-[#d96b52] text-white shadow-2xs' : 'text-gray-600 hover:text-gray-900'}">
+                        <i class="fa-solid fa-music"></i>
+                        <span>My Songs (${myAccountName})</span>
+                    </button>
+                    <button onclick="navigateTo('sub_label_songs')"
+                        class="px-4 py-2 rounded-md transition flex items-center gap-1.5 ${currentSongsViewMode === 'sub_label_songs' ? 'bg-[#d96b52] text-white shadow-2xs' : 'text-gray-600 hover:text-gray-900'}">
+                        <i class="fa-solid fa-users-rectangle"></i>
+                        <span>Sub-Label Songs</span>
+                    </button>
+                </div>
+
+                <div class="text-xs text-gray-500">
+                    Active Label Account: <strong class="text-gray-800">${myAccountName}</strong>
+                </div>
+            </div>
+        ` : ''}
+
+        ${showUploadSongBox ? `
+            <div class="bg-white rounded-xl p-5 shadow-md border border-emerald-300">
+                <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
+                    <h3 class="font-bold text-sm text-gray-800">
+                        <i class="fa-solid fa-cloud-arrow-up text-[#58a883] mr-1.5"></i>
+                        Upload New Song &mdash; Uploading under: <span class="text-[#d96b52]">${myAccountName}</span>
+                    </h3>
+                    <button onclick="toggleUploadSongForm()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form onsubmit="submitNewSongRelease(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Song Title *</label>
+                        <input type="text" id="upS_title" placeholder="e.g. Jhanjar" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Album / Movie Name *</label>
+                        <input type="text" id="upS_album" placeholder="Same as Song Title for Single" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Primary Artist (Singer) *</label>
+                        <input type="text" id="upS_artist" placeholder="e.g. Ajesh Kumar" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Language &amp; Genre</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="upS_lang" value="Haryanvi" class="w-1/2 px-3 py-2 border rounded-md">
+                            <input type="text" id="upS_genre" value="Folk" class="w-1/2 px-3 py-2 border rounded-md">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Uploading Account</label>
+                        <input type="text" readonly value="${myAccountName}" class="w-full px-3 py-2 border rounded-md bg-gray-100 font-bold text-gray-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-gray-600 mb-1">Cover Art URL</label>
+                        <div class="flex gap-2">
+                            <input type="url" id="upS_cover" value="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80" required class="w-full px-3 py-2 border rounded-md">
+                            <button type="submit" class="bg-[#58a883] hover:bg-[#499370] text-white font-semibold px-4 py-2 rounded-md whitespace-nowrap">Upload Song</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        ` : ''}
+
+        <!-- MAIN SONGS TABLE CARD -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5" onclick="closeSongDropdownOnOutsideClick(event)">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex flex-col text-xs text-gray-600">
+                        <select onchange="changeSongsLimit(this.value)" class="border border-gray-300 rounded-md px-3 py-1.5 w-20 bg-white font-medium text-gray-700 focus:outline-none mb-1">
+                            <option value="25" ${songsEntriesLimit == 25 ? 'selected' : ''}>25</option>
+                            <option value="50" ${songsEntriesLimit == 50 ? 'selected' : ''}>50</option>
+                            <option value="100" ${songsEntriesLimit == 100 ? 'selected' : ''}>100</option>
+                        </select>
+                        <span>entries per page</span>
+                    </div>
+
+                    ${canSendToPdl ? `
+                        <button onclick="openPdlApiSettingsModal()"
+                            class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-plug"></i>
+                            <span>PDL COSMOS API ${pdlConfig.apiKey ? '(Connected)' : '(Configure)'}</span>
+                        </button>
+                    ` : ''}
+
+                    ${(selectedSongIds.length > 0 && canSendToPdl) ? `
+                        <button onclick="bulkSendSelectedToPdl()"
+                            class="bg-[#2563eb] hover:bg-[#1d4ed8] text-white px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Send Selected to PDL (${selectedSongIds.length})</span>
+                        </button>
+                    ` : ''}
+
+                    ${(selectedSongIds.length > 0 && canManageTakedownDelete) ? `
+                        <button onclick="bulkDeleteSelectedSongs()"
+                            class="bg-[#dc3545] hover:bg-[#bb2d3b] text-white px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+                            <i class="fa-solid fa-trash-can"></i>
+                            <span>Delete Selected (${selectedSongIds.length})</span>
+                        </button>
+                    ` : ''}
+                </div>
+
+                <div class="flex flex-col text-xs">
+                    <label class="text-gray-600 font-medium mb-1">Search:</label>
+                    <input type="text" value="${songsSearchQuery}" oninput="searchSongsCatalog(this.value)"
+                        class="border border-gray-300 rounded-md px-3 py-1.5 w-56 focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="overflow-x-auto pb-32">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#f8f9fa] text-gray-700 text-[12px] font-bold border-b border-gray-200">
+                            <th class="py-3 px-3 w-10">
+                                <input type="checkbox" ${allPageSelected ? 'checked' : ''} onchange="toggleSelectAllSongs(this.checked)"
+                                    class="rounded border-gray-300 text-emerald-600 focus:ring-0 cursor-pointer">
+                            </th>
+                            <th class="py-3 px-3 w-36"></th>
+                            <th class="py-3 px-3">Song Details</th>
+                            <th class="py-3 px-3">Artist</th>
+                            <th class="py-3 px-3">UPC</th>
+                            <th class="py-3 px-3">ISRC</th>
+                            <th class="py-3 px-3">Status</th>
+                            <th class="py-3 px-3">Uploaded</th>
+                            <th class="py-3 px-3">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100 text-[12px]">
+                        ${paginatedSongs.length === 0 ? `
+                            <tr>
+                                <td colspan="9" class="py-10 text-center text-gray-400">Is section mein abhi koi song nahi hai.</td>
+                            </tr>
+                        ` : paginatedSongs.map(song => {
+                            const hasAnyDspLink = song.dspLinks && Object.values(song.dspLinks).some(v => v && v.startsWith('http'));
+                            return `
+                                <tr class="hover:bg-gray-50/70 transition align-top ${song.status === 'Takedown' ? 'bg-red-50/30' : ''}">
+                                    <td class="py-4 px-3">
+                                        <input type="checkbox" ${selectedSongIds.includes(song.id) ? 'checked' : ''} onchange="toggleSingleSongSelect('${song.id}')"
+                                            class="rounded border-gray-300 text-emerald-600 focus:ring-0 cursor-pointer">
+                                    </td>
+
+                                    <td class="py-3 px-3">
+                                        <img src="${song.coverUrl}" alt="${song.title}"
+                                            class="w-28 h-28 object-cover rounded-md shadow-sm border border-gray-200 bg-gray-100">
+                                    </td>
+
+                                    <td class="py-4 px-3 max-w-[210px]">
+                                        <div class="font-bold text-gray-800 text-[13px] leading-snug">
+                                            ${song.title}
+                                        </div>
+                                        <div class="text-[11px] text-gray-500 mt-1 leading-snug">
+                                            From: ${song.album}
+                                        </div>
+                                        ${song.status === 'Takedown' && song.takedownReason ? `
+                                            <div class="mt-2 p-2 rounded bg-red-50 border border-red-200 text-[11px] text-red-700 leading-snug">
+                                                <strong>Takedown Reason:</strong> ${song.takedownReason}
+                                            </div>
+                                        ` : ''}
+                                    </td>
+
+                                    <td class="py-4 px-3 text-gray-700 font-medium max-w-[140px]">
+                                        ${song.artist}
+                                    </td>
+
+                                    <td class="py-4 px-3 text-gray-700 font-mono text-[12px]">
+                                        ${song.upc}
+                                    </td>
+
+                                    <td class="py-4 px-3 font-mono font-semibold text-[#d63384] text-[12px]">
+                                        ${song.isrc}
+                                    </td>
+
+                                    <td class="py-4 px-3">
+                                        <div class="flex flex-col items-start gap-1.5">
+                                            ${song.status === 'Approved'
+                                                ? '<span class="px-2.5 py-1 rounded text-[11px] font-semibold bg-[#d1f2e4] text-[#198754]">Approved</span>'
+                                                : song.status === 'Pending Approval'
+                                                    ? '<span class="px-2.5 py-1 rounded text-[11px] font-semibold bg-amber-100 text-amber-800">Pending</span>'
+                                                    : `
+                                                        <span class="px-2.5 py-1 rounded text-[11px] font-bold bg-red-100 text-red-700">Takedown</span>
+                                                        <button onclick="openSongDetailsModal('${song.id}')" class="text-[10px] font-semibold text-red-600 underline hover:text-red-800">
+                                                            View Reason
+                                                        </button>
+                                                    `}
+
+                                            ${song.pdlStatus === 'Sent' ? `
+                                                <span title="Sent at ${song.pdlSentAt}"
+                                                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 inline-flex items-center gap-1">
+                                                    <i class="fa-solid fa-paper-plane text-[9px]"></i> Sent to PDL
+                                                </span>
+                                            ` : ''}
+
+                                            ${hasAnyDspLink ? `
+                                                <button onclick="openDspLinksModal('${song.id}')"
+                                                    class="px-2 py-0.5 rounded text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200 inline-flex items-center gap-1 hover:bg-purple-100">
+                                                    <i class="fa-solid fa-link text-[9px]"></i> Smart Link Live
+                                                </button>
+                                            ` : ''}
+                                        </div>
+                                    </td>
+
+                                    <td class="py-4 px-3">
+                                        <div class="text-gray-700 font-medium">${song.uploadedDate}</div>
+                                        <div class="text-[11px] text-gray-500 mt-0.5">by <strong>${song.uploadedBy}</strong></div>
+                                        ${song.ownerTier === 'sub_label' ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-cyan-50 text-cyan-700 text-[10px] font-bold">Sub-Label</span>` : ''}
+                                    </td>
+
+                                    <td class="py-4 px-3 relative">
+                                        <button onclick="toggleSongDropdown(event, '${song.id}')"
+                                            class="w-7 h-8 rounded border ${openActionMenuSongId === song.id ? 'border-gray-800 bg-gray-100' : 'border-transparent hover:border-gray-300'} flex items-center justify-center text-gray-700 transition">
+                                            <i class="fa-solid fa-ellipsis-vertical"></i>
+                                        </button>
+
+                                        ${openActionMenuSongId === song.id ? `
+                                            <div onclick="event.stopPropagation()"
+                                                class="absolute right-6 top-12 w-56 bg-white rounded-lg shadow-xl border border-gray-200 py-1.5 z-30 text-[12px] font-medium text-gray-700">
+                                                <button onclick="openSongDetailsModal('${song.id}')"
+                                                    class="w-full px-3.5 py-2 text-left hover:bg-gray-50 flex items-center gap-2.5">
+                                                    <i class="fa-regular fa-eye w-4 text-gray-500"></i>
+                                                    <span>View Details</span>
+                                                </button>
+
+                                                <!-- DSP & SMART LINKS (Odesli ISRC Auto-Fetch + Fanlink) -->
+                                                <button onclick="openDspLinksModal('${song.id}')"
+                                                    class="w-full px-3.5 py-2 text-left hover:bg-purple-50 text-purple-700 font-semibold flex items-center gap-2.5">
+                                                    <i class="fa-solid fa-link w-4"></i>
+                                                    <span>DSP &amp; Smart Links</span>
+                                                </button>
+
+                                                <button onclick="exportSingleSongExcel('${song.id}', 'Excel')"
+                                                    class="w-full px-3.5 py-2 text-left hover:bg-gray-50 flex items-center gap-2.5">
+                                                    <i class="fa-regular fa-file-excel w-4 text-gray-500"></i>
+                                                    <span>Export to Excel</span>
+                                                </button>
+
+                                                ${canSendToPdl ? `
+                                                    <button onclick="initiateSendToPdl('${song.id}')"
+                                                        class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-[#2563eb] font-semibold flex items-center gap-2.5">
+                                                        <i class="fa-solid fa-paper-plane w-4"></i>
+                                                        <span>${song.pdlStatus === 'Sent' ? 'Resend to PDL' : 'Send to PDL'}</span>
+                                                    </button>
+                                                ` : ''}
+
+                                                ${canManageTakedownDelete ? (
+                                                    song.status === 'Approved' ? `
+                                                        <button onclick="openTakedownReasonModal('${song.id}')"
+                                                            class="w-full px-3.5 py-2 text-left hover:bg-amber-50 text-[#d97706] flex items-center gap-2.5">
+                                                            <i class="fa-solid fa-ban w-4"></i>
+                                                            <span>Takedown</span>
+                                                        </button>
+                                                    ` : `
+                                                        <button onclick="restoreTakedownSong('${song.id}')"
+                                                            class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-[#198754] flex items-center gap-2.5">
+                                                            <i class="fa-solid fa-rotate-left w-4"></i>
+                                                            <span>Restore Song</span>
+                                                        </button>
+                                                    `
+                                                ) : ''}
+
+                                                <button onclick="previewSongAudio('${song.id}')"
+                                                    class="w-full px-3.5 py-2 text-left hover:bg-gray-50 flex items-center gap-2.5">
+                                                    <i class="fa-solid fa-play w-4 text-gray-500"></i>
+                                                    <span>Preview</span>
+                                                </button>
+
+                                                ${canManageTakedownDelete ? `
+                                                    <div class="border-t border-gray-100 my-1"></div>
+                                                    <button onclick="permanentDeleteSong('${song.id}')"
+                                                        class="w-full px-3.5 py-2 text-left hover:bg-red-50 text-[#dc3545] font-semibold flex items-center gap-2.5">
+                                                        <i class="fa-solid fa-trash-can w-4"></i>
+                                                        <span>Delete Permanently</span>
+                                                    </button>
+                                                ` : ''}
+                                            </div>
+                                        ` : ''}
+                                    </td>
+                                </tr>
+                            `;
+                        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-gray-200 text-xs text-gray-600">
+                <div>
+                    Showing <span class="font-medium">${totalEntries === 0 ? 0 : startIndex + 1}</span> to <span class="font-medium">${endIndex}</span> of <span class="font-medium">${totalEntries.toLocaleString('en-IN')}</span> entries
+                </div>
+
+                <div class="inline-flex items-center rounded-md overflow-hidden border border-gray-200 shadow-xs select-none">
+                    <button onclick="goToSongsPage(1)" ${songsCurrentPage === 1 ? 'disabled' : ''}
+                        class="px-2.5 py-1.5 border-r border-gray-200 ${songsCurrentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-600 hover:bg-gray-50'}">
+                        &laquo;
+                    </button>
+                    <button onclick="goToSongsPage(${songsCurrentPage - 1})" ${songsCurrentPage === 1 ? 'disabled' : ''}
+                        class="px-2.5 py-1.5 border-r border-gray-200 ${songsCurrentPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-600 hover:bg-gray-50'}">
+                        &lsaquo;
+                    </button>
+
+                    ${buildSongsPaginationButtons(songsCurrentPage, totalPages)}
+
+                    <button onclick="goToSongsPage(${songsCurrentPage + 1})" ${songsCurrentPage === totalPages ? 'disabled' : ''}
+                        class="px-2.5 py-1.5 border-l border-gray-200 ${songsCurrentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-600 hover:bg-gray-50'}">
+                        &rsaquo;
+                    </button>
+                    <button onclick="goToSongsPage(${totalPages})" ${songsCurrentPage === totalPages ? 'disabled' : ''}
+                        class="px-2.5 py-1.5 border-l border-gray-200 ${songsCurrentPage === totalPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-600 hover:bg-gray-50'}">
+                        &raquo;
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL: DSP LIVE LINKS & ODESLI ISRC AUTO-FETCHER -->
+        ${dspTargetSong ? renderDspLinksModalHTML(dspTargetSong) : ''}
+
+        <!-- MODAL A: ATTACH AUDIO & POSTER FILES FOR COSMOS S3 UPLOAD -->
+        ${pdlAttachTargetSong ? `
+            <div onclick="closePdlMediaAttachModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+                    <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
+                        <div class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Push Song + Media to PDL COSMOS</span>
+                        </div>
+                        <button onclick="closePdlMediaAttachModal()" class="text-white/85 hover:text-white text-lg">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <form onsubmit="submitPdlWithAttachedFiles(event, '${pdlAttachTargetSong.id}')" class="p-6 space-y-4 text-xs">
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-blue-900">
+                            <div class="font-bold text-sm">${pdlAttachTargetSong.title}</div>
+                            <div class="text-[11px] mt-0.5">ISRC: <strong class="font-mono">${pdlAttachTargetSong.isrc}</strong> &bull; UPC: <strong class="font-mono">${pdlAttachTargetSong.upc}</strong></div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">1. Select Audio File (.WAV / .MP3) *</label>
+                            <input type="file" id="pdlPush_audio" accept=".wav,.mp3,audio/*" required class="w-full text-xs border border-gray-300 rounded-lg p-2">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">2. Select 3000×3000 Poster (.JPG / .PNG) *</label>
+                            <input type="file" id="pdlPush_poster" accept="image/*" required class="w-full text-xs border border-gray-300 rounded-lg p-2">
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" onclick="closePdlMediaAttachModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
+                            <button type="submit" id="pdlPush_submitBtn" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Push to PDL Now</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        ` : ''}
+
+        <!-- MODAL B: PDL COSMOS API CONFIGURATION -->
+        ${showPdlApiModal ? `
+            <div onclick="closePdlApiSettingsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+                    <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
+                        <div class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-plug"></i>
+                            <span>PDL COSMOS API Configuration</span>
+                        </div>
+                        <button onclick="closePdlApiSettingsModal()" class="text-white/85 hover:text-white text-lg">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <form onsubmit="savePdlApiSettingsForm(event)" class="p-6 space-y-4 text-xs">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Partner Dashboard Name</label>
+                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (pdl.gaonaweb.com)'}" required
+                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Vercel Proxy Endpoint URL</label>
+                            <input type="text" id="pdlCfg_url" value="${pdlConfig.endpointUrl || '/api/pdl-proxy'}" required
+                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono focus:outline-none focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">COSMOS Bearer Token (JWT)</label>
+                            <textarea id="pdlCfg_key" rows="4" required
+                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px] focus:outline-none focus:border-blue-500">${pdlConfig.apiKey || ''}</textarea>
+                        </div>
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" onclick="closePdlApiSettingsModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
+                            <button type="submit" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold">Save Settings</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        ` : ''}
+
+        <!-- MODAL C: TAKEDOWN REASON -->
+        ${takedownTargetSong ? `
+            <div onclick="closeTakedownReasonModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+                    <div class="bg-[#dc3545] px-6 py-4 flex items-center justify-between text-white">
+                        <div class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-ban"></i>
+                            <span>Takedown Song from DSPs</span>
+                        </div>
+                        <button onclick="closeTakedownReasonModal()" class="text-white/85 hover:text-white text-lg">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <form onsubmit="submitSongTakedownReason(event, '${takedownTargetSong.id}')" class="p-6 space-y-4 text-xs">
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-3 text-red-900">
+                            <div class="font-bold text-sm">${takedownTargetSong.title}</div>
+                            <div class="text-[11px] mt-0.5">ISRC: <span class="font-mono font-bold">${takedownTargetSong.isrc}</span></div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Select Takedown Category *</label>
+                            <select id="td_category" onchange="fillTakedownPreset(this.value)" class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-medium">
+                                <option value="">-- Choose Quick Reason or Write Below --</option>
+                                <option value="Copyright Strike / Third-Party Ownership Claim">Copyright Strike / Third-Party Ownership Claim</option>
+                                <option value="Duplicate Audio / Re-upload Violation">Duplicate Audio / Re-upload Violation</option>
+                                <option value="Official Artist / Label Takedown Request">Official Artist / Label Takedown Request</option>
+                                <option value="Audio Quality / Metadata Policy Mismatch">Audio Quality / Metadata Policy Mismatch</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">Takedown Reason *</label>
+                            <textarea id="td_reasonInput" rows="3" required placeholder="Kyon takedown kar rahe ho uska poora kaaran yahan likhein..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-500"></textarea>
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" onclick="closeTakedownReasonModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
+                            <button type="submit" class="px-4 py-2 rounded-lg bg-[#dc3545] hover:bg-[#bb2d3b] text-white font-semibold">Confirm Takedown</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        ` : ''}
+
+        <!-- MODAL D: FULL 54-FIELD SONG DETAILS MODAL -->
+        ${detailsTargetSong ? renderFull54FieldSongDetailsModalHTML(detailsTargetSong, currentRole === 'super_admin') : ''}
+    `;
+
+    document.getElementById('mainContent').innerHTML = html;
+}
+
+// ==========================================
+// DSP LIVE LINKS + ODESLI ISRC AUTO-FETCHER + SMART LINK
+// ==========================================
+function buildShareableSmartLinkUrl(song) {
+    const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
+    const links = song.dspLinks || {};
+    const params = new URLSearchParams();
+    params.set('id', song.id);
+    if (song.isrc && song.isrc !== '-') params.set('isrc', song.isrc);
+    params.set('t', song.title);
+    params.set('a', song.artist);
+    params.set('l', song.uploadedBy || 'Swar Films');
+    if (links.spotify) params.set('sp', links.spotify);
+    if (links.jiosaavn) params.set('js', links.jiosaavn);
+    if (links.gaana) params.set('gn', links.gaana);
+    if (links.apple) params.set('ap', links.apple);
+    if (links.youtube) params.set('yt', links.youtube);
+    if (links.amazon) params.set('am', links.amazon);
+    return `${baseDir}/smartlink.html?${params.toString()}`;
+}
+
+function renderDspLinksModalHTML(song) {
+    const links = song.dspLinks || { spotify: '', jiosaavn: '', gaana: '', apple: '', youtube: '', amazon: '' };
+    const smartLink = buildShareableSmartLinkUrl(song);
+    const searchQ = encodeURIComponent(`${song.title} ${song.artist}`);
+
+    return `
+        <div onclick="closeDspLinksModal()" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
+                <div class="px-6 py-4 text-white flex items-center justify-between" style="background: linear-gradient(90deg, #6f42c1 0%, #4e73df 100%);">
+                    <div class="font-bold text-base flex items-center gap-2">
+                        <i class="fa-solid fa-link"></i>
+                        <span>DSP Live Links &amp; Smart Fanlink</span>
+                    </div>
+                    <button onclick="closeDspLinksModal()" class="text-white/85 hover:text-white text-xl">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="saveSongDspLinks(event, '${song.id}')" class="p-6 overflow-y-auto space-y-4 text-xs">
+                    <!-- Song Header + Odesli Auto-Fetch Button -->
+                    <div class="bg-purple-50 border border-purple-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="font-bold text-sm text-gray-800">${song.title}</div>
+                            <div class="text-[11px] text-gray-600 mt-0.5">Artist: <strong>${song.artist}</strong> &bull; ISRC: <strong class="font-mono text-[#d63384]">${song.isrc}</strong></div>
+                        </div>
+
+                        <button type="button" id="odesliFetchBtn" onclick="fetchDspLinksFromOdesli('${song.id}')"
+                            class="px-4 py-2 rounded-lg bg-[#6f42c1] hover:bg-[#5a32a3] text-white font-semibold flex items-center gap-1.5 shadow-xs transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Auto-Fetch Links via ISRC</span>
+                        </button>
+                    </div>
+
+                    <div id="odesliStatusMsg" class="hidden p-3 rounded-lg text-[11px] font-medium"></div>
+
+                    <!-- 6 Streaming Platforms -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-spotify text-[#1DB954] mr-1"></i> Spotify URL (Auto via Odesli)</label>
+                            <input type="url" id="dsp_spotify" value="${links.spotify || ''}" placeholder="https://open.spotify.com/track/..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-apple text-gray-800 mr-1"></i> Apple Music URL (Auto via Odesli)</label>
+                            <input type="url" id="dsp_apple" value="${links.apple || ''}" placeholder="https://music.apple.com/..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-youtube text-red-600 mr-1"></i> YouTube Music URL (Auto via Odesli)</label>
+                            <input type="url" id="dsp_youtube" value="${links.youtube || ''}" placeholder="https://music.youtube.com/watch?v=..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-amazon text-sky-600 mr-1"></i> Amazon Music URL (Auto via Odesli)</label>
+                            <input type="url" id="dsp_amazon" value="${links.amazon || ''}" placeholder="https://music.amazon.in/..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-solid fa-music text-teal-600 mr-1"></i> JioSaavn URL</label>
+                                <a href="https://www.jiosaavn.com/search/song/${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Find on JioSaavn &nearr;</a>
+                            </div>
+                            <input type="url" id="dsp_jiosaavn" value="${links.jiosaavn || ''}" placeholder="https://www.jiosaavn.com/song/..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-solid fa-headphones text-red-500 mr-1"></i> Gaana URL</label>
+                                <a href="https://gaana.com/search/${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Find on Gaana &nearr;</a>
+                            </div>
+                            <input type="url" id="dsp_gaana" value="${links.gaana || ''}" placeholder="https://gaana.com/song/..."
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
+                        </div>
+                    </div>
+
+                    <!-- Shareable Smart Fanlink Box -->
+                    <div class="bg-slate-900 text-white rounded-xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Shareable Smart Fanlink (Instagram Bio / WhatsApp)</span>
+                            <a href="${smartLink}" target="_blank" class="text-[11px] text-cyan-300 underline font-semibold">Preview Fanlink Page &nearr;</a>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="smartLinkCopyInput" readonly value="${smartLink}"
+                                class="w-full px-3 py-2 rounded-lg bg-white/10 border border-white/15 text-[11px] font-mono text-slate-200">
+                            <button type="button" onclick="copySmartLinkFromModal()"
+                                class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold whitespace-nowrap">
+                                Copy Link
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex justify-end gap-2">
+                        <button type="button" onclick="closeDspLinksModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Close</button>
+                        <button type="submit" class="px-5 py-2 rounded-lg bg-[#198754] hover:bg-[#157347] text-white font-semibold flex items-center gap-1.5">
+                            <i class="fa-solid fa-check"></i>
+                            <span>Save DSP Links</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    `;
+}
+
+function openDspLinksModal(songId) {
+    openActionMenuSongId = null;
+    dspLinksModalSongId = songId;
+    renderSongsPage(currentUser.role);
+}
+
+function closeDspLinksModal() {
+    dspLinksModalSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+async function fetchDspLinksFromOdesli(songId) {
+    const song = getSongsCatalog().find(s => s.id === songId);
+    if (!song) return;
+
+    const btn = document.getElementById('odesliFetchBtn');
+    const statusBox = document.getElementById('odesliStatusMsg');
+    const existingSpotify = document.getElementById('dsp_spotify').value.trim();
+
+    if ((!song.isrc || song.isrc === '-') && !existingSpotify) {
+        alert('Is song par abhi ISRC assign nahi hai. Pehle Super Admin se Approve/ISRC assign karwayein ya koi ek Spotify link paste karein.');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Fetching from Odesli...</span>`;
+
+    try {
+        const res = await fetch('/api/pdl-proxy', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'odesli_lookup',
+                isrc: song.isrc,
+                songUrl: existingSpotify
+            })
+        });
+
+        const data = await res.json();
+        const links = data && data.linksByPlatform;
+
+        if (!res.ok || !links) {
+            throw new Error('Abhi ye ISRC global DSPs par live index nahi hua hai (Go-Live date ke baad dobara try karein).');
+        }
+
+        let foundCount = 0;
+        if (links.spotify && links.spotify.url) {
+            document.getElementById('dsp_spotify').value = links.spotify.url;
+            foundCount++;
+        }
+        if (links.appleMusic && links.appleMusic.url) {
+            document.getElementById('dsp_apple').value = links.appleMusic.url;
+            foundCount++;
+        }
+        if (links.youtubeMusic && links.youtubeMusic.url) {
+            document.getElementById('dsp_youtube').value = links.youtubeMusic.url;
+            foundCount++;
+        }
+        if (links.amazonMusic && links.amazonMusic.url) {
+            document.getElementById('dsp_amazon').value = links.amazonMusic.url;
+            foundCount++;
+        }
+
+        statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 block';
+        statusBox.innerText = `✓ Odesli API ne ${foundCount} global DSP links automatic bhar diye hain! Ab JioSaavn/Gaana paste karke "Save DSP Links" dabayein.`;
+    } catch (err) {
+        statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 block';
+        statusBox.innerText = `Info: ${err.message}`;
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Auto-Fetch Links via ISRC</span>`;
+    }
+}
+
+function saveSongDspLinks(e, songId) {
+    e.preventDefault();
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (!song) return;
+
+    song.dspLinks = {
+        spotify: document.getElementById('dsp_spotify').value.trim(),
+        apple: document.getElementById('dsp_apple').value.trim(),
+        youtube: document.getElementById('dsp_youtube').value.trim(),
+        amazon: document.getElementById('dsp_amazon').value.trim(),
+        jiosaavn: document.getElementById('dsp_jiosaavn').value.trim(),
+        gaana: document.getElementById('dsp_gaana').value.trim()
+    };
+
+    saveSongsCatalog(list);
+    dspLinksModalSongId = null;
+    renderSongsPage(currentUser.role);
+    alert(`✓ "${song.title}" ke DSP Links aur Smart Fanlink save ho gaye hain!`);
+}
+
+function copySmartLinkFromModal() {
+    const inp = document.getElementById('smartLinkCopyInput');
+    if (!inp) return;
+    navigator.clipboard.writeText(inp.value);
+    alert('✓ Smart Fanlink copy ho gaya! Ab aap ise Instagram Bio ya WhatsApp par share kar sakte hain.');
+}
+
+// FULL 54-FIELD VIEW / EDIT MODAL (Super Admin Only Edit)
+function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
+    const opts = typeof getUploadDropdownOptions === 'function' ? getUploadDropdownOptions() : {
+        languages: ['haryanvi', 'hindi', 'punjabi', 'bhojpuri', 'rajasthani', 'english', 'instrumental', 'sanskrit'],
+        albumTypes: ['Single', 'EP', 'Album', 'Compilation', 'Soundtrack', 'Live', 'Remix'],
+        contentTypes: ['Audio', 'Video', 'Ringtone', 'CRBT'],
+        genres: ['Folk', 'Pop', 'Hindu Devotional', 'Hip-Hop/Rap', 'Film', 'Ghazal'],
+        genreMap: {
+            'Folk': ['Lokgeet', 'Hori', 'Rasiya', 'Bhangra', 'Ghoomar', 'Dhamal', 'Bhajan'],
+            'Pop': ['Haryanvi Pop', 'Punjabi Pop', 'Hindi Pop', 'Desi Pop', 'Indian Pop', 'Sad Songs', 'Love Songs'],
+            'Hindu Devotional': ['Bhajan', 'Aarti', 'Chalisa', 'Kirtan', 'Mantra', 'Geet'],
+            'Hip-Hop/Rap': ['Hip-Hop', 'Rap', 'Desi Hip-Hop', 'Underground Rap'],
+            'Film': ['Romantic', 'Sad Songs', 'Dance', 'Item Song', 'Devotional', 'BGM'],
+            'Ghazal': ['Ghazal']
+        },
+        moods: ['Romantic', 'Happy', 'Sad', 'Dance', 'Bhangra', 'Partiotic', 'Nostalgic', 'Inspirational', 'Spiritual', 'Peppy', 'Calm'],
+        parental: ['Not Explicit', 'Explicit', 'Cleaned']
+    };
+
+    const currentGenre = song.genre || 'Folk';
+    const subGenreList = opts.genreMap[currentGenre] || ['Lokgeet'];
+    const disAttr = isSuperAdmin ? '' : 'disabled';
+    const inputCls = isSuperAdmin
+        ? 'w-full px-3 py-2 border border-gray-300 rounded-md bg-white text-gray-800 focus:outline-none focus:border-indigo-500'
+        : 'w-full px-3 py-2 border border-gray-200 rounded-md bg-gray-100 text-gray-700 cursor-not-allowed';
+
+    const secHeader = `style="background: linear-gradient(90deg, #4e73df 0%, #6f42c1 100%);"`;
+
+    return `
+        <div onclick="closeSongDetailsModal()" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+            <div onclick="event.stopPropagation()" class="bg-[#f4f6f9] rounded-xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-300">
+                <div class="px-6 py-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <img id="det54_posterPreview" src="${editedDetailPosterDataUrl || song.coverUrl}" class="w-12 h-12 rounded-lg object-cover border">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-base sm:text-lg font-bold text-gray-800">${song.title}</h3>
+                                ${isSuperAdmin
+                                    ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700"><i class="fa-solid fa-pen-to-square mr-1"></i>Super Admin Edit Mode</span>'
+                                    : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700"><i class="fa-solid fa-lock mr-1"></i>Read-Only View</span>'}
+                            </div>
+                            <p class="text-[11px] text-gray-500">All 54 Upload Metadata Fields &bull; Uploaded by <strong>${song.uploadedBy}</strong></p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="closeSongDetailsModal()" class="text-gray-400 hover:text-gray-700 text-xl">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form id="det54_editForm" onsubmit="saveEdited54FieldSongDetails(event, '${song.id}')" class="p-5 overflow-y-auto space-y-5 text-xs">
+                    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Basic Information (1 &ndash; 9)</div>
+                        <div class="p-4 space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">1. CRBT Cut Name</label>
+                                    <input type="text" id="det54_crbt" ${disAttr} value="${song.crbtCutName || song.title}" class="${inputCls}">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">2. Song Name</label>
+                                    <input type="text" id="det54_title" ${disAttr} required value="${song.title}" class="${inputCls}">
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">3. Film/Album Name</label>
+                                    <input type="text" id="det54_album" ${disAttr} required value="${song.album || song.title}" class="${inputCls}">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">4. Language</label>
+                                    <select id="det54_language" ${disAttr} class="${inputCls}">
+                                        ${opts.languages.map(l => `<option value="${l}" ${(song.language || '').toLowerCase() === l.toLowerCase() ? 'selected' : ''}>${l}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">5. Album Type</label>
+                                    <select id="det54_albumType" ${disAttr} class="${inputCls}">
+                                        ${opts.albumTypes.map(t => `<option value="${t}" ${(song.albumType || 'Single').toLowerCase() === t.toLowerCase() ? 'selected' : ''}>${t}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">6. Content Type</label>
+                                    <select id="det54_contentType" ${disAttr} class="${inputCls}">
+                                        ${opts.contentTypes.map(c => `<option value="${c}" ${(song.contentType || 'Audio').toLowerCase() === c.toLowerCase() ? 'selected' : ''}>${c}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">7. Genre</label>
+                                    <select id="det54_genre" ${disAttr} onchange="onDetailModalGenreChange(this.value)" class="${inputCls}">
+                                        ${opts.genres.map(g => `<option value="${g}" ${currentGenre === g ? 'selected' : ''}>${g}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">8. Sub-Genre</label>
+                                    <select id="det54_subGenre" ${disAttr} class="${inputCls}">
+                                        ${subGenreList.map(sg => `<option value="${sg}" ${(song.subGenre || '') === sg ? 'selected' : ''}>${sg}</option>`).join('')}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">9. Mood</label>
+                                    <select id="det54_mood" ${disAttr} class="${inputCls}">
+                                        ${opts.moods.map(m => `<option value="${m}" ${(song.mood || 'Romantic') === m ? 'selected' : ''}>${m}</option>`).join('')}
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Identifiers, Artists &amp; Credits (10 &ndash; 54)</div>
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">11. UPC ID</label>
+                                <input type="text" id="det54_upc" ${disAttr} value="${song.upc === '-' ? '' : (song.upc || '')}" class="${inputCls} font-mono">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">12. ISRC ID</label>
+                                <input type="text" id="det54_isrc" ${disAttr} value="${song.isrc === '-' ? '' : (song.isrc || '')}" class="${inputCls} font-mono">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">13. Label</label>
+                                <input type="text" id="det54_label" ${disAttr} value="${song.uploadedBy || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">17. Album Main Artist</label>
+                                <input type="text" id="det54_albumArtist" ${disAttr} value="${song.albumArtist || song.artist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">18. Track Main Artist</label>
+                                <input type="text" id="det54_trackArtist" ${disAttr} value="${song.artist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">21. Composer</label>
+                                <input type="text" id="det54_composer" ${disAttr} value="${song.composer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">24. Lyricist</label>
+                                <input type="text" id="det54_lyricist" ${disAttr} value="${song.lyricist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">33. Go Live Date</label>
+                                <input type="date" id="det54_goLiveDate" ${disAttr} value="${song.goLiveDate || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">36. C-Line</label>
+                                <input type="text" id="det54_cLine" ${disAttr} value="${song.cLine || song.uploadedBy || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">37. P-Line</label>
+                                <input type="text" id="det54_pLine" ${disAttr} value="${song.pLine || song.uploadedBy || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">44. Spotify Artist ID</label>
+                                <input type="text" id="det54_spMain" ${disAttr} value="${song.spMain || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">46. Apple Artist ID</label>
+                                <input type="text" id="det54_apMain" ${disAttr} value="${song.apMain || ''}" class="${inputCls}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center justify-end gap-2.5">
+                        <button type="button" onclick="closeSongDetailsModal()"
+                            class="px-5 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold">
+                            Close
+                        </button>
+                        ${isSuperAdmin ? `
+                            <button type="submit"
+                                class="px-6 py-2 rounded-lg bg-[#198754] hover:bg-[#157347] text-white font-semibold flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span>Save All Changes</span>
+                            </button>
+                        ` : ''}
+                    </div>
+                </form>
+            </div>
+        </div>
+    `;
+}
+
+function onDetailModalGenreChange(genreVal) {
+    const subSelect = document.getElementById('det54_subGenre');
+    const opts = typeof getUploadDropdownOptions === 'function' ? getUploadDropdownOptions() : { genreMap: {} };
+    const list = opts.genreMap[genreVal] || ['Lokgeet'];
+    subSelect.innerHTML = list.map(sg => `<option value="${sg}">${sg}</option>`).join('');
+}
+
+function saveEdited54FieldSongDetails(e, songId) {
+    e.preventDefault();
+    if (currentUser.role !== 'super_admin') return;
+
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (!song) return;
+
+    song.crbtCutName = document.getElementById('det54_crbt').value.trim();
+    song.title = document.getElementById('det54_title').value.trim();
+    song.album = document.getElementById('det54_album').value.trim();
+    song.language = document.getElementById('det54_language').value;
+    song.albumType = document.getElementById('det54_albumType').value;
+    song.contentType = document.getElementById('det54_contentType').value;
+    song.genre = document.getElementById('det54_genre').value;
+    song.subGenre = document.getElementById('det54_subGenre').value;
+    song.mood = document.getElementById('det54_mood').value;
+    song.upc = document.getElementById('det54_upc').value.trim() || '-';
+    song.isrc = document.getElementById('det54_isrc').value.trim() || '-';
+    song.uploadedBy = document.getElementById('det54_label').value.trim();
+    song.albumArtist = document.getElementById('det54_albumArtist').value.trim();
+    song.artist = document.getElementById('det54_trackArtist').value.trim();
+    song.composer = document.getElementById('det54_composer').value.trim();
+    song.lyricist = document.getElementById('det54_lyricist').value.trim();
+    song.goLiveDate = document.getElementById('det54_goLiveDate').value;
+    song.cLine = document.getElementById('det54_cLine').value.trim();
+    song.pLine = document.getElementById('det54_pLine').value.trim();
+    song.spMain = document.getElementById('det54_spMain').value.trim();
+    song.apMain = document.getElementById('det54_apMain').value.trim();
+
+    saveSongsCatalog(list);
+    viewDetailsModalSongId = null;
+    renderSongsPage(currentUser.role);
+    alert(`✓ "${song.title}" successfully updated!`);
+}
+
+function initiateSendToPdl(songId) {
+    openActionMenuSongId = null;
+    const cachedMedia = window.swarLiveMediaFiles && window.swarLiveMediaFiles[songId];
+    if (cachedMedia && cachedMedia.audioFile && cachedMedia.posterFile) {
+        sendSongToPdlApi(songId, cachedMedia.audioFile, cachedMedia.posterFile);
+    } else {
+        pdlMediaAttachSongId = songId;
+        renderSongsPage(currentUser.role);
+    }
+}
+
+function closePdlMediaAttachModal() {
+    pdlMediaAttachSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+async function submitPdlWithAttachedFiles(e, songId) {
+    e.preventDefault();
+    const audioFile = document.getElementById('pdlPush_audio').files[0];
+    const posterFile = document.getElementById('pdlPush_poster').files[0];
+    if (!audioFile || !posterFile) return;
+
+    const btn = document.getElementById('pdlPush_submitBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Uploading to COSMOS...</span>`;
+    }
+
+    pdlMediaAttachSongId = null;
+    await sendSongToPdlApi(songId, audioFile, posterFile);
+}
+
+async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (!song) {
+        renderSongsPage(currentUser.role);
+        return;
+    }
+
+    const cfg = getPdlApiConfig();
+    const cosmosPayload = buildCosmosV2Payload(song, audioFileObj, posterFileObj);
+    const now = new Date();
+    const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
+    const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
+
+    try {
+        const res = await fetch(proxyEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                endpoint: '/v2.0/album/add/meta',
+                method: 'POST',
+                token: cfg.apiKey,
+                payload: cosmosPayload
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok || data.success === false) {
+            const errMsg = (data.data && data.data.msg) || data.message || data.error || JSON.stringify(data);
+            throw new Error(`COSMOS API Rejected: ${errMsg}`);
+        }
+
+        const { albumId, songId: cosmosSongId } = extractCosmosIds(data);
+        let stepLogs = ['1. Metadata created'];
+
+        if (!albumId) {
+            renderSongsPage(currentUser.role);
+            alert(`COSMOS Step 1 Response:\n${JSON.stringify(data).slice(0, 600)}`);
+            return;
+        }
+
+        song.pdlStatus = 'Sent';
+        song.pdlSentAt = timestamp;
+        song.pdlTxnId = albumId;
+        saveSongsCatalog(list);
+        renderSongsPage(currentUser.role);
+        alert(`✓ COSMOS Push Complete! Album ID: ${albumId}`);
+    } catch (err) {
+        renderSongsPage(currentUser.role);
+        alert(`${err.message}\n\nNote: PDL COSMOS API token update karne ke baad ye live push karega.`);
+    }
+}
+
+async function bulkSendSelectedToPdl() {
+    if (selectedSongIds.length === 0) return;
+    initiateSendToPdl(selectedSongIds[0]);
+}
+
+function openPdlApiSettingsModal() {
+    showPdlApiModal = true;
+    renderSongsPage(currentUser.role);
+}
+
+function closePdlApiSettingsModal() {
+    showPdlApiModal = false;
+    renderSongsPage(currentUser.role);
+}
+
+function savePdlApiSettingsForm(e) {
+    e.preventDefault();
+    savePdlApiConfig({
+        partnerName: document.getElementById('pdlCfg_name').value.trim(),
+        endpointUrl: document.getElementById('pdlCfg_url').value.trim(),
+        apiKey: document.getElementById('pdlCfg_key').value.trim(),
+        autoSyncOnApprove: false
+    });
+    showPdlApiModal = false;
+    renderSongsPage(currentUser.role);
+    alert('PDL COSMOS API Settings saved!');
+}
+
+function buildSongsPaginationButtons(current, total) {
+    let pages = [];
+    if (total <= 7) {
+        for (let i = 1; i <= total; i++) pages.push(i);
+    } else {
+        if (current <= 4) {
+            pages = [1, 2, 3, 4, 5, '...', total];
+        } else if (current >= total - 3) {
+            pages = [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+        } else {
+            pages = [1, '...', current - 1, current, current + 1, '...', total];
+        }
+    }
+
+    return pages.map((p, idx) => {
+        if (p === '...') {
+            return `<span class="px-3 py-1.5 bg-white text-gray-400 ${idx > 0 ? 'border-l border-gray-200' : ''}">...</span>`;
+        }
+        const isActive = p === current;
+        return `
+            <button onclick="goToSongsPage(${p})"
+                class="px-3 py-1.5 font-semibold transition ${idx > 0 ? 'border-l border-gray-200' : ''} ${isActive ? 'bg-[#e5a93c] text-white' : 'bg-white text-gray-600 hover:bg-gray-50'}">
+                ${p}
+            </button>
+        `;
+    }).join('');
+}
+
+function goToSongsPage(pageNum) {
+    songsCurrentPage = pageNum;
+    openActionMenuSongId = null;
+    renderSongsPage(currentUser.role);
+    document.getElementById('mainContent').scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function toggleSongDropdown(e, songId) {
+    e.stopPropagation();
+    openActionMenuSongId = openActionMenuSongId === songId ? null : songId;
+    renderSongsPage(currentUser.role);
+}
+
+function closeSongDropdownOnOutsideClick() {
+    if (openActionMenuSongId !== null) {
+        openActionMenuSongId = null;
+        renderSongsPage(currentUser.role);
+    }
+}
+
+function searchSongsCatalog(val) {
+    songsSearchQuery = val;
+    songsCurrentPage = 1;
+    renderSongsPage(currentUser.role);
+}
+
+function changeSongsLimit(val) {
+    songsEntriesLimit = Number(val);
+    songsCurrentPage = 1;
+    renderSongsPage(currentUser.role);
+}
+
+function toggleSelectAllSongs(isChecked) {
+    const all = getSongsCatalog();
+    const startIndex = (songsCurrentPage - 1) * songsEntriesLimit;
+    const currentPageItems = all.slice(startIndex, startIndex + songsEntriesLimit);
+
+    if (isChecked) {
+        currentPageItems.forEach(item => {
+            if (!selectedSongIds.includes(item.id)) selectedSongIds.push(item.id);
+        });
+    } else {
+        const pageIds = currentPageItems.map(i => i.id);
+        selectedSongIds = selectedSongIds.filter(id => !pageIds.includes(id));
+    }
+    renderSongsPage(currentUser.role);
+}
+
+function toggleSingleSongSelect(songId) {
+    if (selectedSongIds.includes(songId)) {
+        selectedSongIds = selectedSongIds.filter(id => id !== songId);
+    } else {
+        selectedSongIds.push(songId);
+    }
+    renderSongsPage(currentUser.role);
+}
+
+function exportSelectedSongsCSV() {
+    const all = getSongsCatalog();
+    const toExport = selectedSongIds.length > 0
+        ? all.filter(s => selectedSongIds.includes(s.id))
+        : all;
+
+    const csvRows = [
+        ['Song Title', 'Album', 'Artist', 'UPC', 'ISRC', 'Status', 'PDL Sync', 'Takedown Reason', 'Uploaded Date', 'Account'].join(','),
+        ...toExport.map(s => [
+            `"${s.title}"`, `"${s.album}"`, `"${s.artist}"`, s.upc, s.isrc, s.status, s.pdlStatus || 'Not Sent', `"${s.takedownReason || ''}"`, `"${s.uploadedDate}"`, `"${s.uploadedBy}"`
+        ].join(','))
+    ];
+
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Swar_Films_Songs_Export_${toExport.length}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function toggleUploadSongForm() {
+    showUploadSongBox = !showUploadSongBox;
+    renderSongsPage(currentUser.role);
+}
+
+function submitNewSongRelease(e) {
+    e.preventDefault();
+    const list = getSongsCatalog();
+    const today = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+    const accountName = getCurrentLoggedInAccountName(currentUser.role);
+    const title = document.getElementById('upS_title').value.trim();
+    const album = document.getElementById('upS_album').value.trim();
+    const artist = document.getElementById('upS_artist').value.trim();
+    const cover = document.getElementById('upS_cover').value.trim();
+
+    const isSuperAdmin = currentUser.role === 'super_admin';
+    const newSongStatus = isSuperAdmin ? 'Approved' : 'Pending Approval';
+
+    list.unshift({
+        id: 'SNG-' + Date.now(),
+        crbtCutName: title,
+        title: title,
+        album: album,
+        language: document.getElementById('upS_lang').value.trim() || 'haryanvi',
+        albumType: 'Single',
+        contentType: 'Audio',
+        genre: document.getElementById('upS_genre').value.trim() || 'Folk',
+        subGenre: 'Lokgeet',
+        mood: 'Romantic',
+        artist: artist,
+        albumArtist: artist,
+        lyricist: 'Swar Films Writer',
+        composer: 'Swar Films Music',
+        upc: isSuperAdmin ? '890973429' + Math.floor(1000 + Math.random() * 9000) : '-',
+        isrc: isSuperAdmin ? 'IN5SK260' + Math.floor(1000 + Math.random() * 9000) : '-',
+        dspLinks: { spotify: '', jiosaavn: '', gaana: '', apple: '', youtube: '', amazon: '' },
+        status: newSongStatus,
+        pdlStatus: '',
+        pdlSentAt: '',
+        pdlTxnId: '',
+        takedownReason: '',
+        takedownDate: '',
+        takedownBy: '',
+        uploadedDate: today,
+        uploadedBy: accountName,
+        ownerTier: currentUser.role === 'sub_label' ? 'sub_label' : 'label',
+        parentLabel: currentUser.role === 'label' ? accountName : 'Swar Films Originals',
+        coverUrl: cover
+    });
+
+    saveSongsCatalog(list);
+    showUploadSongBox = false;
+    songsCurrentPage = 1;
+    renderSongsPage(currentUser.role);
+}
+
+function openTakedownReasonModal(songId) {
+    openActionMenuSongId = null;
+    takedownModalSongId = songId;
+    renderSongsPage(currentUser.role);
+}
+
+function closeTakedownReasonModal() {
+    takedownModalSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+function fillTakedownPreset(val) {
+    if (val) {
+        document.getElementById('td_reasonInput').value = val;
+    }
+}
+
+function submitSongTakedownReason(e, songId) {
+    e.preventDefault();
+    const reasonText = document.getElementById('td_reasonInput').value.trim();
+    if (!reasonText) return;
+
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (song) {
+        const now = new Date();
+        song.status = 'Takedown';
+        song.takedownReason = reasonText;
+        song.takedownDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
+        song.takedownBy = `Swar Films (${currentUser.role.replace('_', ' ').toUpperCase()})`;
+        saveSongsCatalog(list);
+    }
+
+    takedownModalSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+function restoreTakedownSong(songId) {
+    openActionMenuSongId = null;
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (song && confirm(`Kya aap "${song.title}" ko wapas Approve / Live karna chahte hain?`)) {
+        song.status = 'Approved';
+        song.takedownReason = '';
+        song.takedownDate = '';
+        song.takedownBy = '';
+        saveSongsCatalog(list);
+    }
+    renderSongsPage(currentUser.role);
+}
+
+function permanentDeleteSong(songId) {
+    openActionMenuSongId = null;
+    const list = getSongsCatalog();
+    const song = list.find(s => s.id === songId);
+    if (!song) return;
+
+    if (confirm(`WARNING: Kya aap "${song.title}" (${song.isrc}) ko dashboard se PERMANENTLY DELETE karna chahte hain?`)) {
+        const updatedList = list.filter(s => s.id !== songId);
+        saveSongsCatalog(updatedList);
+        selectedSongIds = selectedSongIds.filter(id => id !== songId);
+        viewDetailsModalSongId = null;
+        renderSongsPage(currentUser.role);
+    } else {
+        renderSongsPage(currentUser.role);
+    }
+}
+
+function bulkDeleteSelectedSongs() {
+    if (selectedSongIds.length === 0) return;
+    if (confirm(`WARNING: Kya aap select kiye gaye ${selectedSongIds.length} songs ko dashboard se PERMANENTLY DELETE karna chahte hain?`)) {
+        const updatedList = getSongsCatalog().filter(s => !selectedSongIds.includes(s.id));
+        saveSongsCatalog(updatedList);
+        selectedSongIds = [];
+        renderSongsPage(currentUser.role);
+    }
+}
+
+function openSongDetailsModal(songId) {
+    openActionMenuSongId = null;
+    editedDetailPosterDataUrl = '';
+    viewDetailsModalSongId = songId;
+    renderSongsPage(currentUser.role);
+}
+
+function closeSongDetailsModal() {
+    editedDetailPosterDataUrl = '';
+    viewDetailsModalSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+function exportSingleSongExcel(songId, formatType) {
+    openActionMenuSongId = null;
+    const s = getSongsCatalog().find(item => item.id === songId);
+    renderSongsPage(currentUser.role);
+    if (!s) return;
+
+    const csv = `Format,Song Title,Artist,UPC,ISRC,Account,Status,PDL Sync\n${formatType},"${s.title}","${s.artist}",${s.upc},${s.isrc},"${s.uploadedBy}",${s.status},${s.pdlStatus || 'Not Sent'}`;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${s.isrc}_${formatType}_Metadata.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+
+function previewSongAudio(songId) {
+    openActionMenuSongId = null;
+    const s = getSongsCatalog().find(item => item.id === songId);
+    renderSongsPage(currentUser.role);
+    if (!s) return;
+    alert(`Audio Preview Player\n\nPlaying: ${s.title}\nArtist: ${s.artist}\nISRC: ${s.isrc}`);
+}
