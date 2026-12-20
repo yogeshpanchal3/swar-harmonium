@@ -1,29 +1,18 @@
-// Swar Films - Payout Management (White-Labeled Single Platform Fee View — Hides Multi-Tier Upline Chain)
-const DEFAULT_COMMISSION_RATES = [
-    // Super Admin -> Individual Admins
-    { id: 'COM-101', tier: 'admin', accountName: 'Swar Haryana Division', email: 'haryana@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 5 },
-    { id: 'COM-102', tier: 'admin', accountName: 'Raj Cine Vision Production', email: 'rajcinevision@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 10 },
-    { id: 'COM-103', tier: 'admin', accountName: 'Desi Folk Network', email: 'desifolk@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 15 },
-
-    // Admin -> Individual Labels
-    { id: 'COM-201', tier: 'label', accountName: 'Swar Films Originals', email: 'originals@swarfilms.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: '', commissionPct: 10 },
-    { id: 'COM-202', tier: 'label', accountName: 'YK Music Group', email: 'yogipradeep5@gmail.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 5 },
-    { id: 'COM-203', tier: 'label', accountName: 'Aby Production', email: 'yogeshpanchalofficial@gmail.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 15 },
-
-    // Label -> Individual Sub-Labels
-    { id: 'COM-301', tier: 'sub_label', accountName: 'Yuraj Pandat', email: 'yurajpandat0052@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'Swar Films Originals', commissionPct: 5 },
-    { id: 'COM-302', tier: 'sub_label', accountName: 'Kushal Yadav Official', email: 'yadavkushu223@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'Swar Films Originals', commissionPct: 15 },
-    { id: 'COM-303', tier: 'sub_label', accountName: 'Rohtak Folk Studio', email: 'rohtakfolk@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'YK Music Group', commissionPct: 20 }
-];
-
+// Swar Films - Payout Management (Exact "Generate Monthly Payout" Modal + Dynamic Per-Account Commission % + Fresh 0 State)
 function getCommissionRatesList() {
     const saved = localStorage.getItem('swarFilmsCommissionRatesV2');
-    let list = saved ? JSON.parse(saved) : [...DEFAULT_COMMISSION_RATES];
+    let list = saved ? JSON.parse(saved) : [];
 
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
-    let changed = !saved;
+    const adminsOnly = JSON.parse(localStorage.getItem('swarFilmsAdminsOnly') || '[]');
 
-    hierarchy.forEach(u => {
+    const allAccounts = [
+        ...adminsOnly.map(a => ({ id: a.id, name: a.name, email: a.email, role: 'admin', adminParent: 'Swar Films', labelParent: '' })),
+        ...hierarchy
+    ];
+
+    let changed = false;
+    allAccounts.forEach(u => {
         const exists = list.some(c => c.email.toLowerCase() === u.email.toLowerCase() || c.accountName.toLowerCase() === u.name.toLowerCase());
         if (!exists && (u.role === 'admin' || u.role === 'label' || u.role === 'sub_label')) {
             list.push({
@@ -49,7 +38,7 @@ function saveCommissionRatesList(list) {
     localStorage.setItem('swarFilmsCommissionRatesV2', JSON.stringify(list));
 }
 
-// Helper: Calculates exact Net Share % while presenting ONLY a single unified Platform Fee (never reveals parent tiers)
+// White-labeled helper: Calculates exact Net Share % while presenting ONLY a single Platform Service Fee
 function getMyDynamicRoyaltyBreakdown(role) {
     if (role === 'super_admin') {
         return {
@@ -70,7 +59,7 @@ function getMyDynamicRoyaltyBreakdown(role) {
     };
 
     if (role === 'admin') {
-        const myRec = findRateRecord('admin', myEmail) || findRateRecord('admin', myBrand) || rates.find(r => r.tier === 'admin');
+        const myRec = findRateRecord('admin', myEmail) || findRateRecord('admin', myBrand);
         const totalCut = myRec ? Number(myRec.commissionPct) : 10;
         const net = Math.max(0, 100 - totalCut);
         return {
@@ -82,7 +71,7 @@ function getMyDynamicRoyaltyBreakdown(role) {
     }
 
     if (role === 'label') {
-        const myRec = findRateRecord('label', myEmail) || findRateRecord('label', myBrand) || rates.find(r => r.tier === 'label');
+        const myRec = findRateRecord('label', myEmail) || findRateRecord('label', myBrand);
         const adminCut = myRec ? Number(myRec.commissionPct) : 10;
         const parentAdminRec = myRec && myRec.parentAdmin && myRec.parentAdmin !== 'Swar Films'
             ? findRateRecord('admin', myRec.parentAdmin)
@@ -99,13 +88,10 @@ function getMyDynamicRoyaltyBreakdown(role) {
         };
     }
 
-    // Sub-Label: Combines parent rates internally, displays ONLY a single Platform Service Fee
-    const myRec = findRateRecord('sub_label', myEmail) || findRateRecord('sub_label', myBrand) || rates.find(r => r.tier === 'sub_label');
+    const myRec = findRateRecord('sub_label', myEmail) || findRateRecord('sub_label', myBrand);
     const labelCut = myRec ? Number(myRec.commissionPct) : 10;
-
     const parentLabelRec = myRec && myRec.parentLabel ? findRateRecord('label', myRec.parentLabel) : null;
     const adminCut = parentLabelRec ? Number(parentLabelRec.commissionPct) : 10;
-
     const parentAdminName = (parentLabelRec && parentLabelRec.parentAdmin) || (myRec && myRec.parentAdmin) || '';
     const parentAdminRec = parentAdminName && parentAdminName !== 'Swar Films' ? findRateRecord('admin', parentAdminName) : null;
     const superAdminCut = parentAdminRec ? Number(parentAdminRec.commissionPct) : 10;
@@ -121,49 +107,9 @@ function getMyDynamicRoyaltyBreakdown(role) {
     };
 }
 
-const DEFAULT_PAYOUT_BATCHES = [
-    {
-        id: 'PAY-2026-10-010',
-        period: 'Oct 2026',
-        type: 'Song',
-        usersCount: 231,
-        songsCount: 1420,
-        netAmount: 86085.92,
-        status: 'OPEN',
-        generatedDate: '04 Dec 2026 06:12',
-        generatedBy: 'Swar Films'
-    },
-    {
-        id: 'PAY-2026-09-009',
-        period: 'Sep 2026',
-        type: 'Song',
-        usersCount: 228,
-        songsCount: 1385,
-        netAmount: 88639.79,
-        status: 'OPEN',
-        generatedDate: '04 Nov 2026 01:00',
-        generatedBy: 'Swar Films'
-    },
-    {
-        id: 'PAY-2026-08-008',
-        period: 'Aug 2026',
-        type: 'Song',
-        usersCount: 215,
-        songsCount: 1290,
-        netAmount: 74910.45,
-        status: 'PAID',
-        generatedDate: '05 Oct 2026 11:30',
-        generatedBy: 'Swar Films'
-    }
-];
-
 function getPayoutBatchesList() {
     const saved = localStorage.getItem('swarFilmsPayoutBatchesV1');
-    if (!saved) {
-        localStorage.setItem('swarFilmsPayoutBatchesV1', JSON.stringify(DEFAULT_PAYOUT_BATCHES));
-        return DEFAULT_PAYOUT_BATCHES;
-    }
-    return JSON.parse(saved);
+    return saved ? JSON.parse(saved) : [];
 }
 
 function savePayoutBatchesList(list) {
@@ -182,7 +128,7 @@ function renderPayoutsPage(currentRole) {
     const readyCount = batches.filter(b => b.status === 'READY').length;
     const frozenCount = batches.filter(b => b.status === 'FROZEN').length;
     const paidCount = batches.filter(b => b.status === 'PAID').length;
-    const paidTotalAmount = batches.filter(b => b.status === 'PAID').reduce((sum, b) => sum + b.netAmount, 0);
+    const paidTotalAmount = batches.filter(b => b.status === 'PAID').reduce((sum, b) => sum + (Number(b.netAmount) || 0), 0);
 
     let managedTier = '';
     let configSectionTitle = '';
@@ -204,8 +150,14 @@ function renderPayoutsPage(currentRole) {
 
     const managedAccounts = managedTier ? allRates.filter(r => r.tier === managedTier) : [];
 
+    // Collect available periods from uploaded revenue entries + standard months
+    const revLines = JSON.parse(localStorage.getItem('swarFilmsRevenueLinesV1') || '[]');
+    const uploadedPeriods = [...new Set(revLines.map(r => r.period).filter(Boolean))];
+    const defaultPeriods = ['Dec 2026', 'Nov 2026', 'Oct 2026', 'Sep 2026'];
+    const periodOptions = [...new Set([...uploadedPeriods, ...defaultPeriods])];
+
     const html = `
-        <!-- SINGLE-TIER WHITE-LABELED ROYALTY BANNER (No multi-tier hierarchy leaked) -->
+        <!-- SINGLE-TIER WHITE-LABELED ROYALTY BANNER -->
         ${currentRole !== 'super_admin' ? `
             <div class="bg-gradient-to-r from-[#1e293b] to-[#334155] text-white rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
@@ -277,7 +229,13 @@ function renderPayoutsPage(currentRole) {
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
-                            ${managedAccounts.map(acc => {
+                            ${managedAccounts.length === 0 ? `
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-gray-400">
+                                        Abhi koi account add nahi kiya gaya hai (0 accounts).
+                                    </td>
+                                </tr>
+                            ` : managedAccounts.map(acc => {
                                 const netShare = Math.max(0, 100 - Number(acc.commissionPct));
                                 return `
                                     <tr class="hover:bg-gray-50/70">
@@ -330,7 +288,13 @@ function renderPayoutsPage(currentRole) {
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100 text-[12px]">
-                        ${batches.map(b => `
+                        ${batches.length === 0 ? `
+                            <tr>
+                                <td colspan="9" class="py-12 text-center text-gray-400">
+                                    Abhi koi monthly payout generate nahi kiya gaya hai (0 payouts).
+                                </td>
+                            </tr>
+                        ` : batches.map(b => `
                             <tr class="hover:bg-gray-50/70 transition">
                                 <td class="py-4 px-3 font-mono font-semibold text-[#d63384]">${b.id}</td>
                                 <td class="py-4 px-3 text-gray-700 font-medium">${b.period}</td>
@@ -340,7 +304,7 @@ function renderPayoutsPage(currentRole) {
                                 <td class="py-4 px-3 text-gray-700">${b.usersCount}</td>
                                 <td class="py-4 px-3 text-gray-700">${b.songsCount}</td>
                                 <td class="py-4 px-3 font-bold text-[#10b981]">
-                                    ₹${b.netAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    ₹${Number(b.netAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </td>
                                 <td class="py-4 px-3">
                                     <span class="px-2.5 py-0.5 rounded text-[10px] font-bold ${b.status === 'PAID' ? 'bg-[#198754] text-white' : 'bg-[#6c757d] text-white'}">
@@ -370,43 +334,64 @@ function renderPayoutsPage(currentRole) {
             </div>
         </div>
 
-        <!-- GENERATE PAYOUT MODAL (Super Admin Only) -->
+        <!-- EXACT SAME-TO-SAME "GENERATE MONTHLY PAYOUT" MODAL -->
         ${showGeneratePayoutModal ? `
             <div onclick="closeGeneratePayoutModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
-                    <div class="bg-[#1e62d0] px-6 py-4 flex items-center justify-between text-white">
-                        <div class="font-bold text-base flex items-center gap-2">
-                            <i class="fa-solid fa-calculator"></i>
-                            <span>Generate Monthly Payout</span>
-                        </div>
-                        <button onclick="closeGeneratePayoutModal()" class="text-white/85 hover:text-white text-lg">
+                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+                    <!-- Clean White Header -->
+                    <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-gray-700">Generate Monthly Payout</h3>
+                        <button type="button" onclick="closeGeneratePayoutModal()" class="text-gray-400 hover:text-gray-700 text-xl">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
 
                     <form onsubmit="submitNewPayoutBatch(event)" class="p-6 space-y-4 text-xs">
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Royalty Period *</label>
-                            <select id="genPay_period" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-medium">
-                                <option value="Nov 2026">Nov 2026</option>
-                                <option value="Dec 2026">Dec 2026</option>
-                                <option value="Jan 2027">Jan 2027</option>
+                            <label class="block font-semibold text-gray-600 mb-1.5">Payout Period</label>
+                            <select id="genPay_period" required
+                                class="w-full px-3.5 py-2.5 border-2 border-blue-300 rounded-lg bg-white text-gray-800 text-sm font-medium focus:outline-none focus:border-blue-500">
+                                <option value="">Select Period</option>
+                                ${periodOptions.map(p => `<option value="${p}">${p}</option>`).join('')}
                             </select>
                         </div>
+
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Payout Type *</label>
-                            <select id="genPay_type" required class="w-full px-3 py-2 border border-gray-300 rounded-lg bg-white font-medium">
-                                <option value="Song">Song Royalty</option>
-                                <option value="YouTube Content ID">YouTube Content ID</option>
+                            <label class="block font-semibold text-gray-600 mb-1.5">Revenue Type</label>
+                            <select id="genPay_type" required
+                                class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-800 text-sm font-medium focus:outline-none focus:border-blue-500">
+                                <option value="All Types">All Types</option>
+                                <option value="Other Platforms">Other Platforms (Song)</option>
+                                <option value="YouTube">YouTube</option>
+                                <option value="IPRS">IPRS</option>
                             </select>
                         </div>
-                        <div>
-                            <label class="block font-bold text-gray-700 mb-1">Total Distributable Pool (INR) *</label>
-                            <input type="number" step="0.01" id="genPay_amount" value="94250.00" required class="w-full px-3 py-2 border border-gray-300 rounded-lg font-bold">
+
+                        <!-- Light Yellow Important Info Box -->
+                        <div class="bg-[#fff3cd] border border-[#ffe69c] rounded-lg p-4 text-[#664d03] space-y-1.5 leading-relaxed">
+                            <div class="font-bold flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-info"></i>
+                                <span>Important:</span>
+                                <span class="font-normal">This will calculate user shares based on:</span>
+                            </div>
+                            <ul class="list-disc pl-6 space-y-1 text-[11px]">
+                                <li>Revenue data for the selected period</li>
+                                <li>Current share configuration</li>
+                                <li>PAN verification status (TDS applicable if not verified)</li>
+                            </ul>
                         </div>
-                        <div class="pt-2 flex justify-end gap-2">
-                            <button type="button" onclick="closeGeneratePayoutModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
-                            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1e62d0] text-white font-semibold">Generate Batch</button>
+
+                        <!-- Bottom Cancel & Golden Generate Payout Button -->
+                        <div class="pt-2 flex items-center justify-end gap-2.5">
+                            <button type="button" onclick="closeGeneratePayoutModal()"
+                                class="px-5 py-2.5 rounded-lg bg-[#f8f9fa] hover:bg-gray-200 text-gray-800 font-bold text-sm transition">
+                                Cancel
+                            </button>
+                            <button type="submit"
+                                class="px-5 py-2.5 rounded-lg bg-[#e5a93c] hover:bg-[#d3972c] text-white font-bold text-sm inline-flex items-center gap-2 shadow-xs transition">
+                                <i class="fa-solid fa-calculator"></i>
+                                <span>Generate Payout</span>
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -452,20 +437,41 @@ function closeGeneratePayoutModal() {
 
 function submitNewPayoutBatch(e) {
     e.preventDefault();
-    const list = getPayoutBatchesList();
     const period = document.getElementById('genPay_period').value;
-    const type = document.getElementById('genPay_type').value;
-    const amt = parseFloat(document.getElementById('genPay_amount').value) || 50000;
+    const revType = document.getElementById('genPay_type').value;
+
+    if (!period) {
+        alert('Kripya pehle Payout Period select karein.');
+        return;
+    }
+
+    // Auto-calculate net amount from uploaded Revenue entries for selected period & type
+    const revLines = JSON.parse(localStorage.getItem('swarFilmsRevenueLinesV1') || '[]');
+    const matchingLines = revLines.filter(r => {
+        const periodMatch = (r.period || '').toLowerCase() === period.toLowerCase();
+        const typeMatch = revType === 'All Types' || (r.type || '').toLowerCase() === revType.toLowerCase();
+        return periodMatch && typeMatch;
+    });
+
+    const calculatedPool = matchingLines.reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    const uniqueRefs = new Set(matchingLines.map(r => r.ref).filter(Boolean)).size;
+
+    const users = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
+    const adminsOnly = JSON.parse(localStorage.getItem('swarFilmsAdminsOnly') || '[]');
+    const totalActiveUsers = users.length + adminsOnly.length;
+
+    const list = getPayoutBatchesList();
     const now = new Date();
     const genDate = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
+    const seq = String(list.length + 1).padStart(3, '0');
 
     list.unshift({
-        id: 'PAY-2026-' + String(11 + list.length).padStart(2, '0') + '-' + String(11 + list.length).padStart(3, '0'),
-        period,
-        type,
-        usersCount: 245,
-        songsCount: 1510,
-        netAmount: amt,
+        id: `PAY-${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${seq}`,
+        period: period,
+        type: revType === 'All Types' ? 'Song' : revType,
+        usersCount: totalActiveUsers,
+        songsCount: uniqueRefs,
+        netAmount: Number(calculatedPool.toFixed(2)),
         status: 'OPEN',
         generatedDate: genDate,
         generatedBy: 'Swar Films'
@@ -474,12 +480,13 @@ function submitNewPayoutBatch(e) {
     savePayoutBatchesList(list);
     showGeneratePayoutModal = false;
     renderPayoutsPage(currentUser.role);
+    alert(`✓ Monthly Payout Generated!\n\n• Period: ${period}\n• Revenue Type: ${revType}\n• Matched Revenue Entries: ${matchingLines.length}\n• Net Calculated Pool: ₹${calculatedPool.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
 }
 
 function viewPayoutBatchDetails(batchId) {
     const b = getPayoutBatchesList().find(x => x.id === batchId);
     if (!b) return;
-    alert(`Payout Batch Summary\n\n• Reference: ${b.id}\n• Period: ${b.period}\n• Net Distributable Amount: ₹${b.netAmount.toLocaleString('en-IN')}\n• Status: ${b.status}`);
+    alert(`Payout Batch Summary\n\n• Reference: ${b.id}\n• Period: ${b.period}\n• Type: ${b.type}\n• Users: ${b.usersCount} | Songs: ${b.songsCount}\n• Net Distributable Amount: ₹${Number(b.netAmount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\n• Status: ${b.status}`);
 }
 
 function downloadPayoutBatchCSV(batchId) {
