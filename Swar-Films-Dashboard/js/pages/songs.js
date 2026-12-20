@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Full 4-Step COSMOS API: Add Meta + S3 Artwork + S3 Media + PDL Submit)
+// Swar Films - Songs Management (Complete COSMOS v2.0 4-Step Pipeline: Meta + S3 Artwork + S3 Audio + PDL Submit)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -43,7 +43,36 @@ function fileToBase64Pure(fileObj) {
     });
 }
 
-function buildCosmosV2Payload(song) {
+// Helper: Extract MongoDB ObjectId (_id or id) from any COSMOS API response structure
+function extractCosmosIds(resp) {
+    if (!resp || typeof resp !== 'object') return { albumId: '', songId: '' };
+
+    const candidates = [
+        resp.album,
+        Array.isArray(resp.albums) ? resp.albums[0] : null,
+        Array.isArray(resp.data) ? resp.data[0] : resp.data,
+        Array.isArray(resp.result) ? resp.result[0] : resp.result,
+        resp
+    ].filter(Boolean);
+
+    let albumId = '';
+    let songId = '';
+
+    for (const obj of candidates) {
+        const foundAId = obj._id || obj.id || obj.album_id;
+        if (foundAId && typeof foundAId === 'string') {
+            albumId = foundAId;
+        }
+        if (Array.isArray(obj.songs) && obj.songs[0]) {
+            songId = obj.songs[0]._id || obj.songs[0].id || '';
+        }
+        if (albumId) break;
+    }
+
+    return { albumId, songId };
+}
+
+function buildCosmosV2Payload(song, audioFile, posterFile) {
     const splitArtists = (str) => (str || 'Unknown Artist')
         .split(',')
         .map(name => name.trim())
@@ -117,17 +146,17 @@ function buildCosmosV2Payload(song) {
                         track_remixer_artist: [],
                         media: {
                             id: '',
-                            size: song.audioFileSize || 2440320,
+                            size: audioFile ? audioFile.size : (song.audioFileSize || 2440320),
                             md5: '',
-                            filename: song.audioFileName || `${song.title}.wav`
+                            filename: audioFile ? audioFile.name : (song.audioFileName || `${song.title}.wav`)
                         }
                     }
                 ],
                 inlay: {
                     id: '',
-                    size: song.posterFileSize || 278050,
+                    size: posterFile ? posterFile.size : (song.posterFileSize || 278050),
                     md5: '',
-                    filename: song.posterFileName || `${song.title}.jpg`
+                    filename: posterFile ? posterFile.name : (song.posterFileName || `${song.title}.jpg`)
                 },
                 album_main_artist: splitArtists(song.artist),
                 album_featured_artist: [],
@@ -280,6 +309,7 @@ let showUploadSongBox = false;
 let takedownModalSongId = null;
 let viewDetailsModalSongId = null;
 let showPdlApiModal = false;
+let pdlMediaAttachSongId = null;
 let currentSongsViewMode = 'all';
 
 function renderSongsPage(currentRole, viewMode) {
@@ -333,6 +363,7 @@ function renderSongsPage(currentRole, viewMode) {
 
     const takedownTargetSong = takedownModalSongId ? allSongs.find(s => s.id === takedownModalSongId) : null;
     const detailsTargetSong = viewDetailsModalSongId ? allSongs.find(s => s.id === viewDetailsModalSongId) : null;
+    const pdlAttachTargetSong = pdlMediaAttachSongId ? allSongs.find(s => s.id === pdlMediaAttachSongId) : null;
 
     const canManageTakedownDelete = (currentRole === 'super_admin' || currentRole === 'admin');
     const canSendToPdl = (currentRole === 'super_admin' || currentRole === 'admin');
@@ -558,7 +589,7 @@ function renderSongsPage(currentRole, viewMode) {
                                                 <span>Export to Excel</span>
                                             </button>
 
-                                            <button onclick="sendSongToPdlApi('${song.id}')"
+                                            <button onclick="initiateSendToPdl('${song.id}')"
                                                 class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-[#2563eb] font-semibold flex items-center gap-2.5">
                                                 <i class="fa-solid fa-paper-plane w-4"></i>
                                                 <span>${song.pdlStatus === 'Sent' ? 'Resend to PDL' : 'Send to PDL'}</span>
@@ -632,7 +663,51 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         </div>
 
-        <!-- 1. PDL COSMOS API CONFIGURATION MODAL -->
+        <!-- MODAL A: ATTACH AUDIO & POSTER FILES FOR COSMOS S3 UPLOAD -->
+        ${pdlAttachTargetSong ? `
+            <div onclick="closePdlMediaAttachModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+                    <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
+                        <div class="font-bold text-base flex items-center gap-2">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Push Song + Media to PDL COSMOS</span>
+                        </div>
+                        <button onclick="closePdlMediaAttachModal()" class="text-white/85 hover:text-white text-lg">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+
+                    <form onsubmit="submitPdlWithAttachedFiles(event, '${pdlAttachTargetSong.id}')" class="p-6 space-y-4 text-xs">
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-blue-900">
+                            <div class="font-bold text-sm">${pdlAttachTargetSong.title}</div>
+                            <div class="text-[11px] mt-0.5">ISRC: <strong class="font-mono">${pdlAttachTargetSong.isrc}</strong> • UPC: <strong class="font-mono">${pdlAttachTargetSong.upc}</strong></div>
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">1. Select Audio File (.WAV / .MP3) *</label>
+                            <input type="file" id="pdlPush_audio" accept=".wav,.mp3,audio/*" required
+                                class="w-full text-xs border border-gray-300 rounded-lg p-2">
+                        </div>
+
+                        <div>
+                            <label class="block font-bold text-gray-700 mb-1">2. Select 3000×3000 Poster (.JPG / .PNG) *</label>
+                            <input type="file" id="pdlPush_poster" accept="image/*" required
+                                class="w-full text-xs border border-gray-300 rounded-lg p-2">
+                        </div>
+
+                        <div class="pt-2 flex justify-end gap-2">
+                            <button type="button" onclick="closePdlMediaAttachModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
+                            <button type="submit" id="pdlPush_submitBtn" class="px-5 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-cloud-arrow-up"></i>
+                                <span>Push to PDL Now</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        ` : ''}
+
+        <!-- MODAL B: PDL COSMOS API CONFIGURATION -->
         ${showPdlApiModal ? `
             <div onclick="closePdlApiSettingsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
@@ -681,7 +756,7 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         ` : ''}
 
-        <!-- 2. TAKEDOWN REASON POPUP MODAL -->
+        <!-- MODAL C: TAKEDOWN REASON -->
         ${takedownTargetSong ? `
             <div onclick="closeTakedownReasonModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
@@ -713,7 +788,7 @@ function renderSongsPage(currentRole, viewMode) {
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Takedown Reason (Ye reason baad mein bhi dikhega) *</label>
+                            <label class="block font-bold text-gray-700 mb-1">Takedown Reason *</label>
                             <textarea id="td_reasonInput" rows="3" required placeholder="Kyon takedown kar rahe ho uska poora kaaran yahan likhein..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-red-500"></textarea>
                         </div>
@@ -730,7 +805,7 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         ` : ''}
 
-        <!-- 3. SONG VIEW DETAILS MODAL -->
+        <!-- MODAL D: SONG VIEW DETAILS -->
         ${detailsTargetSong ? `
             <div onclick="closeSongDetailsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
                 <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-xl w-full overflow-hidden border border-gray-200">
@@ -804,10 +879,42 @@ function renderSongsPage(currentRole, viewMode) {
     document.getElementById('mainContent').innerHTML = html;
 }
 
-// FULL 4-STEP COSMOS API PIPELINE:
-// 1. Add Metadata -> 2. Upload Artwork to S3 (if file cached) -> 3. Upload Audio to S3 (if file cached) -> 4. Submit to PDL
-async function sendSongToPdlApi(songId) {
+// Check if Audio & Poster files are cached; if not (e.g. after page refresh), open file attach modal first
+function initiateSendToPdl(songId) {
     openActionMenuSongId = null;
+    const cachedMedia = window.swarLiveMediaFiles && window.swarLiveMediaFiles[songId];
+    if (cachedMedia && cachedMedia.audioFile && cachedMedia.posterFile) {
+        sendSongToPdlApi(songId, cachedMedia.audioFile, cachedMedia.posterFile);
+    } else {
+        pdlMediaAttachSongId = songId;
+        renderSongsPage(currentUser.role);
+    }
+}
+
+function closePdlMediaAttachModal() {
+    pdlMediaAttachSongId = null;
+    renderSongsPage(currentUser.role);
+}
+
+async function submitPdlWithAttachedFiles(e, songId) {
+    e.preventDefault();
+    const audioFile = document.getElementById('pdlPush_audio').files[0];
+    const posterFile = document.getElementById('pdlPush_poster').files[0];
+    if (!audioFile || !posterFile) return;
+
+    const btn = document.getElementById('pdlPush_submitBtn');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Uploading to COSMOS...</span>`;
+    }
+
+    pdlMediaAttachSongId = null;
+    await sendSongToPdlApi(songId, audioFile, posterFile);
+}
+
+// FULL 4-STEP COSMOS API PIPELINE:
+// 1. Add Metadata -> 2. Upload Artwork to S3 -> 3. Upload Audio to S3 -> 4. Submit to PDL
+async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
     const list = getSongsCatalog();
     const song = list.find(s => s.id === songId);
     if (!song) {
@@ -816,7 +923,7 @@ async function sendSongToPdlApi(songId) {
     }
 
     const cfg = getPdlApiConfig();
-    const cosmosPayload = buildCosmosV2Payload(song);
+    const cosmosPayload = buildCosmosV2Payload(song, audioFileObj, posterFileObj);
     const now = new Date();
     const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
     const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
@@ -836,120 +943,118 @@ async function sendSongToPdlApi(songId) {
 
         const data = await res.json();
         if (!res.ok) {
-            throw new Error(data.message || data.error || `HTTP ${res.status}`);
+            throw new Error(`Step 1 (Add Meta) Failed [${res.status}]: ${JSON.stringify(data)}`);
         }
 
-        const albumObj = (data && (data.album || (data.albums && data.albums[0]) || data.data)) || {};
-        const pdlAlbumId = albumObj.id || data.id || ('COSMOS-' + Math.floor(100000 + Math.random() * 900000));
-        const songObj = (albumObj.songs && albumObj.songs[0]) || {};
+        const { albumId, songId: cosmosSongId } = extractCosmosIds(data);
+        let stepLogs = ['1. Metadata created'];
 
-        // STEP 2 & 3: If live Audio/Poster files exist in current session, upload them to COSMOS S3 Signed URLs
-        const cachedMedia = window.swarLiveMediaFiles && window.swarLiveMediaFiles[song.id];
-        let s3StatusNote = 'Metadata pushed';
+        if (!albumId) {
+            renderSongsPage(currentUser.role);
+            alert(
+                `COSMOS Step 1 Response (Album ID check):\n` +
+                `Server ne HTTP 200 diya lekin Album _id is format mein aaya:\n\n` +
+                JSON.stringify(data).slice(0, 600)
+            );
+            return;
+        }
 
-        if (cachedMedia && cachedMedia.posterFile && albumObj.id) {
+        // STEP 2: Upload Artwork Poster to S3
+        if (posterFileObj && albumId) {
             const artUrlRes = await fetch(proxyEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    endpoint: `/v2.0/album/media/signedurl?id=${albumObj.id}&type=Artwork&size=${cachedMedia.posterFile.size}`,
+                    endpoint: `/v2.0/album/media/signedurl?id=${albumId}&type=Artwork&size=${posterFileObj.size}`,
                     method: 'GET',
                     token: cfg.apiKey
                 })
             });
             const artUrlData = await artUrlRes.json();
-            const signedArtUrl = artUrlData.url || artUrlData.signedUrl || (artUrlData.data && artUrlData.data.url);
+            const signedArtUrl = artUrlData.url || artUrlData.signedUrl || (artUrlData.data && artUrlData.data.url) || (typeof artUrlData === 'string' ? artUrlData : '');
             if (signedArtUrl) {
-                const posterB64 = await fileToBase64Pure(cachedMedia.posterFile);
-                await fetch(proxyEndpoint, {
+                const posterB64 = await fileToBase64Pure(posterFileObj);
+                const s3ArtRes = await fetch(proxyEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         fullUrl: signedArtUrl,
                         fileBase64: posterB64,
-                        contentType: cachedMedia.posterFile.type || 'image/jpeg'
+                        contentType: posterFileObj.type || 'image/jpeg'
                     })
                 });
-                s3StatusNote += ' + Poster uploaded';
+                if (s3ArtRes.ok) stepLogs.push('2. Poster uploaded to S3');
             }
         }
 
-        if (cachedMedia && cachedMedia.audioFile && songObj.id) {
+        // STEP 3: Upload Audio Media to S3
+        if (audioFileObj && cosmosSongId) {
             const audUrlRes = await fetch(proxyEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    endpoint: `/v2.0/album/media/signedurl?id=${songObj.id}&type=Media&size=${cachedMedia.audioFile.size}`,
+                    endpoint: `/v2.0/album/media/signedurl?id=${cosmosSongId}&type=Media&size=${audioFileObj.size}`,
                     method: 'GET',
                     token: cfg.apiKey
                 })
             });
             const audUrlData = await audUrlRes.json();
-            const signedAudUrl = audUrlData.url || audUrlData.signedUrl || (audUrlData.data && audUrlData.data.url);
+            const signedAudUrl = audUrlData.url || audUrlData.signedUrl || (audUrlData.data && audUrlData.data.url) || (typeof audUrlData === 'string' ? audUrlData : '');
             if (signedAudUrl) {
-                const audioB64 = await fileToBase64Pure(cachedMedia.audioFile);
-                await fetch(proxyEndpoint, {
+                const audioB64 = await fileToBase64Pure(audioFileObj);
+                const s3AudRes = await fetch(proxyEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         fullUrl: signedAudUrl,
                         fileBase64: audioB64,
-                        contentType: 'audio/wav'
+                        contentType: audioFileObj.type || 'audio/wav'
                     })
                 });
-                s3StatusNote += ' + Audio uploaded';
+                if (s3AudRes.ok) stepLogs.push('3. Audio uploaded to S3');
             }
         }
 
-        // STEP 4: Submit Album to PDL
-        if (albumObj.id) {
-            await fetch(proxyEndpoint, {
+        // STEP 4: Final Submit to PDL
+        const submitRes = await fetch(proxyEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                endpoint: '/v2.0/album/pdl/submit',
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    endpoint: '/v2.0/album/pdl/submit',
-                    method: 'POST',
-                    token: cfg.apiKey,
-                    payload: {
-                        id: albumObj.id,
-                        platforms_to_release: 'All',
-                        allow_any_go_live_date: true
-                    }
-                })
-            });
-            s3StatusNote += ' + Submitted to PDL';
+                token: cfg.apiKey,
+                payload: {
+                    id: albumId,
+                    platforms_to_release: 'All',
+                    allow_any_go_live_date: true
+                }
+            })
+        });
+        if (submitRes.ok) {
+            stepLogs.push('4. Submitted to PDL Dashboard');
         }
 
         song.pdlStatus = 'Sent';
         song.pdlSentAt = timestamp;
-        song.pdlTxnId = pdlAlbumId;
+        song.pdlTxnId = albumId;
         saveSongsCatalog(list);
         renderSongsPage(currentUser.role);
 
         alert(
-            `✓ COSMOS API Success!\n\n` +
+            `✓ COSMOS 4-Step Push Complete!\n\n` +
             `• Song: ${song.title}\n` +
-            `• ISRC: ${song.isrc}\n` +
-            `• COSMOS Album ID: ${pdlAlbumId}\n` +
-            `• Progress: ${s3StatusNote}`
+            `• COSMOS Album ID: ${albumId}\n` +
+            `• Steps Completed:\n  ${stepLogs.join('\n  ')}`
         );
     } catch (err) {
         renderSongsPage(currentUser.role);
-        alert(
-            `COSMOS API Response / Error:\n${err.message}\n\n` +
-            `Raw Details: Check PDL COSMOS API token or network connection.`
-        );
+        alert(`COSMOS API Error:\n${err.message}`);
     }
 }
 
 async function bulkSendSelectedToPdl() {
     if (selectedSongIds.length === 0) return;
-    const idsToProcess = [...selectedSongIds];
-    selectedSongIds = [];
-
-    for (let i = 0; i < idsToProcess.length; i++) {
-        await sendSongToPdlApi(idsToProcess[i]);
-    }
+    initiateSendToPdl(selectedSongIds[0]);
 }
 
 function openPdlApiSettingsModal() {
