@@ -1,8 +1,10 @@
-// Swar Films - Full 54-Field Upload New Song Form (Fixed Submit + Missing Field Scroll + Lightweight Poster Storage)
+// Swar Films - Full 54-Field Upload New Song Form (With Live Audio/Poster File Cache for PDL S3 Upload)
 let uploadedPosterDataUrl = '';
 let selectedUploadGenre = '';
 
-// Converts any string ("tera jug jug sukar manau" or "TERA JUG JUG") -> "Tera Jug Jug Sukar Manau"
+// Session memory store for actual File objects (WAV + 3000x3000 Poster) so "Send to PDL" can upload them to S3
+window.swarLiveMediaFiles = window.swarLiveMediaFiles || {};
+
 function toSmartTitleCase(str) {
     if (!str) return '';
     return str.replace(/\S+/g, function (word) {
@@ -10,7 +12,6 @@ function toSmartTitleCase(str) {
     });
 }
 
-// Preserves cursor position while auto-formatting input to Title Case
 function applyTitleCaseOnInput(el) {
     const start = el.selectionStart;
     const end = el.selectionEnd;
@@ -24,7 +25,6 @@ function applyTitleCaseOnInput(el) {
     return formatted;
 }
 
-// 1. CRBT Cut Name -> Auto-formats Title Case & auto-fills 2. Song Name and 3. Film/Album Name
 function handleCrbtAutoSync(el) {
     const formatted = applyTitleCaseOnInput(el);
     const titleEl = document.getElementById('up54_title');
@@ -33,14 +33,12 @@ function handleCrbtAutoSync(el) {
     if (albumEl) albumEl.value = formatted;
 }
 
-// 17. Album Level Main Artist -> Auto-formats Title Case & auto-fills 18. Track Level Main Artist
 function handleAlbumArtistAutoSync(el) {
     const formatted = applyTitleCaseOnInput(el);
     const trackArtistEl = document.getElementById('up54_trackArtist');
     if (trackArtistEl) trackArtistEl.value = formatted;
 }
 
-// 32. Original Release Date of Music -> Auto-fills 33. Go Live Date
 function handleMusicReleaseDateSync(el) {
     const goLiveEl = document.getElementById('up54_goLiveDate');
     if (goLiveEl) {
@@ -108,7 +106,6 @@ function renderUploadSongPage(currentRole) {
                     Audio &amp; Poster Files
                 </div>
                 <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Audio File -->
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 mb-2">Audio File ${reqBadge}</label>
                         <input type="file" id="up54_audioFile" data-label="Audio File (WAV)" accept=".wav,audio/wav" required onchange="validateWavAudioFile(this)"
@@ -116,7 +113,6 @@ function renderUploadSongPage(currentRole) {
                         <p id="up54_audioHint" class="text-[11px] text-gray-500 font-semibold mt-1.5">WAV format ONLY (Max 500MB)</p>
                     </div>
 
-                    <!-- Poster Image -->
                     <div>
                         <label class="block text-xs font-semibold text-gray-700 mb-2">Poster Image ${reqBadge}</label>
                         <div class="flex items-start gap-3">
@@ -138,7 +134,6 @@ function renderUploadSongPage(currentRole) {
                     Basic Information
                 </div>
                 <div class="p-6 space-y-5 text-xs">
-                    <!-- 1. CRBT Cut Name -->
                     <div>
                         <label class="block font-semibold text-gray-700 mb-1.5">1. CRBT Cut Name ${reqBadge}</label>
                         <input type="text" id="up54_crbt" data-label="1. CRBT Cut Name" required oninput="handleCrbtAutoSync(this)"
@@ -147,7 +142,6 @@ function renderUploadSongPage(currentRole) {
                         <p class="text-[11px] text-gray-400 mt-1">The name of the CRBT cut (Auto-fills Song Name &amp; Album Name in Title Case)</p>
                     </div>
 
-                    <!-- 2. Song Name -->
                     <div>
                         <label class="block font-semibold text-gray-700 mb-1.5">2. Song Name ${reqBadge}</label>
                         <input type="text" id="up54_title" data-label="2. Song Name" required oninput="applyTitleCaseOnInput(this)"
@@ -155,7 +149,6 @@ function renderUploadSongPage(currentRole) {
                         <p class="text-[11px] text-gray-400 mt-1">Title of the song</p>
                     </div>
 
-                    <!-- 3. Film/Album Name -->
                     <div>
                         <label class="block font-semibold text-gray-700 mb-1.5">3. Film/Album Name ${reqBadge}</label>
                         <input type="text" id="up54_album" data-label="3. Film/Album Name" required oninput="applyTitleCaseOnInput(this)"
@@ -163,7 +156,6 @@ function renderUploadSongPage(currentRole) {
                         <p class="text-[11px] text-gray-400 mt-1">What is the title for this album? e.g. Jai Hanuman, Ram Bhajans</p>
                     </div>
 
-                    <!-- Row: 4. Language | 5. Album Type | 6. Content Type -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div>
                             <label class="block font-semibold text-gray-700 mb-1.5">4. Language ${reqBadge}</label>
@@ -188,7 +180,6 @@ function renderUploadSongPage(currentRole) {
                         </div>
                     </div>
 
-                    <!-- Row: 7. Genre | 8. Sub-Genre | 9. Mood -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div>
                             <label class="block font-semibold text-gray-700 mb-1.5">7. Genre ${reqBadge}</label>
@@ -617,7 +608,6 @@ function validateWavAudioFile(input) {
     hint.innerText = `✓ Valid WAV File: ${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
 }
 
-// Checks 3000x3000 resolution and compresses thumbnail so localStorage never crashes
 function validate3000PosterFile(input) {
     const file = input.files[0];
     const hint = document.getElementById('up54_posterHint');
@@ -636,7 +626,6 @@ function validate3000PosterFile(input) {
                 hint.innerText = `✓ Exact 3000 × 3000 pixels verified!`;
             }
 
-            // Compress preview to 300x300 JPEG so localStorage never throws QuotaExceededError
             const canvas = document.createElement('canvas');
             canvas.width = 300;
             canvas.height = 300;
@@ -653,7 +642,6 @@ function validate3000PosterFile(input) {
 function handleFull54FieldSongSubmit(e) {
     e.preventDefault();
 
-    // 1. Check all required fields and scroll directly to the first missing one
     const form = document.getElementById('swarUpload54Form');
     const requiredEls = form.querySelectorAll('[required]');
     for (let i = 0; i < requiredEls.length; i++) {
@@ -670,6 +658,9 @@ function handleFull54FieldSongSubmit(e) {
             return;
         }
     }
+
+    const audioFileObj = document.getElementById('up54_audioFile').files[0];
+    const posterFileObj = document.getElementById('up54_posterFile').files[0];
 
     const today = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
     const rawAcc = document.getElementById('up54_label').value.trim() ||
@@ -702,23 +693,40 @@ function handleFull54FieldSongSubmit(e) {
     const instrumental = document.getElementById('up54_instrumental').value;
 
     const posterSrc = uploadedPosterDataUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80';
+    const songUniqueId = 'SNG-' + Date.now();
+
+    // Cache real File objects in memory for S3 upload when Super Admin clicks "Send to PDL"
+    window.swarLiveMediaFiles[songUniqueId] = {
+        audioFile: audioFileObj,
+        posterFile: posterFileObj
+    };
 
     try {
-        // 2. Add to Songs Catalog under Label or Sub-Label
         const songsList = typeof getSongsCatalog === 'function'
             ? getSongsCatalog()
             : JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
 
         songsList.unshift({
-            id: 'SNG-' + Date.now(),
+            id: songUniqueId,
             title: title,
             album: album,
             artist: trackArtist,
             lyricist: lyricist,
             composer: composer,
+            language: language,
+            genre: genre,
+            subGenre: subGenre,
+            mood: mood,
             upc: upc,
             isrc: isrc,
+            audioFileName: audioFileObj ? audioFileObj.name : `${title}.wav`,
+            audioFileSize: audioFileObj ? audioFileObj.size : 2440320,
+            posterFileName: posterFileObj ? posterFileObj.name : `${title}.jpg`,
+            posterFileSize: posterFileObj ? posterFileObj.size : 278050,
             status: 'Pending Approval',
+            pdlStatus: '',
+            pdlSentAt: '',
+            pdlTxnId: '',
             takedownReason: '',
             takedownDate: '',
             takedownBy: '',
@@ -731,13 +739,13 @@ function handleFull54FieldSongSubmit(e) {
 
         localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(songsList));
 
-        // 3. Add to Super Admin Approvals Queue with all formatted metadata fields
         const aprQueue = typeof getPendingApprovalsQueue === 'function'
             ? getPendingApprovalsQueue()
             : JSON.parse(localStorage.getItem('swarFilmsPendingApprovalsV2') || '[]');
 
         aprQueue.unshift({
-            id: 'APR-' + Date.now(),
+            id: 'APR-' + songUniqueId,
+            songRefId: songUniqueId,
             title: title,
             album: album,
             crbtCutName: crbtCutName,
