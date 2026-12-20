@@ -1,8 +1,7 @@
-// Swar Films - Full 54-Field Upload New Song Form (With Live Audio/Poster File Cache for PDL S3 Upload)
+// Swar Films - Full 54-Field Upload New Song Form (Saves All 54 Fields for Super Admin Edit in View Details)
 let uploadedPosterDataUrl = '';
 let selectedUploadGenre = '';
 
-// Session memory store for actual File objects (WAV + 3000x3000 Poster) so "Send to PDL" can upload them to S3
 window.swarLiveMediaFiles = window.swarLiveMediaFiles || {};
 
 function toSmartTitleCase(str) {
@@ -677,25 +676,62 @@ function handleFull54FieldSongSubmit(e) {
     const genre = document.getElementById('up54_genre').value;
     const subGenre = document.getElementById('up54_subGenre').value;
     const mood = document.getElementById('up54_mood').value;
+    const description = document.getElementById('up54_desc').value.trim();
     const upc = document.getElementById('up54_upc').value.trim() || '-';
     const isrc = document.getElementById('up54_isrc').value.trim() || '-';
 
+    const iprsLabel = document.getElementById('up54_iprsLabel').value;
+    const ipiLabel = document.getElementById('up54_ipiLabel').value.trim();
+    const publisher = toSmartTitleCase(document.getElementById('up54_publisher').value.trim()) || accountName;
+
     const albumArtist = toSmartTitleCase(document.getElementById('up54_albumArtist').value.trim());
     const trackArtist = toSmartTitleCase(document.getElementById('up54_trackArtist').value.trim()) || albumArtist;
-    const featArtist = toSmartTitleCase(document.getElementById('up54_featArtist').value.trim()) || '-';
-    const composer = toSmartTitleCase(document.getElementById('up54_composer').value.trim());
-    const lyricist = toSmartTitleCase(document.getElementById('up54_lyricist').value.trim());
+    const featArtist = toSmartTitleCase(document.getElementById('up54_featArtist').value.trim());
+    const remixer = toSmartTitleCase(document.getElementById('up54_remixer').value.trim());
 
+    const composer = toSmartTitleCase(document.getElementById('up54_composer').value.trim());
+    const iprsComposer = document.getElementById('up54_iprsComposer').value;
+    const ipiComposer = document.getElementById('up54_ipiComposer').value.trim();
+    const lyricist = toSmartTitleCase(document.getElementById('up54_lyricist').value.trim());
+    const ipiLyricist = document.getElementById('up54_ipiLyricist').value.trim();
+    const iprsLyricist = document.getElementById('up54_iprsLyricist').value;
+
+    const dolbyIsrc = document.getElementById('up54_dolbyIsrc').value.trim();
+    const trackNo = document.getElementById('up54_trackNo').value || '1';
+    const duration = document.getElementById('up54_duration').value.trim();
+    const crbtTime = document.getElementById('up54_crbtTime').value.trim() || '00:00:05';
+
+    const movieReleaseDate = document.getElementById('up54_movieReleaseDate').value;
+    const musicReleaseDate = document.getElementById('up54_musicReleaseDate').value;
     const goLiveDate = document.getElementById('up54_goLiveDate').value;
+    const releaseTime = document.getElementById('up54_releaseTime').value.trim();
+    const expiryDate = document.getElementById('up54_expiryDate').value || '2050-12-31';
+
     const cLine = toSmartTitleCase(document.getElementById('up54_cLine').value.trim());
     const pLine = toSmartTitleCase(document.getElementById('up54_pLine').value.trim());
+    const filmBanner = toSmartTitleCase(document.getElementById('up54_filmBanner').value.trim());
+    const filmDirector = toSmartTitleCase(document.getElementById('up54_filmDirector').value.trim());
+    const filmProducer = toSmartTitleCase(document.getElementById('up54_filmProducer').value.trim());
+    const filmCast = toSmartTitleCase(document.getElementById('up54_filmCast').value.trim());
+
     const parental = document.getElementById('up54_parental').value;
     const instrumental = document.getElementById('up54_instrumental').value;
+
+    const spMain = document.getElementById('up54_spMain').value.trim();
+    const spFeat = document.getElementById('up54_spFeat').value.trim();
+    const apMain = document.getElementById('up54_apMain').value.trim();
+    const apRemixer = document.getElementById('up54_apRemixer').value.trim();
+    const apComposer = document.getElementById('up54_apComposer').value.trim();
+    const apLyricist = document.getElementById('up54_apLyricist').value.trim();
+    const apProducer = document.getElementById('up54_apProducer').value.trim();
+    const apDirector = document.getElementById('up54_apDirector').value.trim();
+    const apStarcast = document.getElementById('up54_apStarcast').value.trim();
+    const fbLink = document.getElementById('up54_fbLink').value.trim();
+    const igLink = document.getElementById('up54_igLink').value.trim();
 
     const posterSrc = uploadedPosterDataUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80';
     const songUniqueId = 'SNG-' + Date.now();
 
-    // Cache real File objects in memory for S3 upload when Super Admin clicks "Send to PDL"
     window.swarLiveMediaFiles[songUniqueId] = {
         audioFile: audioFileObj,
         posterFile: posterFileObj
@@ -708,17 +744,60 @@ function handleFull54FieldSongSubmit(e) {
 
         songsList.unshift({
             id: songUniqueId,
-            title: title,
-            album: album,
+            crbtCutName,
+            title,
+            album,
+            language,
+            albumType,
+            contentType,
+            genre,
+            subGenre,
+            mood,
+            description,
+            upc,
+            isrc,
+            uploadedBy: accountName,
+            iprsLabel,
+            ipiLabel,
+            publisher,
+            albumArtist,
             artist: trackArtist,
-            lyricist: lyricist,
-            composer: composer,
-            language: language,
-            genre: genre,
-            subGenre: subGenre,
-            mood: mood,
-            upc: upc,
-            isrc: isrc,
+            featArtist,
+            remixer,
+            composer,
+            iprsComposer,
+            ipiComposer,
+            lyricist,
+            ipiLyricist,
+            iprsLyricist,
+            dolbyIsrc,
+            trackNo,
+            duration,
+            crbtTime,
+            movieReleaseDate,
+            musicReleaseDate,
+            goLiveDate,
+            releaseTime,
+            expiryDate,
+            cLine,
+            pLine,
+            filmBanner,
+            filmDirector,
+            filmProducer,
+            filmCast,
+            parental,
+            instrumental,
+            spMain,
+            spFeat,
+            apMain,
+            apRemixer,
+            apComposer,
+            apLyricist,
+            apProducer,
+            apDirector,
+            apStarcast,
+            fbLink,
+            igLink,
             audioFileName: audioFileObj ? audioFileObj.name : `${title}.wav`,
             audioFileSize: audioFileObj ? audioFileObj.size : 2440320,
             posterFileName: posterFileObj ? posterFileObj.name : `${title}.jpg`,
@@ -731,7 +810,6 @@ function handleFull54FieldSongSubmit(e) {
             takedownDate: '',
             takedownBy: '',
             uploadedDate: today,
-            uploadedBy: accountName,
             ownerTier: currentUser.role === 'sub_label' ? 'sub_label' : 'label',
             parentLabel: currentUser.role === 'label' ? accountName : 'Swar Films Originals',
             coverUrl: posterSrc
@@ -746,29 +824,29 @@ function handleFull54FieldSongSubmit(e) {
         aprQueue.unshift({
             id: 'APR-' + songUniqueId,
             songRefId: songUniqueId,
-            title: title,
-            album: album,
-            crbtCutName: crbtCutName,
-            language: language,
-            albumType: albumType,
-            contentType: contentType,
-            genre: genre,
-            subGenre: subGenre,
-            mood: mood,
+            title,
+            album,
+            crbtCutName,
+            language,
+            albumType,
+            contentType,
+            genre,
+            subGenre,
+            mood,
             mainArtistAlbum: albumArtist,
             mainArtistTrack: trackArtist,
-            featuringArtist: featArtist,
-            composer: composer,
-            lyricist: lyricist,
+            featuringArtist: featArtist || '-',
+            composer,
+            lyricist,
             label: accountName,
             uploadedByEmail: currentUser.email,
-            isrc: isrc,
-            upc: upc,
+            isrc,
+            upc,
             parentalAdvisory: parental,
             isInstrumental: instrumental,
-            goLiveDate: goLiveDate,
-            cLine: cLine,
-            pLine: pLine,
+            goLiveDate,
+            cLine,
+            pLine,
             submittedDate: today,
             daysAgoText: '0 days ago',
             isOverdue: false,
