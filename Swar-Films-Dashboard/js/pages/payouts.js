@@ -1,16 +1,16 @@
-// Swar Films - Payout Management (Dynamic Per-Account Commission % across Super Admin -> Admin -> Label -> Sub-Label)
+// Swar Films - Payout Management (White-Labeled Single Platform Fee View — Hides Multi-Tier Upline Chain)
 const DEFAULT_COMMISSION_RATES = [
-    // Super Admin -> Individual Admins (Har Admin ka alag %)
+    // Super Admin -> Individual Admins
     { id: 'COM-101', tier: 'admin', accountName: 'Swar Haryana Division', email: 'haryana@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 5 },
     { id: 'COM-102', tier: 'admin', accountName: 'Raj Cine Vision Production', email: 'rajcinevision@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 10 },
     { id: 'COM-103', tier: 'admin', accountName: 'Desi Folk Network', email: 'desifolk@swarfilms.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 15 },
 
-    // Admin -> Individual Labels (Har Label ka alag %)
+    // Admin -> Individual Labels
     { id: 'COM-201', tier: 'label', accountName: 'Swar Films Originals', email: 'originals@swarfilms.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: '', commissionPct: 10 },
     { id: 'COM-202', tier: 'label', accountName: 'YK Music Group', email: 'yogipradeep5@gmail.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 5 },
     { id: 'COM-203', tier: 'label', accountName: 'Aby Production', email: 'yogeshpanchalofficial@gmail.com', parentAdmin: 'Swar Films', parentLabel: '', commissionPct: 15 },
 
-    // Label -> Individual Sub-Labels (Har Sub-Label ka alag %)
+    // Label -> Individual Sub-Labels
     { id: 'COM-301', tier: 'sub_label', accountName: 'Yuraj Pandat', email: 'yurajpandat0052@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'Swar Films Originals', commissionPct: 5 },
     { id: 'COM-302', tier: 'sub_label', accountName: 'Kushal Yadav Official', email: 'yadavkushu223@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'Swar Films Originals', commissionPct: 15 },
     { id: 'COM-303', tier: 'sub_label', accountName: 'Rohtak Folk Studio', email: 'rohtakfolk@gmail.com', parentAdmin: 'Raj Cine Vision Production', parentLabel: 'YK Music Group', commissionPct: 20 }
@@ -20,7 +20,6 @@ function getCommissionRatesList() {
     const saved = localStorage.getItem('swarFilmsCommissionRatesV2');
     let list = saved ? JSON.parse(saved) : [...DEFAULT_COMMISSION_RATES];
 
-    // Auto-sync any new Admin / Label / Sub-Label added in Hierarchy
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
     let changed = !saved;
 
@@ -50,14 +49,14 @@ function saveCommissionRatesList(list) {
     localStorage.setItem('swarFilmsCommissionRatesV2', JSON.stringify(list));
 }
 
-// Helper: Calculate exact dynamic Royalty Share % for the currently logged-in Admin, Label, or Sub-Label
+// Helper: Calculates exact Net Share % while presenting ONLY a single unified Platform Fee (never reveals parent tiers)
 function getMyDynamicRoyaltyBreakdown(role) {
     if (role === 'super_admin') {
         return {
-            accountName: 'Swar Films (Owner)',
+            accountName: 'Swar Films',
             netSharePct: 100,
             totalCutPct: 0,
-            breakdownText: 'Platform Owner — Collects configured commission from all Admins & Direct Labels'
+            breakdownText: 'Direct Platform Account'
         };
     }
 
@@ -72,13 +71,13 @@ function getMyDynamicRoyaltyBreakdown(role) {
 
     if (role === 'admin') {
         const myRec = findRateRecord('admin', myEmail) || findRateRecord('admin', myBrand) || rates.find(r => r.tier === 'admin');
-        const superAdminCut = myRec ? Number(myRec.commissionPct) : 10;
-        const net = Math.max(0, 100 - superAdminCut);
+        const totalCut = myRec ? Number(myRec.commissionPct) : 10;
+        const net = Math.max(0, 100 - totalCut);
         return {
-            accountName: myRec ? myRec.accountName : (currentUser.brand || 'Admin'),
+            accountName: myRec ? myRec.accountName : (currentUser.brand || 'Partner Account'),
             netSharePct: net,
-            totalCutPct: superAdminCut,
-            breakdownText: `Super Admin Fee: ${superAdminCut.toFixed(2)}% | Your Admin Net Share: ${net.toFixed(2)}%`
+            totalCutPct: totalCut,
+            breakdownText: `Platform Service Fee: ${totalCut.toFixed(2)}% | Your Net Royalty Share: ${net.toFixed(2)}%`
         };
     }
 
@@ -92,19 +91,15 @@ function getMyDynamicRoyaltyBreakdown(role) {
         const totalCut = superAdminCut + adminCut;
         const net = Math.max(0, 100 - totalCut);
 
-        const parts = [];
-        if (superAdminCut > 0) parts.push(`Super Admin: ${superAdminCut}%`);
-        parts.push(`Admin Fee: ${adminCut}%`);
-
         return {
-            accountName: myRec ? myRec.accountName : (currentUser.brand || 'Label'),
+            accountName: myRec ? myRec.accountName : (currentUser.brand || 'Label Account'),
             netSharePct: net,
             totalCutPct: totalCut,
-            breakdownText: `${parts.join(' + ')} = ${totalCut.toFixed(2)}% Total Deduction | Your Label Net Share: ${net.toFixed(2)}%`
+            breakdownText: `Platform Service Fee: ${totalCut.toFixed(2)}% | Your Net Royalty Share: ${net.toFixed(2)}%`
         };
     }
 
-    // Sub-Label: Combines its specific Label's %, its specific Admin's %, and Super Admin's %
+    // Sub-Label: Combines parent rates internally, displays ONLY a single Platform Service Fee
     const myRec = findRateRecord('sub_label', myEmail) || findRateRecord('sub_label', myBrand) || rates.find(r => r.tier === 'sub_label');
     const labelCut = myRec ? Number(myRec.commissionPct) : 10;
 
@@ -119,10 +114,10 @@ function getMyDynamicRoyaltyBreakdown(role) {
     const net = Math.max(0, 100 - totalCut);
 
     return {
-        accountName: myRec ? myRec.accountName : (currentUser.brand || 'Sub-Label'),
+        accountName: myRec ? myRec.accountName : (currentUser.brand || 'Partner Account'),
         netSharePct: net,
         totalCutPct: totalCut,
-        breakdownText: `Super Admin (${superAdminCut}%) + Admin (${adminCut}%) + Label (${labelCut}%) = ${totalCut.toFixed(2)}% Deduction`
+        breakdownText: `Platform Service Fee: ${totalCut.toFixed(2)}% | Your Net Royalty Share: ${net.toFixed(2)}%`
     };
 }
 
@@ -189,7 +184,6 @@ function renderPayoutsPage(currentRole) {
     const paidCount = batches.filter(b => b.status === 'PAID').length;
     const paidTotalAmount = batches.filter(b => b.status === 'PAID').reduce((sum, b) => sum + b.netAmount, 0);
 
-    // Individual Downline Commission Table per Role
     let managedTier = '';
     let configSectionTitle = '';
     let configSectionSubtitle = '';
@@ -200,18 +194,18 @@ function renderPayoutsPage(currentRole) {
         configSectionSubtitle = 'Har Admin ke liye alag-alag commission % set karein (jaise kisi ka 5%, kisi ka 10%, kisi ka 15%)';
     } else if (currentRole === 'admin') {
         managedTier = 'label';
-        configSectionTitle = 'Individual Label Commission Configuration (Admin Control)';
+        configSectionTitle = 'Individual Label Commission Configuration';
         configSectionSubtitle = 'Apne niche ke har Label ke liye alag-alag commission % set karein (jaise 5%, 10%, 15%)';
     } else if (currentRole === 'label') {
         managedTier = 'sub_label';
-        configSectionTitle = 'Individual Sub-Label Commission Configuration (Label Control)';
+        configSectionTitle = 'Individual Sub-Label Commission Configuration';
         configSectionSubtitle = 'Apne niche ke har Sub-Label ke liye alag-alag commission % set karein (jaise 10%, 15%, 20%)';
     }
 
     const managedAccounts = managedTier ? allRates.filter(r => r.tier === managedTier) : [];
 
     const html = `
-        <!-- MY ACTIVE ROYALTY SHARE % BANNER (Visible to Admin, Label & Sub-Label so they know their exact %) -->
+        <!-- SINGLE-TIER WHITE-LABELED ROYALTY BANNER (No multi-tier hierarchy leaked) -->
         ${currentRole !== 'super_admin' ? `
             <div class="bg-gradient-to-r from-[#1e293b] to-[#334155] text-white rounded-xl p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
                 <div class="flex items-center gap-3.5">
@@ -220,11 +214,11 @@ function renderPayoutsPage(currentRole) {
                     </div>
                     <div>
                         <div class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">
-                            Your Active Royalty Rate &bull; ${myRoyalty.accountName} (${currentRole.replace('_', '-').toUpperCase()})
+                            Your Active Royalty Rate &bull; ${myRoyalty.accountName}
                         </div>
                         <div class="text-lg sm:text-xl font-bold text-white mt-0.5">
                             Your Net Royalty Share: <span class="text-emerald-400">${myRoyalty.netSharePct.toFixed(2)}%</span>
-                            <span class="text-xs font-normal text-slate-300 ml-2">(Total Upline Fee: ${myRoyalty.totalCutPct.toFixed(2)}%)</span>
+                            <span class="text-xs font-normal text-slate-300 ml-2">(Platform Fee: ${myRoyalty.totalCutPct.toFixed(2)}%)</span>
                         </div>
                         <div class="text-[11px] text-amber-200/90 mt-1">${myRoyalty.breakdownText}</div>
                     </div>
@@ -260,7 +254,7 @@ function renderPayoutsPage(currentRole) {
             </div>
         </div>
 
-        <!-- INDIVIDUAL PER-ACCOUNT COMMISSION CONFIGURATION (Super Admin -> Admins, Admin -> Labels, Label -> Sub-Labels) -->
+        <!-- INDIVIDUAL PER-ACCOUNT COMMISSION CONFIGURATION -->
         ${managedTier ? `
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -268,9 +262,6 @@ function renderPayoutsPage(currentRole) {
                         <h3 class="text-base font-bold text-gray-800">${configSectionTitle}</h3>
                         <p class="text-xs text-gray-500 mt-0.5">${configSectionSubtitle}</p>
                     </div>
-                    <span class="px-3 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
-                        Role: ${currentRole.replace('_', ' ').toUpperCase()}
-                    </span>
                 </div>
 
                 <div class="overflow-x-auto">
