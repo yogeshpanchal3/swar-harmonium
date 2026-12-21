@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (ISRC + Seed URL Odesli Auto-Linker + Smart Fanlink + 54-Field Edit + COSMOS API)
+// Swar Films - Songs Management (No "+ Add Song" Button + Status Filter [Approved/Pending/Takedown] + Fresh 0 State)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -123,7 +123,7 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
                             isrc: song.isrc && song.isrc !== '-' ? song.isrc : '',
                             dolby_isrc: song.dolbyIsrc || '',
                             label: song.uploadedBy || 'Swar Films',
-                            publisher: song.uploadedBy || 'Swar Films',
+                            publisher: song.publisher || song.uploadedBy || 'Swar Films',
                             track_duration: song.duration || '00:03:30',
                             time_for_crbt_cut: song.crbtTime || '00:00:05',
                             original_release_date_of_movie: song.movieReleaseDate || '',
@@ -183,178 +183,9 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
     };
 }
 
-function generateInitialSongsCatalog() {
-    const baseTracks = [
-        {
-            title: 'Jhandeyan Ne Raunka Lagaiyan Paunahariya',
-            album: 'Jhandeyan Ne Raunka Lagaiyan Paunahariya',
-            artist: 'Mamta',
-            upc: '8909734289236',
-            isrc: 'IN5SK2603934',
-            uploadedDate: 'Dec 18, 2026',
-            uploadedBy: 'Swar Films Originals',
-            ownerTier: 'label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Ho Ghar Wale Shak Karde Mainu Ram Japan Na Dinde',
-            album: 'Ho Ghar Wale Shak Karde Mainu Ram Japan Na Dinde',
-            artist: 'Mamta',
-            upc: '8909734292939',
-            isrc: 'IN5SK2603935',
-            uploadedDate: 'Dec 18, 2026',
-            uploadedBy: 'Swar Films Originals',
-            ownerTier: 'label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Raati Sochdi Guran Da Naam japna Hari Da Naam Japna',
-            album: 'Raati Sochdi Guran Da Naam japna Hari Da Naam Japna',
-            artist: 'Mamta',
-            upc: '8909734292946',
-            isrc: 'IN5SK2603936',
-            uploadedDate: 'Dec 18, 2026',
-            uploadedBy: 'Yuraj Pandat',
-            ownerTier: 'sub_label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Naye Saal Pe Scooty',
-            album: 'Naye Saal Pe Scooty',
-            artist: 'Sandeep Habri , Moni Hooda',
-            upc: '8909734246239',
-            isrc: 'IN5SK2603919',
-            uploadedDate: 'Dec 15, 2026',
-            uploadedBy: 'Kushal Yadav Official',
-            ownerTier: 'sub_label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Bahu Falane Ki',
-            album: 'Bahu Falane Ki',
-            artist: 'Sharwan Balambiya, Payal Barman',
-            upc: '8909734241340',
-            isrc: 'INR8Z2600088',
-            uploadedDate: 'Dec 15, 2026',
-            uploadedBy: 'YK Music Group',
-            ownerTier: 'label',
-            parentLabel: 'YK Music Group',
-            coverUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Bas Kaam Bataye Ja Se',
-            album: 'Bas Kaam Bataye Ja Se',
-            artist: 'Ajesh Kumar',
-            upc: '8909734292953',
-            isrc: 'IN5SK2603937',
-            uploadedDate: 'Dec 14, 2026',
-            uploadedBy: 'Swar Films Originals',
-            ownerTier: 'label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?auto=format&fit=crop&w=300&q=80'
-        },
-        {
-            title: 'Jhanjar',
-            album: 'Jhanjar',
-            artist: 'Ajesh Kumar',
-            upc: '8909734292960',
-            isrc: 'IN5SK2603938',
-            uploadedDate: 'Dec 12, 2026',
-            uploadedBy: 'Rohtak Folk Studio',
-            ownerTier: 'sub_label',
-            parentLabel: 'Swar Films Originals',
-            coverUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=300&q=80'
-        }
-    ];
-
-    const fullList = [];
-    for (let i = 0; i < 42; i++) {
-        const template = baseTracks[i % baseTracks.length];
-        fullList.push({
-            id: 'SNG-' + (101 + i),
-            crbtCutName: template.title,
-            title: i < baseTracks.length ? template.title : `${template.title} (Vol. ${Math.floor(i / baseTracks.length) + 1})`,
-            album: template.album,
-            language: 'haryanvi',
-            albumType: 'Single',
-            contentType: 'Audio',
-            genre: 'Folk',
-            subGenre: 'Lokgeet',
-            mood: 'Romantic',
-            description: '',
-            upc: String(8909734289236 + i),
-            isrc: 'IN5SK260' + String(3934 + i).padStart(4, '0'),
-            uploadedBy: template.uploadedBy,
-            iprsLabel: 'No',
-            ipiLabel: '',
-            publisher: template.uploadedBy,
-            albumArtist: template.artist,
-            artist: template.artist,
-            featArtist: '',
-            remixer: '',
-            composer: 'Swar Films Studio',
-            iprsComposer: 'No',
-            ipiComposer: '',
-            lyricist: 'Traditional / Folk',
-            ipiLyricist: '',
-            iprsLyricist: 'No',
-            dolbyIsrc: '',
-            trackNo: '1',
-            duration: '00:03:30',
-            crbtTime: '00:00:05',
-            movieReleaseDate: '',
-            musicReleaseDate: '2026-12-18',
-            goLiveDate: '2026-12-20',
-            releaseTime: '',
-            expiryDate: '2050-12-31',
-            cLine: template.uploadedBy,
-            pLine: template.uploadedBy,
-            filmBanner: '',
-            filmDirector: '',
-            filmProducer: '',
-            filmCast: '',
-            parental: 'Not Explicit',
-            instrumental: 'No',
-            spMain: '',
-            spFeat: '',
-            apMain: '',
-            apRemixer: '',
-            apComposer: '',
-            apLyricist: '',
-            apProducer: '',
-            apDirector: '',
-            apStarcast: '',
-            fbLink: '',
-            igLink: '',
-            dspLinks: { spotify: '', jiosaavn: '', gaana: '', apple: '', youtube: '', amazon: '' },
-            status: 'Approved',
-            pdlStatus: '',
-            pdlSentAt: '',
-            pdlTxnId: '',
-            takedownReason: '',
-            takedownDate: '',
-            takedownBy: '',
-            uploadedDate: template.uploadedDate,
-            ownerTier: template.ownerTier,
-            parentLabel: template.parentLabel,
-            coverUrl: template.coverUrl
-        });
-    }
-    return fullList;
-}
-
 function getSongsCatalog() {
     const saved = localStorage.getItem('swarFilmsSongsCatalogV3');
-    if (!saved) {
-        const initial = generateInitialSongsCatalog();
-        localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(initial));
-        return initial;
-    }
-    return JSON.parse(saved);
+    return saved ? JSON.parse(saved) : [];
 }
 
 function saveSongsCatalog(list) {
@@ -362,11 +193,11 @@ function saveSongsCatalog(list) {
 }
 
 let songsSearchQuery = '';
+let songsStatusFilter = 'ALL'; // 'ALL' | 'Approved' | 'Pending Approval' | 'Takedown'
 let songsEntriesLimit = 25;
 let songsCurrentPage = 1;
 let selectedSongIds = [];
 let openActionMenuSongId = null;
-let showUploadSongBox = false;
 let takedownModalSongId = null;
 let viewDetailsModalSongId = null;
 let editedDetailPosterDataUrl = '';
@@ -375,10 +206,23 @@ let pdlMediaAttachSongId = null;
 let dspLinksModalSongId = null;
 let currentSongsViewMode = 'all';
 
+// Hide "+ Add Song" button in top-right header next to "Export Selected" if rendered by app.js
+function hideTopAddSongHeaderButton() {
+    const headerSlot = document.getElementById('headerRightSlot');
+    if (!headerSlot) return;
+    headerSlot.querySelectorAll('button').forEach(btn => {
+        if ((btn.textContent || '').toLowerCase().includes('add song')) {
+            btn.style.display = 'none';
+        }
+    });
+}
+
 function renderSongsPage(currentRole, viewMode) {
     if (viewMode) {
         currentSongsViewMode = viewMode;
     }
+
+    setTimeout(hideTopAddSongHeaderButton, 0);
 
     const allSongs = getSongsCatalog();
     const myAccountName = getCurrentLoggedInAccountName(currentRole);
@@ -401,7 +245,11 @@ function renderSongsPage(currentRole, viewMode) {
         }
     }
 
+    // Apply Status Filter (Approved, Pending Approval, Takedown) + Search Filter
     const searchedSongs = roleScopedSongs.filter(s => {
+        if (songsStatusFilter !== 'ALL' && (s.status || '') !== songsStatusFilter) {
+            return false;
+        }
         const q = songsSearchQuery.toLowerCase();
         return !q ||
             s.title.toLowerCase().includes(q) ||
@@ -454,53 +302,9 @@ function renderSongsPage(currentRole, viewMode) {
             </div>
         ` : ''}
 
-        ${showUploadSongBox ? `
-            <div class="bg-white rounded-xl p-5 shadow-md border border-emerald-300">
-                <div class="flex items-center justify-between mb-4 pb-2 border-b border-gray-100">
-                    <h3 class="font-bold text-sm text-gray-800">
-                        <i class="fa-solid fa-cloud-arrow-up text-[#58a883] mr-1.5"></i>
-                        Upload New Song &mdash; Uploading under: <span class="text-[#d96b52]">${myAccountName}</span>
-                    </h3>
-                    <button onclick="toggleUploadSongForm()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-                <form onsubmit="submitNewSongRelease(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Song Title *</label>
-                        <input type="text" id="upS_title" placeholder="e.g. Jhanjar" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Album / Movie Name *</label>
-                        <input type="text" id="upS_album" placeholder="Same as Song Title for Single" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Primary Artist (Singer) *</label>
-                        <input type="text" id="upS_artist" placeholder="e.g. Ajesh Kumar" required class="w-full px-3 py-2 border rounded-md focus:outline-none focus:border-emerald-500">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Language &amp; Genre</label>
-                        <div class="flex gap-2">
-                            <input type="text" id="upS_lang" value="Haryanvi" class="w-1/2 px-3 py-2 border rounded-md">
-                            <input type="text" id="upS_genre" value="Folk" class="w-1/2 px-3 py-2 border rounded-md">
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Uploading Account</label>
-                        <input type="text" readonly value="${myAccountName}" class="w-full px-3 py-2 border rounded-md bg-gray-100 font-bold text-gray-700">
-                    </div>
-                    <div>
-                        <label class="block font-semibold text-gray-600 mb-1">Cover Art URL</label>
-                        <div class="flex gap-2">
-                            <input type="url" id="upS_cover" value="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80" required class="w-full px-3 py-2 border rounded-md">
-                            <button type="submit" class="bg-[#58a883] hover:bg-[#499370] text-white font-semibold px-4 py-2 rounded-md whitespace-nowrap">Upload Song</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-        ` : ''}
-
         <!-- MAIN SONGS TABLE CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5" onclick="closeSongDropdownOnOutsideClick(event)">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+            <div class="flex flex-wrap items-end justify-between gap-4 mb-5">
                 <div class="flex flex-wrap items-center gap-3">
                     <div class="flex flex-col text-xs text-gray-600">
                         <select onchange="changeSongsLimit(this.value)" class="border border-gray-300 rounded-md px-3 py-1.5 w-20 bg-white font-medium text-gray-700 focus:outline-none mb-1">
@@ -536,10 +340,25 @@ function renderSongsPage(currentRole, viewMode) {
                     ` : ''}
                 </div>
 
-                <div class="flex flex-col text-xs">
-                    <label class="text-gray-600 font-medium mb-1">Search:</label>
-                    <input type="text" value="${songsSearchQuery}" oninput="searchSongsCatalog(this.value)"
-                        class="border border-gray-300 rounded-md px-3 py-1.5 w-56 focus:outline-none focus:border-emerald-500">
+                <!-- STATUS FILTER (Approved / Pending / Takedown) + SEARCH BOX -->
+                <div class="flex flex-wrap items-end gap-3 text-xs">
+                    <div class="flex flex-col">
+                        <label class="text-gray-600 font-medium mb-1">Status Filter:</label>
+                        <select onchange="filterSongsByStatus(this.value)"
+                            class="border border-gray-300 rounded-md px-3 py-1.5 bg-white font-semibold text-gray-700 focus:outline-none focus:border-emerald-500">
+                            <option value="ALL" ${songsStatusFilter === 'ALL' ? 'selected' : ''}>All Status</option>
+                            <option value="Approved" ${songsStatusFilter === 'Approved' ? 'selected' : ''}>Approved</option>
+                            <option value="Pending Approval" ${songsStatusFilter === 'Pending Approval' ? 'selected' : ''}>Pending</option>
+                            <option value="Takedown" ${songsStatusFilter === 'Takedown' ? 'selected' : ''}>Takedown</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col">
+                        <label class="text-gray-600 font-medium mb-1">Search:</label>
+                        <input type="text" value="${songsSearchQuery}" oninput="searchSongsCatalog(this.value)"
+                            placeholder="Title, ISRC, Artist..."
+                            class="border border-gray-300 rounded-md px-3 py-1.5 w-56 focus:outline-none focus:border-emerald-500">
+                    </div>
                 </div>
             </div>
 
@@ -564,7 +383,11 @@ function renderSongsPage(currentRole, viewMode) {
                     <tbody class="divide-y divide-gray-100 text-[12px]">
                         ${paginatedSongs.length === 0 ? `
                             <tr>
-                                <td colspan="9" class="py-10 text-center text-gray-400">Is section mein abhi koi song nahi hai.</td>
+                                <td colspan="9" class="py-10 text-center text-gray-400">
+                                    ${songsStatusFilter !== 'ALL'
+                                        ? `"${songsStatusFilter}" status mein abhi koi song nahi hai.`
+                                        : 'Is section mein abhi koi song nahi hai.'}
+                                </td>
                             </tr>
                         ` : paginatedSongs.map(song => {
                             const hasAnyDspLink = song.dspLinks && Object.values(song.dspLinks).some(v => v && v.startsWith('http'));
@@ -867,6 +690,12 @@ function renderSongsPage(currentRole, viewMode) {
     document.getElementById('mainContent').innerHTML = html;
 }
 
+function filterSongsByStatus(val) {
+    songsStatusFilter = val;
+    songsCurrentPage = 1;
+    renderSongsPage(currentUser.role);
+}
+
 function buildShareableSmartLinkUrl(song) {
     const baseDir = window.location.href.substring(0, window.location.href.lastIndexOf('/'));
     const links = song.dspLinks || {};
@@ -921,25 +750,37 @@ function renderDspLinksModalHTML(song) {
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-spotify text-[#1DB954] mr-1"></i> Spotify URL</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-brands fa-spotify text-[#1DB954] mr-1"></i> Spotify URL</label>
+                                <a href="https://open.spotify.com/search/${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Search &nearr;</a>
+                            </div>
                             <input type="url" id="dsp_spotify" value="${links.spotify || ''}" placeholder="https://open.spotify.com/track/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-apple text-gray-800 mr-1"></i> Apple Music URL</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-brands fa-apple text-gray-800 mr-1"></i> Apple Music URL</label>
+                                <a href="https://music.apple.com/in/search?term=${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Search &nearr;</a>
+                            </div>
                             <input type="url" id="dsp_apple" value="${links.apple || ''}" placeholder="https://music.apple.com/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-youtube text-red-600 mr-1"></i> YouTube Music / Video URL</label>
-                            <input type="url" id="dsp_youtube" value="${links.youtube || ''}" placeholder="https://music.youtube.com/watch?v=... ya youtu.be/..."
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-brands fa-youtube text-red-600 mr-1"></i> YouTube Music / Video URL</label>
+                                <a href="https://music.youtube.com/search?q=${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Search &nearr;</a>
+                            </div>
+                            <input type="url" id="dsp_youtube" value="${links.youtube || ''}" placeholder="Paste YouTube URL & click Auto-Fetch..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
 
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1"><i class="fa-brands fa-amazon text-sky-600 mr-1"></i> Amazon Music URL</label>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="font-bold text-gray-700"><i class="fa-brands fa-amazon text-sky-600 mr-1"></i> Amazon Music URL</label>
+                                <a href="https://music.amazon.in/search/${searchQ}" target="_blank" class="text-[10px] text-blue-600 underline font-semibold">Search &nearr;</a>
+                            </div>
                             <input type="url" id="dsp_amazon" value="${links.amazon || ''}" placeholder="https://music.amazon.in/..."
                                 class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-purple-500">
                         </div>
@@ -1009,10 +850,9 @@ async function fetchDspLinksFromOdesli(songId) {
     const btn = document.getElementById('odesliFetchBtn');
     const statusBox = document.getElementById('odesliStatusMsg');
 
-    // Use ANY already pasted link (Spotify / YouTube / Apple) as seed URL, or resolve via ISRC + Title
     const seedUrl =
-        document.getElementById('dsp_spotify').value.trim() ||
         document.getElementById('dsp_youtube').value.trim() ||
+        document.getElementById('dsp_spotify').value.trim() ||
         document.getElementById('dsp_apple').value.trim() ||
         document.getElementById('dsp_amazon').value.trim();
 
@@ -1033,38 +873,39 @@ async function fetchDspLinksFromOdesli(songId) {
         });
 
         const data = await res.json();
-        const links = data && data.linksByPlatform;
-
-        if (!res.ok || !links || Object.keys(links).length === 0) {
-            throw new Error(data.error || 'ISRC se direct match nahi mila. Apna YouTube ya Spotify link kisi ek box mein paste karke dobara "Auto-Fetch All Links" dabayein!');
-        }
+        const links = (data && data.linksByPlatform) || {};
 
         let foundCount = 0;
-        if (links.spotify && links.spotify.url) {
+        if (links.spotify && links.spotify.url && !document.getElementById('dsp_spotify').value.trim()) {
             document.getElementById('dsp_spotify').value = links.spotify.url;
             foundCount++;
         }
-        if (links.appleMusic && links.appleMusic.url) {
+        if (links.appleMusic && links.appleMusic.url && !document.getElementById('dsp_apple').value.trim()) {
             document.getElementById('dsp_apple').value = links.appleMusic.url;
             foundCount++;
         }
-        if (links.youtubeMusic && links.youtubeMusic.url) {
+        if (links.youtubeMusic && links.youtubeMusic.url && !document.getElementById('dsp_youtube').value.trim()) {
             document.getElementById('dsp_youtube').value = links.youtubeMusic.url;
             foundCount++;
-        } else if (links.youtube && links.youtube.url) {
+        } else if (links.youtube && links.youtube.url && !document.getElementById('dsp_youtube').value.trim()) {
             document.getElementById('dsp_youtube').value = links.youtube.url;
             foundCount++;
         }
-        if (links.amazonMusic && links.amazonMusic.url) {
+        if (links.amazonMusic && links.amazonMusic.url && !document.getElementById('dsp_amazon').value.trim()) {
             document.getElementById('dsp_amazon').value = links.amazonMusic.url;
             foundCount++;
         }
 
-        statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 block';
-        statusBox.innerText = `✓ ${foundCount} DSP links automatic mil gaye hain! Ab "Save DSP Links" par click karein.`;
+        if (foundCount === 0) {
+            statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 block';
+            statusBox.innerText = 'Is ISRC ke liye abhi global links auto-match nahi hue. Apne gaane ka YouTube ya Spotify link paste karke dobara Auto-Fetch dabayein!';
+        } else {
+            statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 block';
+            statusBox.innerText = `✓ ${foundCount} DSP links automatic bhar gaye hain! Ab "Save DSP Links" par click karein.`;
+        }
     } catch (err) {
         statusBox.className = 'p-3 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 block';
-        statusBox.innerText = `Tip: ${err.message}`;
+        statusBox.innerText = `Tip: Apna YouTube link paste karke dobara Auto-Fetch dabayein (${err.message})`;
     } finally {
         btn.disabled = false;
         btn.innerHTML = `<i class="fa-solid fa-wand-magic-sparkles"></i> <span>Auto-Fetch All Links</span>`;
@@ -1544,62 +1385,6 @@ function exportSelectedSongsCSV() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-}
-
-function toggleUploadSongForm() {
-    showUploadSongBox = !showUploadSongBox;
-    renderSongsPage(currentUser.role);
-}
-
-function submitNewSongRelease(e) {
-    e.preventDefault();
-    const list = getSongsCatalog();
-    const today = new Date().toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-    const accountName = getCurrentLoggedInAccountName(currentUser.role);
-    const title = document.getElementById('upS_title').value.trim();
-    const album = document.getElementById('upS_album').value.trim();
-    const artist = document.getElementById('upS_artist').value.trim();
-    const cover = document.getElementById('upS_cover').value.trim();
-
-    const isSuperAdmin = currentUser.role === 'super_admin';
-    const newSongStatus = isSuperAdmin ? 'Approved' : 'Pending Approval';
-
-    list.unshift({
-        id: 'SNG-' + Date.now(),
-        crbtCutName: title,
-        title: title,
-        album: album,
-        language: document.getElementById('upS_lang').value.trim() || 'haryanvi',
-        albumType: 'Single',
-        contentType: 'Audio',
-        genre: document.getElementById('upS_genre').value.trim() || 'Folk',
-        subGenre: 'Lokgeet',
-        mood: 'Romantic',
-        artist: artist,
-        albumArtist: artist,
-        lyricist: 'Swar Films Writer',
-        composer: 'Swar Films Music',
-        upc: isSuperAdmin ? '890973429' + Math.floor(1000 + Math.random() * 9000) : '-',
-        isrc: isSuperAdmin ? 'IN5SK260' + Math.floor(1000 + Math.random() * 9000) : '-',
-        dspLinks: { spotify: '', jiosaavn: '', gaana: '', apple: '', youtube: '', amazon: '' },
-        status: newSongStatus,
-        pdlStatus: '',
-        pdlSentAt: '',
-        pdlTxnId: '',
-        takedownReason: '',
-        takedownDate: '',
-        takedownBy: '',
-        uploadedDate: today,
-        uploadedBy: accountName,
-        ownerTier: currentUser.role === 'sub_label' ? 'sub_label' : 'label',
-        parentLabel: currentUser.role === 'label' ? accountName : 'Swar Films Originals',
-        coverUrl: cover
-    });
-
-    saveSongsCatalog(list);
-    showUploadSongBox = false;
-    songsCurrentPage = 1;
-    renderSongsPage(currentUser.role);
 }
 
 function openTakedownReasonModal(songId) {
