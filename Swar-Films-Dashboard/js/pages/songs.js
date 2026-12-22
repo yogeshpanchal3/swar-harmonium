@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (All 54 Metadata Fields Editable + Live PDL COSMOS 3-Step Push + Status Filter)
+// Swar Films - Songs Management (All 54 Metadata Fields Editable + Live PDL COSMOS 3-Step Push + Multi-Confirm Check + Status Filter)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -1497,21 +1497,46 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 3: Commit / Confirm Uploaded Media Batch to COSMOS
+        // STEP 3: Commit / Confirm Uploaded Media Batch to COSMOS (with exact response check)
         if (batchToken && albumObj) {
-            await fetch(proxyEndpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    endpoint: '/v2.0/album/add/confirm',
+            const confirmEndpoints = [
+                '/v2.0/album/add/confirm',
+                '/v2.0/album/add/complete',
+                '/v2.0/album/add/submit',
+                '/v2.0/album/save'
+            ];
+
+            let confirmed = false;
+            let lastConfirmResp = null;
+
+            for (const ep of confirmEndpoints) {
+                const cRes = await fetch(proxyEndpoint, {
                     method: 'POST',
-                    token: cfg.apiKey,
-                    payload: {
-                        token: batchToken,
-                        signed_albums: [albumObj]
-                    }
-                })
-            });
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        endpoint: ep,
+                        method: 'POST',
+                        token: cfg.apiKey,
+                        payload: {
+                            one: 'add',
+                            two: 'confirm',
+                            version: '2',
+                            token: batchToken,
+                            signed_albums: [albumObj]
+                        }
+                    })
+                });
+                const cData = await cRes.json();
+                lastConfirmResp = { endpoint: ep, status: cRes.status, body: cData };
+                if (cRes.ok && cData && cData.success !== false) {
+                    confirmed = true;
+                    break;
+                }
+            }
+
+            if (!confirmed) {
+                throw new Error(`S3 Upload Done, lekin Step 3 Confirm Endpoint Match Nahi Hua:\n${JSON.stringify(lastConfirmResp)}`);
+            }
         }
 
         song.pdlStatus = 'Sent';
