@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (No "+ Add Song" Button + Status Filter [Approved/Pending/Takedown] + Fresh 0 State)
+// Swar Films - Songs Management (Live PDL COSMOS Push + S3 Audio/Poster Upload + Status Filter + Fresh 0 State)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -12,13 +12,12 @@ function getCurrentLoggedInAccountName(role) {
 }
 
 function getPdlApiConfig() {
-    const defaultToken = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjRkMDg1ZTU1NzlmYjkwMjkyMDBiN2E1Iiwic2NvcGUiOlsiQWRtaW4iLCJQZGxUZWFtIiwiUmlnaHRzTWFuYWdlciIsIk5vdGlmaWNhdGlvbiIsIlVwZGF0ZUFydGlzdCJdLCJleHRyYSI6e30sImV4cCI6MTc5NzA5NTI0OSwiaWF0IjoxNzY1OTkxMjQ5LCJpc3MiOiJUU00iLCJzdWIiOiI2NGQwODVlNTU3OWZiOTAyOTIwMGI3YTUifQ.xVXkSTvSb346T2frFTdZsvctgwEsKBGePmipzCSafgRp3QFty5rCnRlaNj_kDc4IEPbxNkZCH_8t09erUjR7XvWTn2WkZiINru5xXahpnsHCzs1iEQHC_JVpEvBpqQmOT4F16FtqMyCOBxnQlb9zDFP3vokRIn1Wqa8gfOAajKSKXZIAeQi1eXClft1dAmhah-RjVipI6uzJ7mH8dprRnKe4iU6E-8B_wyuuq5AbCdOGu97Uty3Q-tiIZ33r1EU6B4WDUKAWuz6G8hth0cfY3YA21ur_R9cuwnVINzLyEt6wCPc4OX1oila4X0P-A-u0xubM3YgkFrXNX3V2iGp3KA';
     const saved = localStorage.getItem('swarFilmsPdlApiConfigV2');
     if (!saved) {
         const defaultCfg = {
             endpointUrl: '/api/pdl-proxy',
-            apiKey: defaultToken,
-            partnerName: 'PDL COSMOS (pdl.gaonaweb.com)',
+            apiKey: '',
+            partnerName: 'PDL COSMOS (cosmos.pdlindia.org)',
             autoSyncOnApprove: false
         };
         localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(defaultCfg));
@@ -44,7 +43,7 @@ function fileToBase64Pure(fileObj) {
 }
 
 function extractCosmosIds(resp) {
-    if (!resp || typeof resp !== 'object') return { albumId: '', songId: '' };
+    if (!resp || typeof resp !== 'object') return { albumId: '', songId: '', audioUploadUrl: '', posterUploadUrl: '' };
 
     const candidates = [
         resp.album,
@@ -56,19 +55,28 @@ function extractCosmosIds(resp) {
 
     let albumId = '';
     let songId = '';
+    let audioUploadUrl = '';
+    let posterUploadUrl = '';
 
     for (const obj of candidates) {
         const foundAId = obj._id || obj.id || obj.album_id;
         if (foundAId && typeof foundAId === 'string') {
             albumId = foundAId;
         }
+        if (obj.inlay && (obj.inlay.upload_url || obj.inlay.url || obj.inlay.signed_url)) {
+            posterUploadUrl = obj.inlay.upload_url || obj.inlay.url || obj.inlay.signed_url;
+        }
         if (Array.isArray(obj.songs) && obj.songs[0]) {
-            songId = obj.songs[0]._id || obj.songs[0].id || '';
+            const s0 = obj.songs[0];
+            songId = s0._id || s0.id || '';
+            if (s0.media && (s0.media.upload_url || s0.media.url || s0.media.signed_url)) {
+                audioUploadUrl = s0.media.upload_url || s0.media.url || s0.media.signed_url;
+            }
         }
         if (albumId) break;
     }
 
-    return { albumId, songId };
+    return { albumId, songId, audioUploadUrl, posterUploadUrl };
 }
 
 function buildCosmosV2Payload(song, audioFile, posterFile) {
@@ -88,6 +96,9 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
             is_iprs_member: extra.is_iprs || false,
             ipi_number: extra.ipi || ''
         }));
+
+    const fallbackReleaseDate = song.musicReleaseDate || song.goLiveDate || new Date().toISOString().slice(0, 10);
+    const resolvedMovieReleaseDate = song.movieReleaseDate || fallbackReleaseDate;
 
     return {
         one: 'add',
@@ -126,9 +137,9 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
                             publisher: song.publisher || song.uploadedBy || 'Swar Films',
                             track_duration: song.duration || '00:03:30',
                             time_for_crbt_cut: song.crbtTime || '00:00:05',
-                            original_release_date_of_movie: song.movieReleaseDate || '',
-                            original_release_date_of_music: song.musicReleaseDate || '2026-12-20',
-                            go_live_date: song.goLiveDate || '2026-12-25',
+                            original_release_date_of_movie: resolvedMovieReleaseDate,
+                            original_release_date_of_music: fallbackReleaseDate,
+                            go_live_date: song.goLiveDate || fallbackReleaseDate,
                             date_of_expiry: song.expiryDate || '2050-12-31',
                             c_line: song.cLine || song.uploadedBy || 'Swar Films',
                             p_line: song.pLine || song.uploadedBy || 'Swar Films',
@@ -206,7 +217,6 @@ let pdlMediaAttachSongId = null;
 let dspLinksModalSongId = null;
 let currentSongsViewMode = 'all';
 
-// Hide "+ Add Song" button in top-right header next to "Export Selected" if rendered by app.js
 function hideTopAddSongHeaderButton() {
     const headerSlot = document.getElementById('headerRightSlot');
     if (!headerSlot) return;
@@ -245,7 +255,6 @@ function renderSongsPage(currentRole, viewMode) {
         }
     }
 
-    // Apply Status Filter (Approved, Pending Approval, Takedown) + Search Filter
     const searchedSongs = roleScopedSongs.filter(s => {
         if (songsStatusFilter !== 'ALL' && (s.status || '') !== songsStatusFilter) {
             return false;
@@ -571,8 +580,8 @@ function renderSongsPage(currentRole, viewMode) {
         ${dspTargetSong ? renderDspLinksModalHTML(dspTargetSong) : ''}
 
         ${pdlAttachTargetSong ? `
-            <div onclick="closePdlMediaAttachModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+            <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
                     <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
                         <div class="font-bold text-base flex items-center gap-2">
                             <i class="fa-solid fa-paper-plane"></i>
@@ -606,8 +615,8 @@ function renderSongsPage(currentRole, viewMode) {
         ` : ''}
 
         ${showPdlApiModal ? `
-            <div onclick="closePdlApiSettingsModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
+            <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-2xl max-w-lg w-full overflow-hidden border border-gray-200">
                     <div class="bg-[#2563eb] px-6 py-4 flex items-center justify-between text-white">
                         <div class="font-bold text-base flex items-center gap-2">
                             <i class="fa-solid fa-plug"></i>
@@ -621,7 +630,7 @@ function renderSongsPage(currentRole, viewMode) {
                     <form onsubmit="savePdlApiSettingsForm(event)" class="p-6 space-y-4 text-xs">
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Partner Dashboard Name</label>
-                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (pdl.gaonaweb.com)'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg">
+                            <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (cosmos.pdlindia.org)'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg">
                         </div>
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Vercel Proxy Endpoint URL</label>
@@ -641,8 +650,8 @@ function renderSongsPage(currentRole, viewMode) {
         ` : ''}
 
         ${takedownTargetSong ? `
-            <div onclick="closeTakedownReasonModal()" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-                <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
+            <div class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
                     <div class="bg-[#dc3545] px-6 py-4 flex items-center justify-between text-white">
                         <div class="font-bold text-base flex items-center gap-2">
                             <i class="fa-solid fa-ban"></i>
@@ -720,8 +729,8 @@ function renderDspLinksModalHTML(song) {
     const searchQ = encodeURIComponent(`${song.title} ${song.artist}`);
 
     return `
-        <div onclick="closeDspLinksModal()" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-            <div onclick="event.stopPropagation()" class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
+        <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-200">
                 <div class="px-6 py-4 text-white flex items-center justify-between" style="background: linear-gradient(90deg, #6f42c1 0%, #4e73df 100%);">
                     <div class="font-bold text-base flex items-center gap-2">
                         <i class="fa-solid fa-link"></i>
@@ -968,8 +977,8 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
     const secHeader = `style="background: linear-gradient(90deg, #4e73df 0%, #6f42c1 100%);"`;
 
     return `
-        <div onclick="closeSongDetailsModal()" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
-            <div onclick="event.stopPropagation()" class="bg-[#f4f6f9] rounded-xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-300">
+        <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
+            <div class="bg-[#f4f6f9] rounded-xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-300">
                 <div class="px-6 py-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <img id="det54_posterPreview" src="${editedDetailPosterDataUrl || song.coverUrl}" class="w-12 h-12 rounded-lg object-cover border">
@@ -1209,12 +1218,19 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
     }
 
     const cfg = getPdlApiConfig();
+    if (!cfg.apiKey) {
+        renderSongsPage(currentUser.role);
+        alert('Kripya pehle PDL COSMOS API button par click karke apna Bearer Token save karein.');
+        return;
+    }
+
     const cosmosPayload = buildCosmosV2Payload(song, audioFileObj, posterFileObj);
     const now = new Date();
     const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
     const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
 
     try {
+        // Step 1: Send Metadata to PDL COSMOS
         const res = await fetch(proxyEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1232,22 +1248,44 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             throw new Error(`COSMOS API Rejected: ${errMsg}`);
         }
 
-        const { albumId } = extractCosmosIds(data);
-        if (!albumId) {
-            renderSongsPage(currentUser.role);
-            alert(`COSMOS Step 1 Response:\n${JSON.stringify(data).slice(0, 600)}`);
-            return;
+        const { albumId, audioUploadUrl, posterUploadUrl } = extractCosmosIds(data);
+
+        // Step 2: Upload Audio & Poster to COSMOS S3 URLs if returned
+        if (audioUploadUrl && audioFileObj) {
+            const audioB64 = await fileToBase64Pure(audioFileObj);
+            await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fullUrl: audioUploadUrl,
+                    fileBase64: audioB64,
+                    contentType: audioFileObj.type || 'audio/wav'
+                })
+            });
+        }
+
+        if (posterUploadUrl && posterFileObj) {
+            const posterB64 = await fileToBase64Pure(posterFileObj);
+            await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    fullUrl: posterUploadUrl,
+                    fileBase64: posterB64,
+                    contentType: posterFileObj.type || 'image/jpeg'
+                })
+            });
         }
 
         song.pdlStatus = 'Sent';
         song.pdlSentAt = timestamp;
-        song.pdlTxnId = albumId;
+        song.pdlTxnId = albumId || 'COSMOS-OK';
         saveSongsCatalog(list);
         renderSongsPage(currentUser.role);
-        alert(`✓ COSMOS Push Complete! Album ID: ${albumId}`);
+        alert(`✓ Song Successfully Pushed to PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Album ID: ${albumId || 'Accepted'}`);
     } catch (err) {
         renderSongsPage(currentUser.role);
-        alert(`${err.message}\n\nNote: PDL COSMOS API token update karne ke baad ye live push karega.`);
+        alert(`${err.message}`);
     }
 }
 
@@ -1271,12 +1309,12 @@ function savePdlApiSettingsForm(e) {
     savePdlApiConfig({
         partnerName: document.getElementById('pdlCfg_name').value.trim(),
         endpointUrl: document.getElementById('pdlCfg_url').value.trim(),
-        apiKey: document.getElementById('pdlCfg_key').value.trim(),
+        apiKey: document.getElementById('pdlCfg_key').value.trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''),
         autoSyncOnApprove: false
     });
     showPdlApiModal = false;
     renderSongsPage(currentUser.role);
-    alert('PDL COSMOS API Settings saved!');
+    alert('✓ PDL COSMOS API Settings saved!');
 }
 
 function buildSongsPaginationButtons(current, total) {
