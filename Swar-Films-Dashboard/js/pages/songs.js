@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Live PDL COSMOS 3-Step Push: Meta -> S3 WAV/JPG -> Confirm + Status Filter)
+// Swar Films - Songs Management (All 54 Metadata Fields Editable + Live PDL COSMOS 3-Step Push + Status Filter)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -479,7 +479,7 @@ function renderSongsPage(currentRole, viewMode) {
                                                 <button onclick="openSongDetailsModal('${song.id}')"
                                                     class="w-full px-3.5 py-2 text-left hover:bg-gray-50 flex items-center gap-2.5">
                                                     <i class="fa-regular fa-eye w-4 text-gray-500"></i>
-                                                    <span>View Details</span>
+                                                    <span>View Details (All 54)</span>
                                                 </button>
 
                                                 <button onclick="openDspLinksModal('${song.id}')"
@@ -943,6 +943,19 @@ function copySmartLinkFromModal() {
     alert('✓ Smart Fanlink copy ho gaya! Ab aap ise Instagram Bio ya WhatsApp par share kar sakte hain.');
 }
 
+function onEditModalPosterFileChange(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+            editedDetailPosterDataUrl = ev.target.result;
+            const img = document.getElementById('det54_posterPreview');
+            if (img) img.src = editedDetailPosterDataUrl;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+// COMPLETE ALL 54 UPLOAD COLUMNS MODAL (Editable by Super Admin, Read-Only for Others)
 function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
     const opts = typeof getUploadDropdownOptions === 'function' ? getUploadDropdownOptions() : {
         languages: ['haryanvi', 'hindi', 'punjabi', 'bhojpuri', 'rajasthani', 'english', 'instrumental', 'sanskrit'],
@@ -972,7 +985,8 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
 
     return `
         <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-5">
-            <div class="bg-[#f4f6f9] rounded-xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-gray-300">
+            <div class="bg-[#f4f6f9] rounded-xl shadow-2xl max-w-6xl w-full max-h-[94vh] flex flex-col overflow-hidden border border-gray-300">
+                <!-- Header -->
                 <div class="px-6 py-4 bg-white border-b border-gray-200 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <img id="det54_posterPreview" src="${editedDetailPosterDataUrl || song.coverUrl}" class="w-12 h-12 rounded-lg object-cover border">
@@ -980,10 +994,10 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                             <div class="flex items-center gap-2">
                                 <h3 class="text-base sm:text-lg font-bold text-gray-800">${song.title}</h3>
                                 ${isSuperAdmin
-                                    ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700"><i class="fa-solid fa-pen-to-square mr-1"></i>Super Admin Edit Mode</span>'
+                                    ? '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700"><i class="fa-solid fa-pen-to-square mr-1"></i>Super Admin Edit Mode (All 54 Fields)</span>'
                                     : '<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-200 text-gray-700"><i class="fa-solid fa-lock mr-1"></i>Read-Only View</span>'}
                             </div>
-                            <p class="text-[11px] text-gray-500">All 54 Upload Metadata Fields &bull; Uploaded by <strong>${song.uploadedBy}</strong></p>
+                            <p class="text-[11px] text-gray-500">Complete 54 Upload Metadata Columns &bull; Uploaded by <strong>${song.uploadedBy}</strong></p>
                         </div>
                     </div>
 
@@ -992,9 +1006,12 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                     </button>
                 </div>
 
+                <!-- Scrollable 54-Field Form -->
                 <form id="det54_editForm" onsubmit="saveEdited54FieldSongDetails(event, '${song.id}')" class="p-5 overflow-y-auto space-y-5 text-xs">
+
+                    <!-- SECTION 1: BASIC INFORMATION (1 - 10) -->
                     <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Basic Information (1 &ndash; 9)</div>
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Section 1: Basic Information (Columns 1 &ndash; 10)</div>
                         <div class="p-4 space-y-4">
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
@@ -1002,11 +1019,11 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                                     <input type="text" id="det54_crbt" ${disAttr} value="${song.crbtCutName || song.title}" class="${inputCls}">
                                 </div>
                                 <div>
-                                    <label class="block font-semibold text-gray-700 mb-1">2. Song Name</label>
+                                    <label class="block font-semibold text-gray-700 mb-1">2. Song Name *</label>
                                     <input type="text" id="det54_title" ${disAttr} required value="${song.title}" class="${inputCls}">
                                 </div>
                                 <div>
-                                    <label class="block font-semibold text-gray-700 mb-1">3. Film/Album Name</label>
+                                    <label class="block font-semibold text-gray-700 mb-1">3. Film/Album Name *</label>
                                     <input type="text" id="det54_album" ${disAttr} required value="${song.album || song.title}" class="${inputCls}">
                                 </div>
                             </div>
@@ -1052,11 +1069,17 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                                     </select>
                                 </div>
                             </div>
+
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">10. Description</label>
+                                <textarea id="det54_description" ${disAttr} rows="2" class="${inputCls}">${song.description || ''}</textarea>
+                            </div>
                         </div>
                     </div>
 
+                    <!-- SECTION 2: IDENTIFIERS, LABEL & IPRS (11 - 28) -->
                     <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Identifiers, Artists &amp; Credits (10 &ndash; 54)</div>
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Section 2: Identifiers, Artists, Composers, Lyricists &amp; IPRS (Columns 11 &ndash; 28)</div>
                         <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div>
                                 <label class="block font-semibold text-gray-700 mb-1">11. UPC ID</label>
@@ -1071,24 +1094,108 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                                 <input type="text" id="det54_label" ${disAttr} value="${song.uploadedBy || ''}" class="${inputCls}">
                             </div>
                             <div>
+                                <label class="block font-semibold text-gray-700 mb-1">14. IPRS Member (Label)</label>
+                                <select id="det54_iprsLabel" ${disAttr} class="${inputCls}">
+                                    <option value="No" ${(song.iprsLabel || 'No') === 'No' ? 'selected' : ''}>No</option>
+                                    <option value="Yes" ${song.iprsLabel === 'Yes' ? 'selected' : ''}>Yes</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">15. IPI Number (Label)</label>
+                                <input type="text" id="det54_ipiLabel" ${disAttr} value="${song.ipiLabel || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">16. Publisher</label>
+                                <input type="text" id="det54_publisher" ${disAttr} value="${song.publisher || song.uploadedBy || ''}" class="${inputCls}">
+                            </div>
+                            <div>
                                 <label class="block font-semibold text-gray-700 mb-1">17. Album Main Artist</label>
                                 <input type="text" id="det54_albumArtist" ${disAttr} value="${song.albumArtist || song.artist || ''}" class="${inputCls}">
                             </div>
                             <div>
-                                <label class="block font-semibold text-gray-700 mb-1">18. Track Main Artist</label>
+                                <label class="block font-semibold text-gray-700 mb-1">18. Track Main Artist (Singer)</label>
                                 <input type="text" id="det54_trackArtist" ${disAttr} value="${song.artist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">19. Track Featured Artist</label>
+                                <input type="text" id="det54_featArtist" ${disAttr} value="${song.featArtist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">20. Track Remixer Artist</label>
+                                <input type="text" id="det54_remixer" ${disAttr} value="${song.remixer || ''}" class="${inputCls}">
                             </div>
                             <div>
                                 <label class="block font-semibold text-gray-700 mb-1">21. Composer</label>
                                 <input type="text" id="det54_composer" ${disAttr} value="${song.composer || ''}" class="${inputCls}">
                             </div>
                             <div>
+                                <label class="block font-semibold text-gray-700 mb-1">22. IPRS Member (Composer)</label>
+                                <select id="det54_iprsComposer" ${disAttr} class="${inputCls}">
+                                    <option value="No" ${(song.iprsComposer || 'No') === 'No' ? 'selected' : ''}>No</option>
+                                    <option value="Yes" ${song.iprsComposer === 'Yes' ? 'selected' : ''}>Yes</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">23. IPI Number (Composer)</label>
+                                <input type="text" id="det54_ipiComposer" ${disAttr} value="${song.ipiComposer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
                                 <label class="block font-semibold text-gray-700 mb-1">24. Lyricist</label>
                                 <input type="text" id="det54_lyricist" ${disAttr} value="${song.lyricist || ''}" class="${inputCls}">
                             </div>
                             <div>
+                                <label class="block font-semibold text-gray-700 mb-1">25. IPI Number (Lyricist)</label>
+                                <input type="text" id="det54_ipiLyricist" ${disAttr} value="${song.ipiLyricist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">26. IPRS Member (Lyricist)</label>
+                                <select id="det54_iprsLyricist" ${disAttr} class="${inputCls}">
+                                    <option value="No" ${(song.iprsLyricist || 'No') === 'No' ? 'selected' : ''}>No</option>
+                                    <option value="Yes" ${song.iprsLyricist === 'Yes' ? 'selected' : ''}>Yes</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">27. Dolby ISRC</label>
+                                <input type="text" id="det54_dolbyIsrc" ${disAttr} value="${song.dolbyIsrc || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">28. Track No.</label>
+                                <input type="text" id="det54_trackNo" ${disAttr} value="${song.trackNo || '1'}" class="${inputCls}">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: TIMING, RELEASE DATES, LEGAL & FILM CREDITS (29 - 43) -->
+                    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Section 3: Timing, Dates, Copyright &amp; Film Credits (Columns 29 &ndash; 43)</div>
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">29. Track Duration (HH:MM:SS)</label>
+                                <input type="text" id="det54_duration" ${disAttr} value="${song.duration || '00:03:30'}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">30. Time for CRBT Cut (HH:MM:SS)</label>
+                                <input type="text" id="det54_crbtTime" ${disAttr} value="${song.crbtTime || '00:00:05'}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">31. Original Release Date of Movie</label>
+                                <input type="date" id="det54_movieReleaseDate" ${disAttr} value="${song.movieReleaseDate || song.musicReleaseDate || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">32. Original Release Date of Music</label>
+                                <input type="date" id="det54_musicReleaseDate" ${disAttr} value="${song.musicReleaseDate || ''}" class="${inputCls}">
+                            </div>
+                            <div>
                                 <label class="block font-semibold text-gray-700 mb-1">33. Go Live Date</label>
                                 <input type="date" id="det54_goLiveDate" ${disAttr} value="${song.goLiveDate || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">34. Release Time</label>
+                                <input type="time" id="det54_releaseTime" ${disAttr} value="${song.releaseTime || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">35. Date of Expiry</label>
+                                <input type="date" id="det54_expiryDate" ${disAttr} value="${song.expiryDate || '2050-12-31'}" class="${inputCls}">
                             </div>
                             <div>
                                 <label class="block font-semibold text-gray-700 mb-1">36. C-Line</label>
@@ -1099,16 +1206,95 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                                 <input type="text" id="det54_pLine" ${disAttr} value="${song.pLine || song.uploadedBy || ''}" class="${inputCls}">
                             </div>
                             <div>
-                                <label class="block font-semibold text-gray-700 mb-1">44. Spotify Artist ID</label>
-                                <input type="text" id="det54_spMain" ${disAttr} value="${song.spMain || ''}" class="${inputCls}">
+                                <label class="block font-semibold text-gray-700 mb-1">38. Film Banner</label>
+                                <input type="text" id="det54_filmBanner" ${disAttr} value="${song.filmBanner || ''}" class="${inputCls}">
                             </div>
                             <div>
-                                <label class="block font-semibold text-gray-700 mb-1">46. Apple Artist ID</label>
-                                <input type="text" id="det54_apMain" ${disAttr} value="${song.apMain || ''}" class="${inputCls}">
+                                <label class="block font-semibold text-gray-700 mb-1">39. Film Director</label>
+                                <input type="text" id="det54_filmDirector" ${disAttr} value="${song.filmDirector || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">40. Film Producer</label>
+                                <input type="text" id="det54_filmProducer" ${disAttr} value="${song.filmProducer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">41. Film Starcast</label>
+                                <input type="text" id="det54_filmCast" ${disAttr} value="${song.filmCast || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">42. Parental Advisory (Explicit)</label>
+                                <select id="det54_parental" ${disAttr} class="${inputCls}">
+                                    ${opts.parental.map(p => `<option value="${p}" ${(song.parental || 'Not Explicit') === p ? 'selected' : ''}>${p}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">43. Is Instrumental</label>
+                                <select id="det54_instrumental" ${disAttr} class="${inputCls}">
+                                    <option value="No" ${(song.instrumental || 'No') === 'No' ? 'selected' : ''}>No</option>
+                                    <option value="Yes" ${song.instrumental === 'Yes' ? 'selected' : ''}>Yes</option>
+                                </select>
                             </div>
                         </div>
                     </div>
 
+                    <!-- SECTION 4: SPOTIFY, APPLE & SOCIAL ARTIST IDS + COVER ART (44 - 54) -->
+                    <div class="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                        <div ${secHeader} class="px-4 py-2.5 text-white font-bold">Section 4: Spotify, Apple Music, Social Artist Links &amp; Artwork (Columns 44 &ndash; 54)</div>
+                        <div class="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">44. Spotify Artist ID (Main Artist)</label>
+                                <input type="text" id="det54_spMain" ${disAttr} value="${song.spMain || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">45. Spotify Artist ID (Featured Artist)</label>
+                                <input type="text" id="det54_spFeat" ${disAttr} value="${song.spFeat || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">46. Apple Artist ID (Main Artist)</label>
+                                <input type="text" id="det54_apMain" ${disAttr} value="${song.apMain || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">47. Apple Artist ID (Remixer)</label>
+                                <input type="text" id="det54_apRemixer" ${disAttr} value="${song.apRemixer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">48. Apple Artist ID (Composer)</label>
+                                <input type="text" id="det54_apComposer" ${disAttr} value="${song.apComposer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">49. Apple Artist ID (Lyricist)</label>
+                                <input type="text" id="det54_apLyricist" ${disAttr} value="${song.apLyricist || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">50. Apple Artist ID (Film Producer)</label>
+                                <input type="text" id="det54_apProducer" ${disAttr} value="${song.apProducer || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">51. Apple Artist ID (Film Director)</label>
+                                <input type="text" id="det54_apDirector" ${disAttr} value="${song.apDirector || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">52. Apple Artist ID (Film Starcast)</label>
+                                <input type="text" id="det54_apStarcast" ${disAttr} value="${song.apStarcast || ''}" class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">53. Facebook Artist Page URL</label>
+                                <input type="url" id="det54_fbLink" ${disAttr} value="${song.fbLink || ''}" placeholder="https://facebook.com/..." class="${inputCls}">
+                            </div>
+                            <div>
+                                <label class="block font-semibold text-gray-700 mb-1">54. Instagram Artist Page URL</label>
+                                <input type="url" id="det54_igLink" ${disAttr} value="${song.igLink || ''}" placeholder="https://instagram.com/..." class="${inputCls}">
+                            </div>
+                            ${isSuperAdmin ? `
+                                <div>
+                                    <label class="block font-semibold text-gray-700 mb-1">Update Cover Artwork (3000×3000)</label>
+                                    <input type="file" accept="image/*" onchange="onEditModalPosterFileChange(this)" class="w-full text-xs border border-gray-300 rounded-md p-1.5 bg-white">
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+
+                    <!-- Footer Buttons -->
                     <div class="bg-white rounded-xl p-4 border border-gray-200 flex items-center justify-end gap-2.5">
                         <button type="button" onclick="closeSongDetailsModal()"
                             class="px-5 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold">
@@ -1118,7 +1304,7 @@ function renderFull54FieldSongDetailsModalHTML(song, isSuperAdmin) {
                             <button type="submit"
                                 class="px-6 py-2 rounded-lg bg-[#198754] hover:bg-[#157347] text-white font-semibold flex items-center gap-1.5 shadow-sm">
                                 <i class="fa-solid fa-floppy-disk"></i>
-                                <span>Save All Changes</span>
+                                <span>Save All 54 Fields</span>
                             </button>
                         ` : ''}
                     </div>
@@ -1143,6 +1329,7 @@ function saveEdited54FieldSongDetails(e, songId) {
     const song = list.find(s => s.id === songId);
     if (!song) return;
 
+    // Columns 1 - 10
     song.crbtCutName = document.getElementById('det54_crbt').value.trim();
     song.title = document.getElementById('det54_title').value.trim();
     song.album = document.getElementById('det54_album').value.trim();
@@ -1152,23 +1339,67 @@ function saveEdited54FieldSongDetails(e, songId) {
     song.genre = document.getElementById('det54_genre').value;
     song.subGenre = document.getElementById('det54_subGenre').value;
     song.mood = document.getElementById('det54_mood').value;
+    song.description = document.getElementById('det54_description').value.trim();
+
+    // Columns 11 - 28
     song.upc = document.getElementById('det54_upc').value.trim() || '-';
     song.isrc = document.getElementById('det54_isrc').value.trim() || '-';
     song.uploadedBy = document.getElementById('det54_label').value.trim();
+    song.iprsLabel = document.getElementById('det54_iprsLabel').value;
+    song.ipiLabel = document.getElementById('det54_ipiLabel').value.trim();
+    song.publisher = document.getElementById('det54_publisher').value.trim();
     song.albumArtist = document.getElementById('det54_albumArtist').value.trim();
     song.artist = document.getElementById('det54_trackArtist').value.trim();
+    song.featArtist = document.getElementById('det54_featArtist').value.trim();
+    song.remixer = document.getElementById('det54_remixer').value.trim();
     song.composer = document.getElementById('det54_composer').value.trim();
+    song.iprsComposer = document.getElementById('det54_iprsComposer').value;
+    song.ipiComposer = document.getElementById('det54_ipiComposer').value.trim();
     song.lyricist = document.getElementById('det54_lyricist').value.trim();
+    song.ipiLyricist = document.getElementById('det54_ipiLyricist').value.trim();
+    song.iprsLyricist = document.getElementById('det54_iprsLyricist').value;
+    song.dolbyIsrc = document.getElementById('det54_dolbyIsrc').value.trim();
+    song.trackNo = document.getElementById('det54_trackNo').value.trim();
+
+    // Columns 29 - 43
+    song.duration = document.getElementById('det54_duration').value.trim();
+    song.crbtTime = document.getElementById('det54_crbtTime').value.trim();
+    song.movieReleaseDate = document.getElementById('det54_movieReleaseDate').value;
+    song.musicReleaseDate = document.getElementById('det54_musicReleaseDate').value;
     song.goLiveDate = document.getElementById('det54_goLiveDate').value;
+    song.releaseTime = document.getElementById('det54_releaseTime').value;
+    song.expiryDate = document.getElementById('det54_expiryDate').value;
     song.cLine = document.getElementById('det54_cLine').value.trim();
     song.pLine = document.getElementById('det54_pLine').value.trim();
+    song.filmBanner = document.getElementById('det54_filmBanner').value.trim();
+    song.filmDirector = document.getElementById('det54_filmDirector').value.trim();
+    song.filmProducer = document.getElementById('det54_filmProducer').value.trim();
+    song.filmCast = document.getElementById('det54_filmCast').value.trim();
+    song.parental = document.getElementById('det54_parental').value;
+    song.instrumental = document.getElementById('det54_instrumental').value;
+
+    // Columns 44 - 54 + Cover
     song.spMain = document.getElementById('det54_spMain').value.trim();
+    song.spFeat = document.getElementById('det54_spFeat').value.trim();
     song.apMain = document.getElementById('det54_apMain').value.trim();
+    song.apRemixer = document.getElementById('det54_apRemixer').value.trim();
+    song.apComposer = document.getElementById('det54_apComposer').value.trim();
+    song.apLyricist = document.getElementById('det54_apLyricist').value.trim();
+    song.apProducer = document.getElementById('det54_apProducer').value.trim();
+    song.apDirector = document.getElementById('det54_apDirector').value.trim();
+    song.apStarcast = document.getElementById('det54_apStarcast').value.trim();
+    song.fbLink = document.getElementById('det54_fbLink').value.trim();
+    song.igLink = document.getElementById('det54_igLink').value.trim();
+
+    if (editedDetailPosterDataUrl) {
+        song.coverUrl = editedDetailPosterDataUrl;
+    }
 
     saveSongsCatalog(list);
+    editedDetailPosterDataUrl = '';
     viewDetailsModalSongId = null;
     renderSongsPage(currentUser.role);
-    alert(`✓ "${song.title}" successfully updated!`);
+    alert(`✓ "${song.title}" ke saare 54 columns successfully update ho gaye hain!`);
 }
 
 function initiateSendToPdl(songId) {
