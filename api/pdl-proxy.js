@@ -1,4 +1,4 @@
-// Vercel Serverless Proxy for PDL COSMOS API + S3 Upload + ISRC-to-DSP Auto-Resolver (Deezer/iTunes + Odesli)
+// Vercel Serverless Proxy for PDL COSMOS API (apicms.infinitesoul.in) + S3 Upload + ISRC-to-DSP Auto-Resolver (Deezer/iTunes + Odesli)
 export const config = {
     api: {
         bodyParser: {
@@ -94,17 +94,19 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, uploadedBytes: binaryBuffer.length });
         }
 
-        // Mode B: Standard COSMOS JSON API Call
+        // Mode B: Live PDL COSMOS JSON API Call (https://apicms.infinitesoul.in)
         if (!endpoint) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
 
-        const targetUrl = `http://pdl.gaonaweb.com${endpoint}`;
+        const targetUrl = `https://apicms.infinitesoul.in${endpoint}`;
         const pdlResponse = await fetch(targetUrl, {
             method: method || 'POST',
             headers: {
                 'Accept': 'application/json, text/plain, */*',
                 'Content-Type': 'application/json;charset=UTF-8',
+                'Origin': 'https://cosmos.pdlindia.org',
+                'Referer': 'https://cosmos.pdlindia.org/',
                 ...(token ? { 'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}` } : {})
             },
             ...(payload && method !== 'GET' ? { body: JSON.stringify(payload) } : {})
