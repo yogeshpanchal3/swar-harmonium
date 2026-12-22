@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Exact PDL COSMOS 3-Step Push: Meta -> S3 PUT -> GET /v2.0/album/verify + All 54 Fields)
+// Swar Films - Songs Management (Exact PDL COSMOS 3-Step Push: Meta -> S3 PUT -> GET Verify + All 54 Fields)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -1463,7 +1463,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
 
         const { batchToken, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
 
-        // STEP 2A: Upload 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL with exact Content-Type
+        // STEP 2A: Upload 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL
         if (posterUploadUrl && posterFileObj) {
             const s3PosterRes = await fetch(posterUploadUrl, {
                 method: 'PUT',
@@ -1475,7 +1475,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 2B: Upload Audio WAV/MP3 directly to PDL S3 Signed URL with exact Content-Type
+        // STEP 2B: Upload Audio WAV/MP3 directly to PDL S3 Signed URL
         if (audioUploadUrl && audioFileObj) {
             const s3AudioRes = await fetch(audioUploadUrl, {
                 method: 'PUT',
@@ -1487,11 +1487,14 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 3: Exact PDL COSMOS Verify Call (GET /v2.0/album/verify?token=...)
+        // STEP 3: PDL COSMOS Verify Call (GET with albumService route patterns)
         if (batchToken) {
+            const q = `one=verify&token=${encodeURIComponent(batchToken)}`;
             const verifyEndpoints = [
-                `/v2.0/album/verify?token=${encodeURIComponent(batchToken)}`,
-                `/album/verify?token=${encodeURIComponent(batchToken)}`
+                `/v2.0/album/add/verify?token=${encodeURIComponent(batchToken)}`,
+                `/v1.0/album/verify?${q}`,
+                `/v2.0/album/verify?${q}`,
+                `/v1.0/album/add/verify?token=${encodeURIComponent(batchToken)}`
             ];
 
             let verified = false;
@@ -1516,8 +1519,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
 
             if (!verified) {
-                const vErr = (lastVerifyResp && lastVerifyResp.body && lastVerifyResp.body.data && lastVerifyResp.body.data.msg) || JSON.stringify(lastVerifyResp);
-                throw new Error(`S3 Upload Done, lekin COSMOS Verify Failed:\n${vErr}`);
+                throw new Error(`S3 Upload Done, lekin COSMOS Verify Failed:\n${JSON.stringify(lastVerifyResp)}`);
             }
         }
 
