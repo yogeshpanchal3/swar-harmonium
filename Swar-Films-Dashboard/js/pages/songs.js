@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Exact PDL COSMOS 3-Step Push: Meta -> S3 PUT -> GET Verify + All 54 Fields)
+// Swar Films - Songs Management (Clean COSMOS Verify + 1-Click PDL 54-Column Export + All 54 Fields Editable)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -312,6 +312,12 @@ function renderSongsPage(currentRole, viewMode) {
                             <i class="fa-solid fa-plug"></i>
                             <span>PDL COSMOS API ${pdlConfig.apiKey ? '(Connected)' : '(Configure)'}</span>
                         </button>
+
+                        <button onclick="exportAll54ColumnsPdlCsv()"
+                            class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-solid fa-file-csv"></i>
+                            <span>Export PDL 54-Col Sheet</span>
+                        </button>
                     ` : ''}
 
                     ${(selectedSongIds.length > 0 && canSendToPdl) ? `
@@ -476,10 +482,10 @@ function renderSongsPage(currentRole, viewMode) {
                                                     <span>DSP &amp; Smart Links</span>
                                                 </button>
 
-                                                <button onclick="exportSingleSongExcel('${song.id}', 'Excel')"
-                                                    class="w-full px-3.5 py-2 text-left hover:bg-gray-50 flex items-center gap-2.5">
-                                                    <i class="fa-regular fa-file-excel w-4 text-gray-500"></i>
-                                                    <span>Export to Excel</span>
+                                                <button onclick="exportAll54ColumnsPdlCsv('${song.id}')"
+                                                    class="w-full px-3.5 py-2 text-left hover:bg-emerald-50 text-emerald-700 font-semibold flex items-center gap-2.5">
+                                                    <i class="fa-regular fa-file-excel w-4"></i>
+                                                    <span>Export PDL 54-Col CSV</span>
                                                 </button>
 
                                                 ${canSendToPdl ? `
@@ -685,6 +691,107 @@ function filterSongsByStatus(val) {
     songsStatusFilter = val;
     songsCurrentPage = 1;
     renderSongsPage(currentUser.role);
+}
+
+// 1-Click Export All 54 Columns in Exact PDL COSMOS Ingestion Format
+function exportAll54ColumnsPdlCsv(singleSongId) {
+    openActionMenuSongId = null;
+    const all = getSongsCatalog();
+    const songsToExport = singleSongId
+        ? all.filter(s => s.id === singleSongId)
+        : (selectedSongIds.length > 0 ? all.filter(s => selectedSongIds.includes(s.id)) : all);
+
+    if (songsToExport.length === 0) {
+        alert('Export karne ke liye koi song nahi mila.');
+        return;
+    }
+
+    const headers = [
+        'CRBT Cut Name', 'Song Name', 'Film/Album Name', 'Language', 'Album Type', 'Content Type',
+        'Genre', 'Sub-Genre', 'Mood', 'Description', 'UPC ID', 'ISRC ID', 'Label',
+        'IPRS Member (Label)', 'IPI Number (Label)', 'Publisher', 'Album Main Artist',
+        'Track Main Artist', 'Track Featured Artist', 'Track Remixer Artist', 'Composer',
+        'IPRS Member (Composer)', 'IPI Number (Composer)', 'Lyricist', 'IPI Number (Lyricist)',
+        'IPRS Member (Lyricist)', 'Dolby ISRC', 'Track No.', 'Track Duration', 'Time for CRBT Cut',
+        'Original Release Date of Movie', 'Original Release Date of Music', 'Go Live Date',
+        'Release Time', 'Date of Expiry', 'C-Line', 'P-Line', 'Film Banner', 'Film Director',
+        'Film Producer', 'Film Starcast', 'Parental Advisory (EXPLICIT ETC)', 'Is Instrumental',
+        'Spotify Artist ID (Main)', 'Spotify Artist ID (Featured)', 'Apple Artist ID (Main)',
+        'Apple Artist ID (Remixer)', 'Apple Artist ID (Composer)', 'Apple Artist ID (Lyricist)',
+        'Apple Artist ID (Film Producer)', 'Apple Artist ID (Film Director)',
+        'Apple Artist ID (Film Starcast)', 'Facebook Artist Page URL', 'Instagram Artist Page URL'
+    ];
+
+    const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+    const rows = songsToExport.map(s => [
+        s.crbtCutName || s.title,
+        s.title,
+        s.album || s.title,
+        s.language || 'haryanvi',
+        s.albumType || 'Single',
+        s.contentType || 'Audio',
+        s.genre || 'Folk',
+        s.subGenre || 'Lokgeet',
+        s.mood || 'Romantic',
+        s.description || '',
+        s.upc === '-' ? '' : (s.upc || ''),
+        s.isrc === '-' ? '' : (s.isrc || ''),
+        s.uploadedBy || 'Swar Films Originals',
+        s.iprsLabel || 'No',
+        s.ipiLabel || '',
+        s.publisher || s.uploadedBy || 'Swar Films Originals',
+        s.albumArtist || s.artist || '',
+        s.artist || '',
+        s.featArtist || '',
+        s.remixer || '',
+        s.composer || '',
+        s.iprsComposer || 'No',
+        s.ipiComposer || '',
+        s.lyricist || '',
+        s.ipiLyricist || '',
+        s.iprsLyricist || 'No',
+        s.dolbyIsrc || '',
+        s.trackNo || '1',
+        s.duration || '00:03:30',
+        s.crbtTime || '00:00:05',
+        s.movieReleaseDate || s.musicReleaseDate || '',
+        s.musicReleaseDate || '',
+        s.goLiveDate || '',
+        s.releaseTime || '',
+        s.expiryDate || '2050-12-31',
+        s.cLine || s.uploadedBy || '',
+        s.pLine || s.uploadedBy || '',
+        s.filmBanner || '',
+        s.filmDirector || '',
+        s.filmProducer || '',
+        s.filmCast || '',
+        s.parental || 'Not Explicit',
+        s.instrumental || 'No',
+        s.spMain || '',
+        s.spFeat || '',
+        s.apMain || '',
+        s.apRemixer || '',
+        s.apComposer || '',
+        s.apLyricist || '',
+        s.apProducer || '',
+        s.apDirector || '',
+        s.apStarcast || '',
+        s.fbLink || '',
+        s.igLink || ''
+    ].map(esc).join(','));
+
+    const csvContent = [headers.map(esc).join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = singleSongId
+        ? `${songsToExport[0].title.replace(/\s+/g, '_')}_PDL_54_Metadata.csv`
+        : `PDL_COSMOS_54_Metadata_${songsToExport.length}_Songs.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
 }
 
 function buildShareableSmartLinkUrl(song) {
@@ -1487,14 +1594,13 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 3: PDL COSMOS Verify Call (GET with albumService route patterns)
+        // STEP 3: Exact Clean PDL COSMOS Verify Call (GET /v2.0/album/verify?token=...)
         if (batchToken) {
-            const q = `one=verify&token=${encodeURIComponent(batchToken)}`;
+            const cleanToken = encodeURIComponent(batchToken);
             const verifyEndpoints = [
-                `/v2.0/album/add/verify?token=${encodeURIComponent(batchToken)}`,
-                `/v1.0/album/verify?${q}`,
-                `/v2.0/album/verify?${q}`,
-                `/v1.0/album/add/verify?token=${encodeURIComponent(batchToken)}`
+                `/v2.0/album/verify?token=${cleanToken}`,
+                `/v1.0/album/verify?token=${cleanToken}`,
+                `/v2.0/album/add/verify?token=${cleanToken}`
             ];
 
             let verified = false;
@@ -1649,26 +1755,7 @@ function toggleSingleSongSelect(songId) {
 }
 
 function exportSelectedSongsCSV() {
-    const all = getSongsCatalog();
-    const toExport = selectedSongIds.length > 0
-        ? all.filter(s => selectedSongIds.includes(s.id))
-        : all;
-
-    const csvRows = [
-        ['Song Title', 'Album', 'Artist', 'UPC', 'ISRC', 'Status', 'PDL Sync', 'Takedown Reason', 'Uploaded Date', 'Account'].join(','),
-        ...toExport.map(s => [
-            `"${s.title}"`, `"${s.album}"`, `"${s.artist}"`, s.upc, s.isrc, s.status, s.pdlStatus || 'Not Sent', `"${s.takedownReason || ''}"`, `"${s.uploadedDate}"`, `"${s.uploadedBy}"`
-        ].join(','))
-    ];
-
-    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `Swar_Films_Songs_Export_${toExport.length}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    exportAll54ColumnsPdlCsv();
 }
 
 function openTakedownReasonModal(songId) {
@@ -1762,21 +1849,8 @@ function closeSongDetailsModal() {
     renderSongsPage(currentUser.role);
 }
 
-function exportSingleSongExcel(songId, formatType) {
-    openActionMenuSongId = null;
-    const s = getSongsCatalog().find(item => item.id === songId);
-    renderSongsPage(currentUser.role);
-    if (!s) return;
-
-    const csv = `Format,Song Title,Artist,UPC,ISRC,Account,Status,PDL Sync\n${formatType},"${s.title}","${s.artist}",${s.upc},${s.isrc},"${s.uploadedBy}",${s.status},${s.pdlStatus || 'Not Sent'}`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${s.isrc}_${formatType}_Metadata.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+function exportSingleSongExcel(songId) {
+    exportAll54ColumnsPdlCsv(songId);
 }
 
 function previewSongAudio(songId) {
