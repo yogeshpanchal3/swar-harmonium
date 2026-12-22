@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Live PDL COSMOS Push + S3 Audio/Poster Upload + Status Filter + Fresh 0 State)
+// Swar Films - Songs Management (Live PDL COSMOS 3-Step Push: Meta -> S3 WAV/JPG -> Confirm + Status Filter)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -42,41 +42,35 @@ function fileToBase64Pure(fileObj) {
     });
 }
 
-function extractCosmosIds(resp) {
-    if (!resp || typeof resp !== 'object') return { albumId: '', songId: '', audioUploadUrl: '', posterUploadUrl: '' };
-
-    const candidates = [
-        resp.album,
-        Array.isArray(resp.albums) ? resp.albums[0] : null,
-        Array.isArray(resp.data) ? resp.data[0] : resp.data,
-        Array.isArray(resp.result) ? resp.result[0] : resp.result,
-        resp
-    ].filter(Boolean);
-
-    let albumId = '';
-    let songId = '';
-    let audioUploadUrl = '';
-    let posterUploadUrl = '';
-
-    for (const obj of candidates) {
-        const foundAId = obj._id || obj.id || obj.album_id;
-        if (foundAId && typeof foundAId === 'string') {
-            albumId = foundAId;
-        }
-        if (obj.inlay && (obj.inlay.upload_url || obj.inlay.url || obj.inlay.signed_url)) {
-            posterUploadUrl = obj.inlay.upload_url || obj.inlay.url || obj.inlay.signed_url;
-        }
-        if (Array.isArray(obj.songs) && obj.songs[0]) {
-            const s0 = obj.songs[0];
-            songId = s0._id || s0.id || '';
-            if (s0.media && (s0.media.upload_url || s0.media.url || s0.media.signed_url)) {
-                audioUploadUrl = s0.media.upload_url || s0.media.url || s0.media.signed_url;
-            }
-        }
-        if (albumId) break;
+function extractCosmosSignedUploadData(resp) {
+    if (!resp || typeof resp !== 'object') {
+        return { batchToken: '', albumObj: null, audioUploadUrl: '', posterUploadUrl: '' };
     }
 
-    return { albumId, songId, audioUploadUrl, posterUploadUrl };
+    const rootData = resp.data && typeof resp.data === 'object' ? resp.data : resp;
+    const batchToken = rootData.token || resp.token || '';
+    const signedAlbums = Array.isArray(rootData.signed_albums)
+        ? rootData.signed_albums
+        : Array.isArray(resp.signed_albums)
+            ? resp.signed_albums
+            : [];
+
+    const albumObj = signedAlbums[0] || rootData.album || (Array.isArray(rootData.albums) ? rootData.albums[0] : null) || null;
+
+    let posterUploadUrl = '';
+    let audioUploadUrl = '';
+
+    if (albumObj) {
+        if (albumObj.inlay) {
+            posterUploadUrl = albumObj.inlay.signed_url || albumObj.inlay.upload_url || albumObj.inlay.url || '';
+        }
+        if (Array.isArray(albumObj.songs) && albumObj.songs[0] && albumObj.songs[0].media) {
+            const m = albumObj.songs[0].media;
+            audioUploadUrl = m.signed_url || m.upload_url || m.url || '';
+        }
+    }
+
+    return { batchToken, albumObj, audioUploadUrl, posterUploadUrl };
 }
 
 function buildCosmosV2Payload(song, audioFile, posterFile) {
@@ -1230,7 +1224,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
     const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
 
     try {
-        // Step 1: Send Metadata to PDL COSMOS
+        // STEP 1: Send Metadata & Get Signed S3 URLs + Batch Token
         const res = await fetch(proxyEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1248,41 +1242,53 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             throw new Error(`COSMOS API Rejected: ${errMsg}`);
         }
 
-        const { albumId, audioUploadUrl, posterUploadUrl } = extractCosmosIds(data);
+        const { batchToken, albumObj, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
 
-        // Step 2: Upload Audio & Poster to COSMOS S3 URLs if returned
-        if (audioUploadUrl && audioFileObj) {
-            const audioB64 = await fileToBase64Pure(audioFileObj);
-            await fetch(proxyEndpoint, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    fullUrl: audioUploadUrl,
-                    fileBase64: audioB64,
-                    contentType: audioFileObj.type || 'audio/wav'
-                })
+        // STEP 2A: Upload 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL
+        if (posterUploadUrl && posterFileObj) {
+            const s3PosterRes = await fetch(posterUploadUrl, {
+                method: 'PUT',
+                body: posterFileObj
             });
+            if (!s3PosterRes.ok) {
+                throw new Error(`Poster S3 Upload Failed (${s3PosterRes.status})`);
+            }
         }
 
-        if (posterUploadUrl && posterFileObj) {
-            const posterB64 = await fileToBase64Pure(posterFileObj);
+        // STEP 2B: Upload Audio WAV/MP3 directly to PDL S3 Signed URL
+        if (audioUploadUrl && audioFileObj) {
+            const s3AudioRes = await fetch(audioUploadUrl, {
+                method: 'PUT',
+                body: audioFileObj
+            });
+            if (!s3AudioRes.ok) {
+                throw new Error(`Audio S3 Upload Failed (${s3AudioRes.status})`);
+            }
+        }
+
+        // STEP 3: Commit / Confirm Uploaded Media Batch to COSMOS
+        if (batchToken && albumObj) {
             await fetch(proxyEndpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    fullUrl: posterUploadUrl,
-                    fileBase64: posterB64,
-                    contentType: posterFileObj.type || 'image/jpeg'
+                    endpoint: '/v2.0/album/add/confirm',
+                    method: 'POST',
+                    token: cfg.apiKey,
+                    payload: {
+                        token: batchToken,
+                        signed_albums: [albumObj]
+                    }
                 })
             });
         }
 
         song.pdlStatus = 'Sent';
         song.pdlSentAt = timestamp;
-        song.pdlTxnId = albumId || 'COSMOS-OK';
+        song.pdlTxnId = batchToken || 'COSMOS-OK';
         saveSongsCatalog(list);
         renderSongsPage(currentUser.role);
-        alert(`✓ Song Successfully Pushed to PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Album ID: ${albumId || 'Accepted'}`);
+        alert(`✓ Song & Media Successfully Pushed to PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Batch Token: ${batchToken || 'Completed'}`);
     } catch (err) {
         renderSongsPage(currentUser.role);
         alert(`${err.message}`);
