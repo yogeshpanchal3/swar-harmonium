@@ -1,7 +1,11 @@
 // Swar Films - ISRC Management Pool & Sequential Auto-Assignment Engine
 function getIsrcPoolStore() {
-    const saved = localStorage.getItem('swarFilmsIsrcPoolV2');
-    return saved ? JSON.parse(saved) : [];
+    try {
+        const saved = localStorage.getItem('swarFilmsIsrcPoolV2');
+        return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+        return [];
+    }
 }
 
 function saveIsrcPoolStore(pool) {
@@ -20,7 +24,6 @@ function formatDashedIsrc(code) {
     return clean;
 }
 
-// Allocate the next lowest sequential Available ISRC from Pool (never duplicates across songs)
 function allocateNextAvailableIsrcFromPool(songObj) {
     const pool = getIsrcPoolStore();
     const allSongs = JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
@@ -36,22 +39,21 @@ function allocateNextAvailableIsrcFromPool(songObj) {
     const shortDate = `${months[now.getMonth()]} ${pad2(now.getDate())}, ${now.getFullYear()} ${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
     const fullDate = now.toLocaleString('en-US');
 
-    // Find first Available entry in ascending order that is not already used on any song
-    let targetEntry = pool.find(item =>
+    const targetEntry = pool.find(item =>
         item.status === 'Available' && !usedCleanSet.has(normalizeCleanIsrc(item.cleanCode || item.code))
     );
 
     if (!targetEntry) {
-        return null; // No available ISRC left in pool
+        return null;
     }
 
     const assignedClean = normalizeCleanIsrc(targetEntry.cleanCode || targetEntry.code);
     targetEntry.cleanCode = assignedClean;
     targetEntry.code = assignedClean;
     targetEntry.status = 'Assigned';
-    targetEntry.songTitle = songObj.title || '';
-    targetEntry.artistName = songObj.artist || '';
-    targetEntry.songId = songObj.id || '';
+    targetEntry.songTitle = (songObj && songObj.title) || '';
+    targetEntry.artistName = (songObj && songObj.artist) || '';
+    targetEntry.songId = (songObj && songObj.id) || '';
     targetEntry.assignedDateShort = shortDate;
     targetEntry.assignedDateFull = fullDate;
 
@@ -59,7 +61,6 @@ function allocateNextAvailableIsrcFromPool(songObj) {
     return assignedClean;
 }
 
-// Sync manually entered ISRC into pool if it exists there
 function markManualIsrcAsAssignedInPool(manualIsrc, songObj) {
     const clean = normalizeCleanIsrc(manualIsrc);
     if (!clean) return;
@@ -73,9 +74,9 @@ function markManualIsrcAsAssignedInPool(manualIsrc, songObj) {
     const existing = pool.find(item => normalizeCleanIsrc(item.cleanCode || item.code) === clean);
     if (existing) {
         existing.status = 'Assigned';
-        existing.songTitle = songObj.title || '';
-        existing.artistName = songObj.artist || '';
-        existing.songId = songObj.id || '';
+        existing.songTitle = (songObj && songObj.title) || '';
+        existing.artistName = (songObj && songObj.artist) || '';
+        existing.songId = (songObj && songObj.id) || '';
         existing.assignedDateShort = shortDate;
         existing.assignedDateFull = fullDate;
         saveIsrcPoolStore(pool);
@@ -87,20 +88,9 @@ let isrcPoolLimit = 25;
 let isrcPoolPage = 1;
 let showAddIsrcRangeModal = false;
 
-function renderIsrcPage(currentRole) {
-    // Inject "+ Add ISRC Range" button into top header slot
-    setTimeout(() => {
-        const headerSlot = document.getElementById('headerRightSlot');
-        if (headerSlot) {
-            headerSlot.innerHTML = `
-                <button onclick="openAddIsrcRangeModal()"
-                    class="px-4 py-2 rounded-lg bg-[#e5a93c] hover:bg-[#d4982b] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Add ISRC Range</span>
-                </button>
-            `;
-        }
-    }, 0);
+window.renderISRCPage = function () {
+    const main = document.getElementById('mainContent');
+    if (!main) return;
 
     const pool = getIsrcPoolStore();
     const totalCount = pool.length;
@@ -108,14 +98,12 @@ function renderIsrcPage(currentRole) {
     const assignedCount = pool.filter(x => x.status === 'Assigned').length;
     const reservedCount = pool.filter(x => x.status === 'Reserved').length;
 
-    // Recent ISRC Assignments (latest assigned first)
     const recentAssignments = pool
         .filter(x => x.status === 'Assigned')
         .slice()
         .reverse()
         .slice(0, 10);
 
-    // Filtered Pool List
     const q = isrcPoolSearchQuery.toLowerCase();
     const filteredPool = pool.filter(item => {
         if (!q) return true;
@@ -135,7 +123,7 @@ function renderIsrcPage(currentRole) {
     const endIdx = Math.min(startIdx + isrcPoolLimit, totalPoolEntries);
     const paginatedPool = filteredPool.slice(startIdx, endIdx);
 
-    const html = `
+    main.innerHTML = `
         <!-- TOP 4 STAT CARDS -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div class="bg-white rounded-xl shadow-xs border border-gray-100 p-5 flex items-center gap-4">
@@ -219,7 +207,7 @@ function renderIsrcPage(currentRole) {
             <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">
                 <span class="font-bold text-sm text-gray-800">ISRC Pool Management</span>
                 ${totalCount > 0 ? `
-                    <button onclick="clearUnusedAvailableIsrcs()" class="text-[11px] font-semibold text-red-600 hover:underline">
+                    <button type="button" onclick="clearUnusedAvailableIsrcs()" class="text-[11px] font-semibold text-red-600 hover:underline">
                         Delete All Unused ISRCs
                     </button>
                 ` : ''}
@@ -268,7 +256,7 @@ function renderIsrcPage(currentRole) {
                                     <td class="py-2.5 px-4">
                                         ${item.status === 'Available'
                                             ? '<span class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-700">Available</span>'
-                                            : '<span class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Assigned</span>'}
+                                            : '<span class="px-2.5 py-0.5 rounded text-[11px] font-semibold bg-blue-100 text-blue-700">Used</span>'}
                                     </td>
                                     <td class="py-2.5 px-4 text-gray-700">
                                         ${item.status === 'Assigned'
@@ -280,7 +268,7 @@ function renderIsrcPage(currentRole) {
                                     </td>
                                     <td class="py-2.5 px-4">
                                         ${item.status === 'Available' ? `
-                                            <button onclick="deleteSinglePoolIsrc('${item.code}')"
+                                            <button type="button" onclick="deleteSinglePoolIsrc('${item.code}')"
                                                 class="text-red-600 hover:text-red-800 font-semibold text-[11px]">
                                                 Delete
                                             </button>
@@ -297,12 +285,12 @@ function renderIsrcPage(currentRole) {
                         Showing <span class="font-medium">${totalPoolEntries === 0 ? 0 : startIdx + 1}</span> to <span class="font-medium">${endIdx}</span> of <span class="font-medium">${totalPoolEntries.toLocaleString('en-IN')}</span> entries
                     </div>
                     <div class="inline-flex items-center rounded-md overflow-hidden border border-gray-200">
-                        <button onclick="goToIsrcPoolPage(${isrcPoolPage - 1})" ${isrcPoolPage === 1 ? 'disabled' : ''}
+                        <button type="button" onclick="goToIsrcPoolPage(${isrcPoolPage - 1})" ${isrcPoolPage === 1 ? 'disabled' : ''}
                             class="px-3 py-1.5 ${isrcPoolPage === 1 ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50'}">
                             &lsaquo; Prev
                         </button>
                         <span class="px-3 py-1.5 bg-[#e5a93c] text-white font-bold">${isrcPoolPage} / ${totalPoolPages}</span>
-                        <button onclick="goToIsrcPoolPage(${isrcPoolPage + 1})" ${isrcPoolPage === totalPoolPages ? 'disabled' : ''}
+                        <button type="button" onclick="goToIsrcPoolPage(${isrcPoolPage + 1})" ${isrcPoolPage === totalPoolPages ? 'disabled' : ''}
                             class="px-3 py-1.5 ${isrcPoolPage === totalPoolPages ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white hover:bg-gray-50'}">
                             Next &rsaquo;
                         </button>
@@ -311,13 +299,13 @@ function renderIsrcPage(currentRole) {
             </div>
         </div>
 
-        <!-- ADD ISRC RANGE MODAL (Exact Match to Screenshot 3) -->
+        <!-- ADD ISRC RANGE MODAL -->
         ${showAddIsrcRangeModal ? `
             <div class="fixed inset-0 bg-black/55 z-50 flex items-center justify-center p-4">
                 <div class="bg-white rounded-xl shadow-2xl max-w-md w-full overflow-hidden border border-gray-200">
                     <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
                         <h3 class="text-lg font-bold text-gray-800">Add ISRC Range</h3>
-                        <button onclick="closeAddIsrcRangeModal()" class="text-gray-400 hover:text-gray-700 text-xl">
+                        <button type="button" onclick="closeAddISRCModal()" class="text-gray-400 hover:text-gray-700 text-xl">
                             <i class="fa-solid fa-xmark"></i>
                         </button>
                     </div>
@@ -356,11 +344,11 @@ function renderIsrcPage(currentRole) {
                         </div>
 
                         <div class="bg-[#d6f3fa] text-[#0c5460] px-4 py-3 rounded-lg text-[11px] font-medium">
-                            This will generate ISRC codes in the format: PREFIX-YY-NNNNN (Saved on songs as PREFIXYYNNNNN)
+                            This will generate ISRC codes in the format: PREFIX-YY-NNNNN
                         </div>
 
                         <div class="pt-2 flex justify-end gap-2.5">
-                            <button type="button" onclick="closeAddIsrcRangeModal()"
+                            <button type="button" onclick="closeAddISRCModal()"
                                 class="px-4 py-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold">
                                 Cancel
                             </button>
@@ -374,21 +362,23 @@ function renderIsrcPage(currentRole) {
             </div>
         ` : ''}
     `;
+};
 
-    document.getElementById('mainContent').innerHTML = html;
-}
+window.renderIsrcPage = window.renderISRCPage;
 
-function openAddIsrcRangeModal() {
+window.openAddISRCModal = function () {
     showAddIsrcRangeModal = true;
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function closeAddIsrcRangeModal() {
+window.openAddIsrcRangeModal = window.openAddISRCModal;
+
+window.closeAddISRCModal = function () {
     showAddIsrcRangeModal = false;
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function submitAddIsrcRangeForm(e) {
+window.submitAddIsrcRangeForm = function (e) {
     e.preventDefault();
     const prefix = document.getElementById('isrcRng_prefix').value.trim().toUpperCase();
     const year = document.getElementById('isrcRng_year').value.trim().padStart(2, '0');
@@ -444,42 +434,41 @@ function submitAddIsrcRangeForm(e) {
         addedCount++;
     }
 
-    // Keep pool sorted ascending so 00001 is always picked before 00002
     pool.sort((a, b) => normalizeCleanIsrc(a.code).localeCompare(normalizeCleanIsrc(b.code)));
     saveIsrcPoolStore(pool);
 
     showAddIsrcRangeModal = false;
-    renderIsrcPage(currentUser.role);
+    window.renderISRCPage();
     alert(`✓ ${addedCount} naye ISRC codes (${prefix}${year}${String(startNum).padStart(5, '0')} se ${prefix}${year}${String(endNum).padStart(5, '0')}) Pool mein add ho gaye hain!`);
-}
+};
 
-function searchIsrcPool(val) {
+window.searchIsrcPool = function (val) {
     isrcPoolSearchQuery = val;
     isrcPoolPage = 1;
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function changeIsrcPoolLimit(val) {
+window.changeIsrcPoolLimit = function (val) {
     isrcPoolLimit = Number(val);
     isrcPoolPage = 1;
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function goToIsrcPoolPage(p) {
+window.goToIsrcPoolPage = function (p) {
     isrcPoolPage = p;
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function deleteSinglePoolIsrc(code) {
+window.deleteSinglePoolIsrc = function (code) {
     if (!confirm(`Kya aap ISRC "${formatDashedIsrc(code)}" ko pool se delete karna chahte hain?`)) return;
     const pool = getIsrcPoolStore().filter(x => normalizeCleanIsrc(x.code) !== normalizeCleanIsrc(code));
     saveIsrcPoolStore(pool);
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
 
-function clearUnusedAvailableIsrcs() {
+window.clearUnusedAvailableIsrcs = function () {
     if (!confirm('Kya aap saare unused (Available) ISRC codes pool se hatana chahte hain? Assigned ISRCs safe rahenge.')) return;
     const pool = getIsrcPoolStore().filter(x => x.status !== 'Available');
     saveIsrcPoolStore(pool);
-    renderIsrcPage(currentUser.role);
-}
+    window.renderISRCPage();
+};
