@@ -73,6 +73,88 @@ function returnFromJumpedAccount() {
     }
 }
 
+function applyRoleWiseDashboardCardsFilter() {
+    if (!currentUser || !currentUser.role || currentUser.role === 'super_admin') return;
+    if (activeTab !== 'dashboard') return;
+
+    const role = currentUser.role;
+    const main = document.getElementById('mainContent');
+    if (!main) return;
+
+    const allSongs = JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
+    const pendingCount = allSongs.filter(s => s.status === 'Pending Approval').length;
+
+    main.querySelectorAll('div').forEach(card => {
+        if (!card.className || typeof card.className !== 'string') return;
+        if (!card.className.includes('rounded-xl') || !card.className.includes('bg-white')) return;
+        if (card.querySelector('canvas')) return;
+
+        const txt = (card.innerText || '').toUpperCase();
+        if (!txt.includes('TOTAL ADMINS') &&
+            !txt.includes('TOTAL LABELS') &&
+            !txt.includes('TOTAL SUB-LABELS') &&
+            !txt.includes('TOTAL SONGS') &&
+            !txt.includes('PENDING APPROVALS') &&
+            !txt.includes('COMPANY REVENUE') &&
+            !txt.includes('NET') &&
+            !txt.includes('ISRC AVAILABLE')) {
+            return;
+        }
+
+        if (txt.includes('TOTAL ADMINS') || txt.includes('ISRC AVAILABLE') || txt.includes('COMPANY REVENUE')) {
+            card.style.display = 'none';
+            return;
+        }
+
+        if (role === 'admin') {
+            if (txt.includes('PENDING APPROVALS')) {
+                card.style.display = 'none';
+            } else if (txt.includes('NET')) {
+                card.querySelectorAll('div, span, p').forEach(el => {
+                    if (el.children.length === 0 && (el.innerText || '').toUpperCase().includes('NET')) {
+                        el.innerText = 'TOTAL REVENUE';
+                    }
+                });
+            }
+        } else if (role === 'label') {
+            if (txt.includes('TOTAL LABELS') || txt.includes('PENDING APPROVALS')) {
+                card.style.display = 'none';
+            } else if (txt.includes('NET')) {
+                card.querySelectorAll('div, span, p').forEach(el => {
+                    if (el.children.length === 0 && (el.innerText || '').toUpperCase().includes('NET')) {
+                        el.innerText = 'TOTAL REVENUE';
+                    }
+                });
+            }
+        } else if (role === 'sub_label') {
+            if (txt.includes('TOTAL LABELS') || txt.includes('TOTAL SUB-LABELS')) {
+                card.style.display = 'none';
+            } else if (txt.includes('PENDING APPROVALS')) {
+                card.querySelectorAll('div, span, p').forEach(el => {
+                    if (el.children.length === 0 && (el.innerText || '').toUpperCase().includes('PENDING APPROVALS')) {
+                        el.innerText = 'PENDING SONGS';
+                    }
+                    if (el.children.length === 0 && /^\d+$/.test((el.innerText || '').trim())) {
+                        el.innerText = String(pendingCount);
+                    }
+                });
+            } else if (txt.includes('NET')) {
+                card.querySelectorAll('div, span, p').forEach(el => {
+                    if (el.children.length === 0 && (el.innerText || '').toUpperCase().includes('NET')) {
+                        el.innerText = 'MY REVENUE';
+                    }
+                });
+            }
+        }
+    });
+
+    main.querySelectorAll('h3, div, span').forEach(el => {
+        if (el.children.length === 0 && (el.innerText || '').includes('Company Revenue Trend')) {
+            el.innerText = el.innerText.replace('Company Revenue Trend', 'My Revenue Trend');
+        }
+    });
+}
+
 function initApp() {
     const info = ROLE_TITLES[currentUser.role] || ROLE_TITLES.super_admin;
     const displayBrand = currentUser.brand || 'Swar Films';
@@ -138,6 +220,7 @@ function navigateTo(pageId) {
 
         renderDashboardHeaderControls(currentUser.role);
         renderOverviewPage(currentUser.role);
+        setTimeout(applyRoleWiseDashboardCardsFilter, 0);
     } else if (pageId === 'upload_song') {
         document.getElementById('pageIcon').className = 'hidden';
         document.getElementById('pageTitle').innerText = 'Upload New Song';
