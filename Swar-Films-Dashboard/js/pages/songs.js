@@ -1,4 +1,6 @@
-// Swar Films - Songs Management (Exact COSMOS Postman Flow + Built-in MD5 Hash + Auto Sign-In + All 54 Fields)
+// Swar Films - Songs Management (Universal Multi-PC COSMOS Push + Built-in MD5 + Auto Sign-In + All 54 Fields)
+const DEFAULT_COSMOS_BEARER_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjRkMDg1ZTU1NzlmYjkwMjkyMDBiN2E1Iiwic2NvcGUiOlsiQWRtaW4iLCJQZGxUZWFtIiwiVXBkYXRlQWxidW0iLCJSaWdodHNNYW5hZ2VyIiwiTm90aWZpY2F0aW9uIiwiVXBkYXRlQXJ0aXN0Il0sImV4dHJhIjp7fSwiZXhwIjoxNzk3MDk1ODI4LCJpYXQiOjE3NjU5OTE4MjgsImlzcyI6IlRTTSIsInN1YiI6IjY0ZDA4NWU1NTc5ZmI5MDI5MjAwYjdhNSJ9.xaoJbJacwUXmaoXRl8DOXMmANAYFAU1rwp9I0k_28YLnOfAqrpW7HNIZEZ6jXNOB9mx2fJ2HjJkcXwIJRB9jhxULrw0mNXESiZ2QCVxfxSJntNPxUh_nlGtn3oy5IuPsG5tZwQvKRTwWk31sVMV_H60NgF02ldQbbVa6WeRSjopVPLRfAMl124ejmfa6iEENTwoTOT7_iA4sqni0-irGb9Oau7gwMOlMTgnl0lOv1Yv7sOi3zGplXb9D2NrCVNVTDUpA7gUATUvUn8g23e5RDERsG-DzKDfRNhPcsYfnaCF0Tu6Z5yOHaS0DiyWGJsS78M9l0ZLgkR6BB9n1wVovQw';
+
 function computeFileMd5Hex(file) {
     return new Promise((resolve, reject) => {
         if (!file) return resolve('');
@@ -139,19 +141,24 @@ function getCurrentLoggedInAccountName(role) {
 
 function getPdlApiConfig() {
     const saved = localStorage.getItem('swarFilmsPdlApiConfigV2');
+    const defaultCfg = {
+        endpointUrl: '/api/pdl-proxy',
+        apiKey: DEFAULT_COSMOS_BEARER_TOKEN,
+        cosmosEmail: 'swarfilmsofficial@gmail.com',
+        cosmosPassword: '',
+        partnerName: 'PDL COSMOS (cosmos.pdlindia.org)',
+        autoSyncOnApprove: false
+    };
     if (!saved) {
-        const defaultCfg = {
-            endpointUrl: '/api/pdl-proxy',
-            apiKey: '',
-            cosmosEmail: 'swarfilmsofficial@gmail.com',
-            cosmosPassword: '',
-            partnerName: 'PDL COSMOS (cosmos.pdlindia.org)',
-            autoSyncOnApprove: false
-        };
         localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(defaultCfg));
         return defaultCfg;
     }
-    return JSON.parse(saved);
+    const parsed = JSON.parse(saved);
+    if (!parsed.apiKey || !parsed.apiKey.trim()) {
+        parsed.apiKey = DEFAULT_COSMOS_BEARER_TOKEN;
+        localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(parsed));
+    }
+    return parsed;
 }
 
 function savePdlApiConfig(cfg) {
@@ -440,7 +447,7 @@ function renderSongsPage(currentRole, viewMode) {
                         <button onclick="openPdlApiSettingsModal()"
                             class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3.5 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 transition">
                             <i class="fa-solid fa-plug"></i>
-                            <span>PDL COSMOS API ${pdlConfig.apiKey ? '(Connected)' : '(Configure)'}</span>
+                            <span>PDL COSMOS API (Connected)</span>
                         </button>
 
                         <button onclick="exportAll54ColumnsPdlCsv()"
@@ -762,12 +769,12 @@ function renderSongsPage(currentRole, viewMode) {
                             <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (cosmos.pdlindia.org)'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg">
                         </div>
                         <div>
-                            <label class="block font-bold text-gray-700 mb-1">Vercel Proxy Endpoint URL</label>
+                            <label class="block font-bold text-gray-700 mb-1">Proxy Endpoint URL</label>
                             <input type="text" id="pdlCfg_url" value="${pdlConfig.endpointUrl || '/api/pdl-proxy'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono">
                         </div>
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">COSMOS Bearer Token (JWT)</label>
-                            <textarea id="pdlCfg_key" rows="4" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px]">${pdlConfig.apiKey || ''}</textarea>
+                            <textarea id="pdlCfg_key" rows="4" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg font-mono text-[11px]">${pdlConfig.apiKey || DEFAULT_COSMOS_BEARER_TOKEN}</textarea>
                         </div>
                         <div class="pt-2 flex justify-end gap-2">
                             <button type="button" onclick="closePdlApiSettingsModal()" class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 font-semibold">Cancel</button>
@@ -1718,11 +1725,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
     }
 
     const cfg = getPdlApiConfig();
-    if (!cfg.apiKey) {
-        renderSongsPage(currentUser.role);
-        alert('Kripya pehle PDL COSMOS API button par click karke apna Bearer Token save karein.');
-        return;
-    }
+    const activeToken = (cfg.apiKey && cfg.apiKey.trim()) ? cfg.apiKey.trim() : DEFAULT_COSMOS_BEARER_TOKEN;
 
     const now = new Date();
     const timestamp = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + now.toTimeString().slice(0, 5);
@@ -1744,7 +1747,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             body: JSON.stringify({
                 endpoint: '/v2.0/album/add/meta',
                 method: 'POST',
-                token: cfg.apiKey,
+                token: activeToken,
                 payload: cosmosPayload
             })
         });
@@ -1791,7 +1794,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
                 body: JSON.stringify({
                     endpoint: `/v2.0/album/verify/meta?token=${cleanToken}`,
                     method: 'GET',
-                    token: cfg.apiKey
+                    token: activeToken
                 })
             });
             const vData = await vRes.json();
@@ -1813,7 +1816,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
                     body: JSON.stringify({
                         endpoint: '/v2.0/album/pdl/submit',
                         method: 'POST',
-                        token: cfg.apiKey,
+                        token: activeToken,
                         payload: {
                             id: verifiedAlbumId,
                             platforms_to_release: 'All',
@@ -1853,12 +1856,13 @@ function closePdlApiSettingsModal() {
 
 function savePdlApiSettingsForm(e) {
     e.preventDefault();
+    const enteredKey = document.getElementById('pdlCfg_key').value.trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, '');
     savePdlApiConfig({
         partnerName: document.getElementById('pdlCfg_name').value.trim(),
         endpointUrl: document.getElementById('pdlCfg_url').value.trim(),
         cosmosEmail: document.getElementById('pdlCfg_email').value.trim(),
         cosmosPassword: document.getElementById('pdlCfg_pass').value.trim(),
-        apiKey: document.getElementById('pdlCfg_key').value.trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''),
+        apiKey: enteredKey || DEFAULT_COSMOS_BEARER_TOKEN,
         autoSyncOnApprove: false
     });
     showPdlApiModal = false;
