@@ -1,4 +1,4 @@
-// Vercel Serverless Proxy for PDL COSMOS API (apicms.infinitesoul.in) + S3 Upload + ISRC-to-DSP Auto-Resolver (Deezer/iTunes + Odesli)
+// Serverless Proxy for PDL COSMOS API (apicms.infinitesoul.in) + S3 Upload + ISRC-to-DSP Auto-Resolver
 export const config = {
     api: {
         bodyParser: {
@@ -25,11 +25,8 @@ export default async function handler(req, res) {
             let directAppleUrl = '';
             let directDeezerUrl = '';
 
-            // 1. If no URL pasted yet, resolve ISRC via Deezer Public API & Apple iTunes Search API
             if (!seedUrl && isrc && isrc !== '-') {
                 const cleanIsrc = isrc.trim().toUpperCase();
-
-                // Try Deezer ISRC endpoint (free, no key needed)
                 try {
                     const dzRes = await fetch(`https://api.deezer.com/2.0/track/isrc:${encodeURIComponent(cleanIsrc)}`);
                     const dzData = await dzRes.json();
@@ -39,7 +36,6 @@ export default async function handler(req, res) {
                     }
                 } catch (e) {}
 
-                // Try Apple iTunes Search by Title + Artist if Deezer didn't have it
                 if (!seedUrl && title) {
                     try {
                         const term = encodeURIComponent(`${title} ${artist || ''}`.trim());
@@ -59,7 +55,6 @@ export default async function handler(req, res) {
                 });
             }
 
-            // 2. Pass seedUrl into Odesli / Songlink API to get Spotify, Apple, YouTube Music, Amazon Music
             const odesliRes = await fetch(`https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(seedUrl)}&userCountry=IN`);
             const odesliData = await odesliRes.json();
 
@@ -99,6 +94,7 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
 
+        const cleanToken = (token || '').trim().replace(/^Bearer\s+/i, '');
         const targetUrl = `https://apicms.infinitesoul.in${endpoint}`;
         const pdlResponse = await fetch(targetUrl, {
             method: method || 'POST',
@@ -107,7 +103,7 @@ export default async function handler(req, res) {
                 'Content-Type': 'application/json;charset=UTF-8',
                 'Origin': 'https://cosmos.pdlindia.org',
                 'Referer': 'https://cosmos.pdlindia.org/',
-                ...(token ? { 'Authorization': token.startsWith('Bearer ') ? token : `Bearer ${token}` } : {})
+                ...(cleanToken ? { 'Authorization': `Bearer ${cleanToken}` } : {})
             },
             ...(payload && method !== 'GET' ? { body: JSON.stringify(payload) } : {})
         });
