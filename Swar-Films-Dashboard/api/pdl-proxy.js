@@ -1,4 +1,4 @@
-// Serverless Proxy for PDL COSMOS API (apicms.infinitesoul.in) + S3 Upload + ISRC-to-DSP Auto-Resolver
+// Serverless Proxy for PDL COSMOS API + S3 Upload + Real Audio Composition/Cover Fingerprint Scanner (AudD)
 export const config = {
     api: {
         bodyParser: {
@@ -17,9 +17,73 @@ export default async function handler(req, res) {
     }
 
     try {
-        const { action, isrc, songUrl, title, artist, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
+        const { action, audioBase64, isrc, songUrl, title, artist, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
 
-        // Mode 0: Smart ISRC / URL -> All DSP Links Resolver
+        // Mode 0A: REAL AUDIO FINGERPRINT & COMPOSITION / COVER SCANNER (AudD API — Scans Actual Sound/Melody, NOT Song Name)
+        if (action === 'scan_audio_composition') {
+            const auddToken = process.env.AUDD_API_TOKEN || '';
+            if (!auddToken) {
+                return res.status(400).json({
+                    error: 'Vercel par AUDD_API_TOKEN set nahi hai. Kripya audd.io se API token lekar Vercel Environment Variables mein AUDD_API_TOKEN add karein.'
+                });
+            }
+
+            if (!audioBase64) {
+                return res.status(400).json({
+                    error: 'Audio snippet nahi mila. Kripya song ki .WAV file attach karke scan karein.'
+                });
+            }
+
+            const audioBuffer = Buffer.from(audioBase64, 'base64');
+            const formData = new FormData();
+            formData.append('api_token', auddToken);
+            formData.append('return', 'apple_music,spotify,deezer');
+            formData.append('file', new Blob([audioBuffer], { type: 'audio/wav' }), 'sample.wav');
+
+            const auddRes = await fetch('https://api.audd.io/', {
+                method: 'POST',
+                body: formData
+            });
+
+            const auddData = await auddRes.json();
+            if (auddData.status === 'error') {
+                return res.status(400).json({
+                    error: (auddData.error && auddData.error.error_message) || 'Audio scan failed'
+                });
+            }
+
+            if (!auddData.result) {
+                return res.status(200).json({
+                    matchStatus: 'clear'
+                });
+            }
+
+            const r = auddData.result;
+            const spotifyUrl = (r.spotify && r.spotify.external_urls && r.spotify.external_urls.spotify) || '';
+            const appleUrl = (r.apple_music && r.apple_music.url) || '';
+            const songLink = r.song_link || spotifyUrl || appleUrl || '';
+            const matchedIsrc = (r.spotify && r.spotify.external_ids && r.spotify.external_ids.isrc) ||
+                (r.apple_music && r.apple_music.isrc) || '';
+
+            // Check if exact same artist/ISRC (Already Live) vs Different Artist (Cover / Same Composition)
+            const cleanInArtist = String(artist || '').toLowerCase().trim();
+            const cleanOutArtist = String(r.artist || '').toLowerCase().trim();
+            const isSameArtist = cleanInArtist && cleanOutArtist && (cleanOutArtist.includes(cleanInArtist) || cleanInArtist.includes(cleanOutArtist));
+
+            return res.status(200).json({
+                matchStatus: isSameArtist ? 'exact_live' : 'composition_match',
+                matchedTitle: r.title || 'Unknown Track',
+                matchedArtist: r.artist || 'Unknown Artist',
+                matchedAlbum: r.album || '',
+                matchedLabel: r.label || '',
+                matchedReleaseDate: r.release_date || '',
+                matchedIsrc,
+                directUrl: spotifyUrl || appleUrl || songLink,
+                odesliPageUrl: songLink
+            });
+        }
+
+        // Mode 0B: Smart ISRC / URL -> All DSP Links Resolver
         if (action === 'odesli_lookup') {
             let seedUrl = (songUrl && songUrl.startsWith('http')) ? songUrl.trim() : '';
             let directAppleUrl = '';
@@ -89,7 +153,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, uploadedBytes: binaryBuffer.length });
         }
 
-        // Mode B: Live PDL COSMOS JSON API Call (https://apicms.infinitesoul.in)
+        // Mode B: Live PDL COSMOS JSON API Call
         if (!endpoint) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
