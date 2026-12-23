@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Permanent Multi-PC COSMOS Push + Built-in MD5 + Auto Sign-In + All 54 Fields)
+// Swar Films - Songs Management (Auto Real UPC Fetch & Save from PDL COSMOS + Multi-PC Token + Built-in MD5 + All 54 Fields)
 const DEFAULT_COSMOS_BEARER_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjkzMTJkYTMyZDU2YjYwZWI2YWJjMzBhIiwic2NvcGUiOlsiRHVwbGljYXRlVXBsb2FkZXIiLCJMYWJlbCIsIkFueUdvTGl2ZURhdGUiLCJBbnlEdXJhdGlvbiIsIkFkdmFuY2VNZXRhZGF0YSIsIlJlcXVlc3RTdWJMYWJlbCJdLCJleHRyYSI6eyJjbGllbnRfaXAiOiIxMDMuMjEyLjEzMS44MCIsImRldmljZV90b2tlbiI6ImE3ZDVmMzY1LWM1YjktNDk5YS04NzM4LTNjOTBiMWM3YWNiMSIsImhvc3QiOiJhcGljbXMuaW5maW5pdGVzb3VsLmluIiwib3JpZ2luIjoiaHR0cHM6Ly9jb3Ntb3MucGRsaW5kaWEub3JnIiwicmVmZXJlciI6Imh0dHBzOi8vY29zbW9zLnBkbGluZGlhLm9yZy8iLCJ1c2VyX2FnZW50IjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1OS4wLjAuMCBTYWZhcmkvNTM3LjM2In0sImV4cCI6MTc5ODYwNTY4OCwiaWF0IjoxNzk3NzQxNjg4LCJpc3MiOiJUU00iLCJzdWIiOiI2OTMxMmRhMzJkNTZiNjBlYjZhYmMzMGEifQ.MOjbD_-0rree4FYmTw_QiXRI9JrJon2Jr1Nf-F2KpICW6ylXIwBob_gfMWifylt420ntoCD_WLL6GFa9--iqUoYMv3TEbqNkesepRugAuUW_U3UfOILECMTwGouYIAMssuEHAiUlPWGuNW0eIdhY0gxzxHszf3pewliv4sAsKcjbgDYT9w1mxGoEiGyuZrAsBb8tmg_a09mpn_k6jSkQTad3zzinlCSpsRwCnU7_9u3uoeCWM-sKtbmY-d0DAV_nBy-bBCDho4kvk0QM9jBVCAmsD_pRip9mWluxOgx4OjO0DTLBGbiYrSDBIuWvaiCfEo81D75as3hoEkdRC1GBfQ';
 
 function computeFileMd5Hex(file) {
@@ -168,7 +168,7 @@ function savePdlApiConfig(cfg) {
 
 function extractCosmosSignedUploadData(resp) {
     if (!resp || typeof resp !== 'object') {
-        return { batchToken: '', albumId: '', albumObj: null, audioUploadUrl: '', posterUploadUrl: '' };
+        return { batchToken: '', albumId: '', upcCode: '', albumObj: null, audioUploadUrl: '', posterUploadUrl: '' };
     }
 
     const rootData = resp.data && typeof resp.data === 'object' ? resp.data : resp;
@@ -180,7 +180,8 @@ function extractCosmosSignedUploadData(resp) {
             : [];
 
     const albumObj = signedAlbums[0] || rootData.album || (Array.isArray(rootData.albums) ? rootData.albums[0] : null) || null;
-    const albumId = (albumObj && (albumObj.id || albumObj._id)) || rootData.album_id || '';
+    const albumId = (albumObj && (albumObj.id || albumObj._id)) || rootData.album_id || rootData.id || rootData._id || '';
+    const upcCode = (albumObj && (albumObj.upc || albumObj.nue_meta_upc || albumObj.upc_id)) || rootData.upc || rootData.nue_meta_upc || rootData.upc_id || '';
 
     let posterUploadUrl = '';
     let audioUploadUrl = '';
@@ -195,7 +196,46 @@ function extractCosmosSignedUploadData(resp) {
         }
     }
 
-    return { batchToken, albumId, albumObj, audioUploadUrl, posterUploadUrl };
+    return { batchToken, albumId, upcCode, albumObj, audioUploadUrl, posterUploadUrl };
+}
+
+function findRealUpcDeep(obj, targetIsrc) {
+    if (!obj || typeof obj !== 'object') return '';
+
+    if (Array.isArray(obj)) {
+        if (targetIsrc && targetIsrc !== '-') {
+            const cleanTarget = targetIsrc.trim().toUpperCase();
+            const matchedItem = obj.find(item =>
+                item && typeof item === 'object' &&
+                Array.isArray(item.songs) &&
+                item.songs.some(s => (s.isrc || '').trim().toUpperCase() === cleanTarget)
+            );
+            if (matchedItem) {
+                const u = matchedItem.upc || matchedItem.nue_meta_upc || matchedItem.upc_id || '';
+                if (u && String(u).trim().length >= 8) return String(u).trim();
+            }
+        }
+        for (const item of obj) {
+            const found = findRealUpcDeep(item, targetIsrc);
+            if (found) return found;
+        }
+        return '';
+    }
+
+    const directCandidates = [obj.upc, obj.nue_meta_upc, obj.upc_id];
+    for (const cand of directCandidates) {
+        if (cand && String(cand).trim().length >= 8 && String(cand).trim() !== '-') {
+            return String(cand).trim();
+        }
+    }
+
+    for (const key of Object.keys(obj)) {
+        if (typeof obj[key] === 'object' && obj[key] !== null) {
+            const found = findRealUpcDeep(obj[key], targetIsrc);
+            if (found) return found;
+        }
+    }
+    return '';
 }
 
 function buildCosmosV2Payload(song, audioFile, posterFile, audioMd5, posterMd5) {
@@ -556,7 +596,7 @@ function renderSongsPage(currentRole, viewMode) {
                                         ${song.artist}
                                     </td>
 
-                                    <td class="py-4 px-3 text-gray-700 font-mono text-[12px]">
+                                    <td class="py-4 px-3 text-gray-700 font-mono font-semibold text-[12px]">
                                         ${song.upc}
                                     </td>
 
@@ -630,7 +670,7 @@ function renderSongsPage(currentRole, viewMode) {
                                                     <button onclick="initiateSendToPdl('${song.id}')"
                                                         class="w-full px-3.5 py-2 text-left hover:bg-blue-50 text-[#2563eb] font-semibold flex items-center gap-2.5">
                                                         <i class="fa-solid fa-paper-plane w-4"></i>
-                                                        <span>${song.pdlStatus === 'Sent' ? 'Resend to PDL' : 'Send to PDL'}</span>
+                                                        <span>${song.pdlStatus === 'Sent' ? 'Resend / Sync UPC' : 'Send to PDL'}</span>
                                                     </button>
                                                 ` : ''}
 
@@ -1710,7 +1750,7 @@ async function submitPdlWithAttachedFiles(e, songId) {
     const btn = document.getElementById('pdlPush_submitBtn');
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Calculating MD5 &amp; Uploading...</span>`;
+        btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Uploading &amp; Fetching Real UPC...</span>`;
     }
 
     pdlMediaAttachSongId = null;
@@ -1759,7 +1799,8 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             throw new Error(`COSMOS Step 1 Rejected: ${errMsg}`);
         }
 
-        const { batchToken, albumId, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
+        const { batchToken, albumId, upcCode, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
+        let resolvedRealUpc = upcCode || findRealUpcDeep(data, song.isrc);
 
         // STEP 2A: PUT 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL
         if (posterUploadUrl && posterFileObj) {
@@ -1806,12 +1847,15 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             if (vData && vData.data && (vData.data.id || vData.data._id)) {
                 verifiedAlbumId = vData.data.id || vData.data._id;
             }
+            if (!resolvedRealUpc) {
+                resolvedRealUpc = findRealUpcDeep(vData, song.isrc);
+            }
         }
 
         // STEP 4: Submit to PDL (POST /v2.0/album/pdl/submit)
         if (verifiedAlbumId) {
             try {
-                await fetch(proxyEndpoint, {
+                const subRes = await fetch(proxyEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -1825,15 +1869,40 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
                         }
                     })
                 });
+                const subData = await subRes.json();
+                if (!resolvedRealUpc) {
+                    resolvedRealUpc = findRealUpcDeep(subData, song.isrc);
+                }
             } catch (e) {}
         }
 
+        // STEP 5: Fetch Real Generated UPC from COSMOS Album List (GET /v2.0/album/list)
+        if (!resolvedRealUpc) {
+            try {
+                const searchName = encodeURIComponent(song.album || song.title);
+                const listRes = await fetch(proxyEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        endpoint: `/v2.0/album/list?curr_page=1&name=${searchName}&page_off_set=5&sort_by=submitted_date`,
+                        method: 'GET',
+                        token: activeToken
+                    })
+                });
+                const listData = await listRes.json();
+                resolvedRealUpc = findRealUpcDeep(listData, song.isrc);
+            } catch (e) {}
+        }
+
+        if (resolvedRealUpc) {
+            song.upc = resolvedRealUpc;
+        }
         song.pdlStatus = 'Sent';
         song.pdlSentAt = timestamp;
         song.pdlTxnId = batchToken || 'COSMOS-OK';
         saveSongsCatalog(list);
         renderSongsPage(currentUser.role);
-        alert(`✓ Song & Media Successfully Verified & Live on PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Batch Token: ${batchToken}`);
+        alert(`✓ INGESTION SUCCESSFUL on PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• Real UPC Saved: ${song.upc}\n• COSMOS Batch Token: ${batchToken}`);
     } catch (err) {
         renderSongsPage(currentUser.role);
         alert(`${err.message}`);
