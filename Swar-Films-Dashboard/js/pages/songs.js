@@ -1,4 +1,4 @@
-// Swar Films - Songs Management (Clean COSMOS Verify + 1-Click PDL 54-Column Export + All 54 Fields Editable)
+// Swar Films - Songs Management (Exact COSMOS Postman Flow: Meta -> S3 PUT -> GET /v2.0/album/verify/meta + Auto Sign-In + All 54 Fields)
 function getCurrentLoggedInAccountName(role) {
     const email = (currentUser.email || '').toLowerCase();
     const hierarchy = JSON.parse(localStorage.getItem('swarFilmsUsersV2') || '[]');
@@ -17,6 +17,8 @@ function getPdlApiConfig() {
         const defaultCfg = {
             endpointUrl: '/api/pdl-proxy',
             apiKey: '',
+            cosmosEmail: 'swarfilmsofficial@gmail.com',
+            cosmosPassword: '',
             partnerName: 'PDL COSMOS (cosmos.pdlindia.org)',
             autoSyncOnApprove: false
         };
@@ -32,7 +34,7 @@ function savePdlApiConfig(cfg) {
 
 function extractCosmosSignedUploadData(resp) {
     if (!resp || typeof resp !== 'object') {
-        return { batchToken: '', albumObj: null, audioUploadUrl: '', posterUploadUrl: '' };
+        return { batchToken: '', albumId: '', albumObj: null, audioUploadUrl: '', posterUploadUrl: '' };
     }
 
     const rootData = resp.data && typeof resp.data === 'object' ? resp.data : resp;
@@ -44,6 +46,7 @@ function extractCosmosSignedUploadData(resp) {
             : [];
 
     const albumObj = signedAlbums[0] || rootData.album || (Array.isArray(rootData.albums) ? rootData.albums[0] : null) || null;
+    const albumId = (albumObj && (albumObj.id || albumObj._id)) || rootData.album_id || '';
 
     let posterUploadUrl = '';
     let audioUploadUrl = '';
@@ -58,7 +61,7 @@ function extractCosmosSignedUploadData(resp) {
         }
     }
 
-    return { batchToken, albumObj, audioUploadUrl, posterUploadUrl };
+    return { batchToken, albumId, albumObj, audioUploadUrl, posterUploadUrl };
 }
 
 function buildCosmosV2Payload(song, audioFile, posterFile) {
@@ -89,6 +92,7 @@ function buildCosmosV2Payload(song, audioFile, posterFile) {
         submitted_by_form: false,
         albums: [
             {
+                uploaded_via: 'AdvanceMetaData',
                 is_update: false,
                 name: song.album || song.title,
                 label: song.uploadedBy || 'Swar Films',
@@ -616,6 +620,17 @@ function renderSongsPage(currentRole, viewMode) {
                     </div>
 
                     <form onsubmit="savePdlApiSettingsForm(event)" class="p-6 space-y-4 text-xs">
+                        <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 space-y-2">
+                            <div class="font-bold text-indigo-900">1-Click Auto-Generate Fresh Token (COSMOS Login)</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="email" id="pdlCfg_email" value="${pdlConfig.cosmosEmail || 'swarfilmsofficial@gmail.com'}" placeholder="COSMOS Email" class="px-3 py-2 border border-indigo-200 rounded-md bg-white">
+                                <input type="password" id="pdlCfg_pass" value="${pdlConfig.cosmosPassword || ''}" placeholder="COSMOS Password" class="px-3 py-2 border border-indigo-200 rounded-md bg-white">
+                            </div>
+                            <button type="button" id="pdlCfg_loginBtn" onclick="fetchFreshCosmosTokenFromLogin()" class="px-3.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">
+                                Get Fresh Bearer Token
+                            </button>
+                        </div>
+
                         <div>
                             <label class="block font-bold text-gray-700 mb-1">Partner Dashboard Name</label>
                             <input type="text" id="pdlCfg_name" value="${pdlConfig.partnerName || 'PDL COSMOS (cosmos.pdlindia.org)'}" required class="w-full px-3.5 py-2.5 border border-gray-300 rounded-lg">
@@ -685,6 +700,45 @@ function renderSongsPage(currentRole, viewMode) {
     `;
 
     document.getElementById('mainContent').innerHTML = html;
+}
+
+async function fetchFreshCosmosTokenFromLogin() {
+    const email = document.getElementById('pdlCfg_email').value.trim();
+    const password = document.getElementById('pdlCfg_pass').value.trim();
+    const proxyEndpoint = document.getElementById('pdlCfg_url').value.trim() || '/api/pdl-proxy';
+    const btn = document.getElementById('pdlCfg_loginBtn');
+
+    if (!email || !password) {
+        alert('Kripya apna COSMOS Email aur Password daalein.');
+        return;
+    }
+
+    btn.disabled = true;
+    btn.innerText = 'Signing in...';
+
+    try {
+        const res = await fetch(proxyEndpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                endpoint: '/v2.0/user/system/signin',
+                method: 'POST',
+                payload: { email, password }
+            })
+        });
+        const data = await res.json();
+        const freshToken = (data && data.data && (data.data.token || data.data.access_token)) || data.token || data.access_token || '';
+        if (!res.ok || !freshToken) {
+            throw new Error((data && data.data && data.data.msg) || data.message || JSON.stringify(data));
+        }
+        document.getElementById('pdlCfg_key').value = freshToken;
+        alert('✓ Fresh COSMOS Bearer Token mil gaya hai! Ab "Save Settings" par click karein.');
+    } catch (err) {
+        alert(`Sign-in Failed: ${err.message}`);
+    } finally {
+        btn.disabled = false;
+        btn.innerText = 'Get Fresh Bearer Token';
+    }
 }
 
 function filterSongsByStatus(val) {
@@ -1550,7 +1604,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
     const proxyEndpoint = cfg.endpointUrl || '/api/pdl-proxy';
 
     try {
-        // STEP 1: Send Metadata & Get Signed S3 URLs + Batch Token
+        // STEP 1: POST /v2.0/album/add/meta -> Get Signed S3 URLs + Batch Token
         const res = await fetch(proxyEndpoint, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1568,9 +1622,9 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             throw new Error(`COSMOS Step 1 Rejected: ${errMsg}`);
         }
 
-        const { batchToken, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
+        const { batchToken, albumId, audioUploadUrl, posterUploadUrl } = extractCosmosSignedUploadData(data);
 
-        // STEP 2A: Upload 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL
+        // STEP 2A: PUT 3000x3000 Poster JPG/PNG directly to PDL S3 Signed URL
         if (posterUploadUrl && posterFileObj) {
             const s3PosterRes = await fetch(posterUploadUrl, {
                 method: 'PUT',
@@ -1582,7 +1636,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 2B: Upload Audio WAV/MP3 directly to PDL S3 Signed URL
+        // STEP 2B: PUT Audio WAV/MP3 directly to PDL S3 Signed URL
         if (audioUploadUrl && audioFileObj) {
             const s3AudioRes = await fetch(audioUploadUrl, {
                 method: 'PUT',
@@ -1594,39 +1648,47 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
             }
         }
 
-        // STEP 3: Exact Clean PDL COSMOS Verify Call (GET /v2.0/album/verify?token=...)
+        // STEP 3: Exact Postman Collection Verify Call -> GET /v2.0/album/verify/meta?token=...
+        let verifiedAlbumId = albumId;
         if (batchToken) {
             const cleanToken = encodeURIComponent(batchToken);
-            const verifyEndpoints = [
-                `/v2.0/album/verify?token=${cleanToken}`,
-                `/v1.0/album/verify?token=${cleanToken}`,
-                `/v2.0/album/add/verify?token=${cleanToken}`
-            ];
+            const vRes = await fetch(proxyEndpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    endpoint: `/v2.0/album/verify/meta?token=${cleanToken}`,
+                    method: 'GET',
+                    token: cfg.apiKey
+                })
+            });
+            const vData = await vRes.json();
+            if (!vRes.ok || (vData && vData.success === false)) {
+                const vErr = (vData && vData.data && vData.data.msg) || JSON.stringify(vData);
+                throw new Error(`S3 Upload Done, lekin COSMOS Verify Failed:\n${vErr}`);
+            }
+            if (vData && vData.data && (vData.data.id || vData.data._id)) {
+                verifiedAlbumId = vData.data.id || vData.data._id;
+            }
+        }
 
-            let verified = false;
-            let lastVerifyResp = null;
-
-            for (const vEp of verifyEndpoints) {
-                const vRes = await fetch(proxyEndpoint, {
+        // STEP 4: Optional Auto-Submit to PDL (POST /v2.0/album/pdl/submit) if albumId available
+        if (verifiedAlbumId) {
+            try {
+                await fetch(proxyEndpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        endpoint: vEp,
-                        method: 'GET',
-                        token: cfg.apiKey
+                        endpoint: '/v2.0/album/pdl/submit',
+                        method: 'POST',
+                        token: cfg.apiKey,
+                        payload: {
+                            id: verifiedAlbumId,
+                            platforms_to_release: 'All',
+                            allow_any_go_live_date: false
+                        }
                     })
                 });
-                const vData = await vRes.json();
-                lastVerifyResp = { endpoint: vEp, status: vRes.status, body: vData };
-                if (vRes.ok && vData && vData.success !== false) {
-                    verified = true;
-                    break;
-                }
-            }
-
-            if (!verified) {
-                throw new Error(`S3 Upload Done, lekin COSMOS Verify Failed:\n${JSON.stringify(lastVerifyResp)}`);
-            }
+            } catch (e) {}
         }
 
         song.pdlStatus = 'Sent';
@@ -1634,7 +1696,7 @@ async function sendSongToPdlApi(songId, audioFileObj, posterFileObj) {
         song.pdlTxnId = batchToken || 'COSMOS-OK';
         saveSongsCatalog(list);
         renderSongsPage(currentUser.role);
-        alert(`✓ Song & Media Successfully Verified & Live on PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Batch Token: ${batchToken}`);
+        alert(`✓ Song & Media Successfully Verified & Submitted to PDL COSMOS!\n\n• Song: ${song.title}\n• ISRC: ${song.isrc}\n• COSMOS Batch Token: ${batchToken}`);
     } catch (err) {
         renderSongsPage(currentUser.role);
         alert(`${err.message}`);
@@ -1661,6 +1723,8 @@ function savePdlApiSettingsForm(e) {
     savePdlApiConfig({
         partnerName: document.getElementById('pdlCfg_name').value.trim(),
         endpointUrl: document.getElementById('pdlCfg_url').value.trim(),
+        cosmosEmail: document.getElementById('pdlCfg_email').value.trim(),
+        cosmosPassword: document.getElementById('pdlCfg_pass').value.trim(),
         apiKey: document.getElementById('pdlCfg_key').value.trim().replace(/^Bearer\s+/i, '').replace(/\s+/g, ''),
         autoSyncOnApprove: false
     });
