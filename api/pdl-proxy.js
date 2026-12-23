@@ -1,4 +1,4 @@
-// Serverless Proxy for PDL COSMOS API (apicms.infinitesoul.in) + S3 Upload + ISRC-to-DSP Auto-Resolver
+// Serverless Proxy for PDL COSMOS API + S3 Upload + ISRC-to-DSP Resolver + All-DSP Live & Cover Scanner
 export const config = {
     api: {
         bodyParser: {
@@ -6,6 +6,15 @@ export const config = {
         }
     }
 };
+
+function cleanCompareText(str) {
+    return String(str || '')
+        .toLowerCase()
+        .replace(/\(.*?\)|\[.*?\]/g, '')
+        .replace(/[^a-z0-9\s]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
 
 export default async function handler(req, res) {
     res.setHeader('Access-Control-Allow-Origin', '*');
@@ -19,7 +28,123 @@ export default async function handler(req, res) {
     try {
         const { action, isrc, songUrl, title, artist, endpoint, fullUrl, method, token, payload, fileBase64, contentType } = req.body || {};
 
-        // Mode 0: Smart ISRC / URL -> All DSP Links Resolver
+        // Mode 0A: All-DSP Live & Cover / Composition Match Check (Returns Direct DSP Link)
+        if (action === 'check_dsp_and_cover') {
+            const cleanTitle = cleanCompareText(title);
+            const cleanArtist = cleanCompareText(artist);
+            const cleanIsrc = (isrc && isrc !== '-') ? isrc.trim().toUpperCase() : '';
+
+            let matchStatus = 'clear'; // 'clear' | 'exact_live' | 'cover_match'
+            let matchedTitle = '';
+            let matchedArtist = '';
+            let matchedLabel = '';
+            let matchedIsrc = '';
+            let platformName = '';
+            let directUrl = '';
+            let odesliPageUrl = '';
+
+            // 1. Direct ISRC Lookup on Deezer (checks global DSP distribution)
+            if (cleanIsrc) {
+                try {
+                    const dzIsrcRes = await fetch(`https://api.deezer.com/2.0/track/isrc:${encodeURIComponent(cleanIsrc)}`);
+                    const dzIsrcData = await dzIsrcRes.json();
+                    if (dzIsrcData && dzIsrcData.link) {
+                        matchStatus = 'exact_live';
+                        matchedTitle = dzIsrcData.title || title;
+                        matchedArtist = (dzIsrcData.artist && dzIsrcData.artist.name) || artist;
+                        matchedIsrc = dzIsrcData.isrc || cleanIsrc;
+                        platformName = 'Deezer / Global DSPs';
+                        directUrl = dzIsrcData.link;
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Title Search on Apple Music India (catches both exact live & cover versions by other singers)
+            if (!directUrl && cleanTitle) {
+                try {
+                    const term = encodeURIComponent(title.trim());
+                    const itRes = await fetch(`https://itunes.apple.com/search?term=${term}&media=music&entity=song&country=IN&limit=10`);
+                    const itData = await itRes.json();
+                    const results = (itData && Array.isArray(itData.results)) ? itData.results : [];
+
+                    for (const item of results) {
+                        const rTitle = cleanCompareText(item.trackName);
+                        const rArtist = cleanCompareText(item.artistName);
+                        if (!rTitle) continue;
+
+                        const titleMatches = (rTitle === cleanTitle) || rTitle.includes(cleanTitle) || cleanTitle.includes(rTitle);
+                        if (!titleMatches) continue;
+
+                        const artistMatches = cleanArtist && (rArtist.includes(cleanArtist) || cleanArtist.includes(rArtist));
+                        matchedTitle = item.trackName || title;
+                        matchedArtist = item.artistName || '';
+                        matchedLabel = item.collectionName || '';
+                        platformName = 'Apple Music';
+                        directUrl = item.trackViewUrl || '';
+                        matchStatus = artistMatches ? 'exact_live' : 'cover_match';
+                        break;
+                    }
+                } catch (e) {}
+            }
+
+            // 3. Fallback Title Search on Deezer
+            if (!directUrl && cleanTitle) {
+                try {
+                    const dzSearchRes = await fetch(`https://api.deezer.com/search?q=track:"${encodeURIComponent(title.trim())}"&limit=10`);
+                    const dzSearchData = await dzSearchRes.json();
+                    const tracks = (dzSearchData && Array.isArray(dzSearchData.data)) ? dzSearchData.data : [];
+
+                    for (const tr of tracks) {
+                        const rTitle = cleanCompareText(tr.title);
+                        const rArtist = cleanCompareText(tr.artist && tr.artist.name);
+                        const titleMatches = (rTitle === cleanTitle) || rTitle.includes(cleanTitle) || cleanTitle.includes(rTitle);
+                        if (!titleMatches) continue;
+
+                        const artistMatches = cleanArtist && (rArtist.includes(cleanArtist) || cleanArtist.includes(rArtist));
+                        matchedTitle = tr.title || title;
+                        matchedArtist = (tr.artist && tr.artist.name) || '';
+                        matchedIsrc = tr.isrc || '';
+                        platformName = 'Deezer / Spotify Network';
+                        directUrl = tr.link || '';
+                        matchStatus = artistMatches ? 'exact_live' : 'cover_match';
+                        break;
+                    }
+                } catch (e) {}
+            }
+
+            // 4. Resolve Multi-Platform Odesli Link (Spotify + YouTube + Apple) if a match URL was found
+            if (directUrl) {
+                try {
+                    const odRes = await fetch(`https://api.song.link/v1-alpha.1/links?url=${encodeURIComponent(directUrl)}&userCountry=IN`);
+                    const odData = await odRes.json();
+                    if (odData && odData.pageUrl) {
+                        odesliPageUrl = odData.pageUrl;
+                    }
+                    if (odData && odData.linksByPlatform) {
+                        if (odData.linksByPlatform.spotify && odData.linksByPlatform.spotify.url) {
+                            directUrl = odData.linksByPlatform.spotify.url;
+                            platformName = 'Spotify';
+                        } else if (odData.linksByPlatform.youtubeMusic && odData.linksByPlatform.youtubeMusic.url) {
+                            directUrl = odData.linksByPlatform.youtubeMusic.url;
+                            platformName = 'YouTube Music';
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            return res.status(200).json({
+                matchStatus,
+                matchedTitle,
+                matchedArtist,
+                matchedLabel,
+                matchedIsrc,
+                platformName,
+                directUrl,
+                odesliPageUrl
+            });
+        }
+
+        // Mode 0B: Smart ISRC / URL -> All DSP Links Resolver
         if (action === 'odesli_lookup') {
             let seedUrl = (songUrl && songUrl.startsWith('http')) ? songUrl.trim() : '';
             let directAppleUrl = '';
@@ -89,7 +214,7 @@ export default async function handler(req, res) {
             return res.status(200).json({ success: true, uploadedBytes: binaryBuffer.length });
         }
 
-        // Mode B: Live PDL COSMOS JSON API Call (https://apicms.infinitesoul.in)
+        // Mode B: Live PDL COSMOS JSON API Call
         if (!endpoint) {
             return res.status(400).json({ error: 'Missing PDL endpoint path' });
         }
