@@ -63,6 +63,7 @@ const ROLE_TITLES = {
 };
 
 let activeTab = 'dashboard';
+window.swarActivePageId = 'dashboard';
 
 function returnFromJumpedAccount() {
     const orig = localStorage.getItem('swarFilmsOriginalSession');
@@ -195,7 +196,7 @@ function renderSidebar() {
     const nav = document.getElementById('sidebarMenu');
 
     nav.innerHTML = menus.map(item => `
-        <button onclick="navigateTo('${item.id}')"
+        <button type="button" onclick="navigateTo('${item.id}')"
             class="w-full flex items-center gap-3 px-5 py-2.5 text-left transition sidebar-item ${activeTab === item.id ? 'bg-swar-sidebar-active font-semibold' : 'text-white/90'}">
             <i class="fa-solid ${item.icon} w-4 text-center"></i>
             <span>${item.label}</span>
@@ -205,7 +206,12 @@ function renderSidebar() {
 
 function navigateTo(pageId) {
     activeTab = pageId;
+    window.swarActivePageId = pageId;
     renderSidebar();
+
+    // Clear previous page content immediately so old page never flickers or sticks
+    const mainEl = document.getElementById('mainContent');
+    if (mainEl) mainEl.innerHTML = '';
 
     const info = ROLE_TITLES[currentUser.role];
     const headerRightSlot = document.getElementById('headerRightSlot');
@@ -220,14 +226,14 @@ function navigateTo(pageId) {
 
         renderDashboardHeaderControls(currentUser.role);
         renderOverviewPage(currentUser.role);
-        setTimeout(applyRoleWiseDashboardCardsFilter, 0);
+        applyRoleWiseDashboardCardsFilter();
     } else if (pageId === 'upload_song') {
         document.getElementById('pageIcon').className = 'hidden';
         document.getElementById('pageTitle').innerText = 'Upload New Song';
         document.getElementById('pageSubtitle').innerHTML = 'Complete all mandatory fields marked with <span class="text-red-500 font-bold">*</span>';
 
         headerRightSlot.innerHTML = `
-            <button onclick="navigateTo('my_songs')" class="bg-[#6c757d] hover:bg-[#5c636a] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+            <button type="button" onclick="navigateTo('my_songs')" class="bg-[#6c757d] hover:bg-[#5c636a] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
                 <i class="fa-solid fa-arrow-left"></i>
                 <span>Back to Songs</span>
             </button>
@@ -245,7 +251,7 @@ function navigateTo(pageId) {
 
         if (currentUser.role !== 'sub_label') {
             headerRightSlot.innerHTML = `
-                <button onclick="toggleAddUserForm()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+                <button type="button" onclick="toggleAddUserForm()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                     <i class="fa-solid fa-user-plus"></i>
                     <span>Add User</span>
                 </button>
@@ -258,7 +264,7 @@ function navigateTo(pageId) {
         document.getElementById('pageSubtitle').innerText = '';
 
         headerRightSlot.innerHTML = `
-            <button onclick="toggleAddAdminForm()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+            <button type="button" onclick="toggleAddAdminForm()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                 <i class="fa-solid fa-user-plus"></i>
                 <span>Add Admin</span>
             </button>
@@ -285,17 +291,12 @@ function navigateTo(pageId) {
         headerRightSlot.innerHTML = `
             <div class="flex items-center gap-2">
                 ${(currentUser.role === 'label' || currentUser.role === 'sub_label') ? `
-                    <button onclick="navigateTo('upload_song')" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-3.5 py-2 rounded-md shadow-sm flex items-center gap-1.5 text-xs font-semibold transition">
+                    <button type="button" onclick="navigateTo('upload_song')" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-3.5 py-2 rounded-md shadow-sm flex items-center gap-1.5 text-xs font-semibold transition">
                         <i class="fa-solid fa-plus"></i>
                         <span>Upload New Song</span>
                     </button>
-                ` : `
-                    <button onclick="toggleUploadSongForm()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-3.5 py-2 rounded-md shadow-sm flex items-center gap-1.5 text-xs font-semibold transition">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>Add Song</span>
-                    </button>
-                `}
-                <button onclick="exportSelectedSongsCSV()" class="bg-[#58a883] hover:bg-[#499370] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+                ` : ''}
+                <button type="button" onclick="exportSelectedSongsCSV()" class="bg-[#58a883] hover:bg-[#499370] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                     <i class="fa-solid fa-file-excel"></i>
                     <span>Export Selected</span>
                 </button>
@@ -305,15 +306,17 @@ function navigateTo(pageId) {
     } else if (pageId === 'isrc' && currentUser.role === 'super_admin') {
         document.getElementById('pageIcon').className = 'hidden';
         document.getElementById('pageTitle').innerText = 'ISRC Management';
-        document.getElementById('pageSubtitle').innerText = '';
+        document.getElementById('pageSubtitle').innerText = 'Sequential ISRC pool & assignments';
 
         headerRightSlot.innerHTML = `
-            <button onclick="openAddISRCModal()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+            <button type="button" onclick="openAddISRCModal()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                 <i class="fa-solid fa-plus"></i>
                 <span>Add ISRC Range</span>
             </button>
         `;
-        renderISRCPage();
+        if (typeof renderISRCPage === 'function') {
+            renderISRCPage();
+        }
     } else if (pageId === 'metadata' && currentUser.role === 'super_admin') {
         document.getElementById('pageIcon').className = 'hidden';
         document.getElementById('pageTitle').innerText = 'Metadata Dropdown Manager';
@@ -326,7 +329,7 @@ function navigateTo(pageId) {
 
         if (currentUser.role === 'super_admin' || currentUser.role === 'admin') {
             headerRightSlot.innerHTML = `
-                <button onclick="openUploadRevenueModal()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+                <button type="button" onclick="openUploadRevenueModal()" class="bg-[#e5a93c] hover:bg-[#d3972c] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                     <i class="fa-solid fa-upload"></i>
                     <span>Upload Revenue File</span>
                 </button>
@@ -340,7 +343,7 @@ function navigateTo(pageId) {
 
         if (currentUser.role === 'super_admin') {
             headerRightSlot.innerHTML = `
-                <button onclick="openGeneratePayoutModal()" class="bg-[#1e62d0] hover:bg-[#1852b0] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
+                <button type="button" onclick="openGeneratePayoutModal()" class="bg-[#1e62d0] hover:bg-[#1852b0] text-white px-4 py-2 rounded-md shadow-sm flex items-center gap-2 text-xs font-semibold transition">
                     <i class="fa-solid fa-calculator"></i>
                     <span>Generate Payout</span>
                 </button>
@@ -379,11 +382,11 @@ function navigateTo(pageId) {
 
         headerRightSlot.innerHTML = `
             <div class="flex items-center gap-2">
-                <button onclick="exportMyEarningsStatementCSV()" class="bg-[#58a883] hover:bg-[#499370] text-white px-3.5 py-2 rounded-md shadow-xs flex items-center gap-1.5 text-xs font-semibold transition">
+                <button type="button" onclick="exportMyEarningsStatementCSV()" class="bg-[#58a883] hover:bg-[#499370] text-white px-3.5 py-2 rounded-md shadow-xs flex items-center gap-1.5 text-xs font-semibold transition">
                     <i class="fa-solid fa-file-excel"></i>
                     <span>Export CSV</span>
                 </button>
-                <button onclick="navigateTo('dashboard')" class="border border-blue-500 text-blue-600 hover:bg-blue-50 px-3.5 py-2 rounded-md flex items-center gap-1.5 text-xs font-semibold transition">
+                <button type="button" onclick="navigateTo('dashboard')" class="border border-blue-500 text-blue-600 hover:bg-blue-50 px-3.5 py-2 rounded-md flex items-center gap-1.5 text-xs font-semibold transition">
                     <i class="fa-solid fa-arrow-left"></i>
                     <span>Back to Dashboard</span>
                 </button>
@@ -398,7 +401,7 @@ function navigateTo(pageId) {
 
         if (currentUser.role === 'label' || currentUser.role === 'sub_label') {
             headerRightSlot.innerHTML = `
-                <button onclick="openNewTicketModal()" class="bg-[#dfa338] hover:bg-[#c98f28] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+                <button type="button" onclick="openNewTicketModal()" class="bg-[#dfa338] hover:bg-[#c98f28] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
                     <i class="fa-solid fa-plus"></i>
                     <span>Raise Ticket</span>
                 </button>
@@ -412,7 +415,7 @@ function navigateTo(pageId) {
         document.getElementById('pageSubtitle').innerText = 'View and manage all user agreements';
 
         headerRightSlot.innerHTML = `
-            <button onclick="openSendAgreementModal()" class="bg-[#dfa338] hover:bg-[#c98f28] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
+            <button type="button" onclick="openSendAgreementModal()" class="bg-[#dfa338] hover:bg-[#c98f28] text-white px-4 py-2 rounded-md text-xs font-semibold flex items-center gap-1.5 shadow-xs transition">
                 <i class="fa-solid fa-paper-plane"></i>
                 <span>Send Agreement</span>
             </button>
