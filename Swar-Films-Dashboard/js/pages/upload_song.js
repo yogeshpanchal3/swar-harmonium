@@ -1,6 +1,7 @@
 // Swar Films - Full 54-Field Upload New Song Form (Saves All 54 Fields for Super Admin Edit in View Details)
 let uploadedPosterDataUrl = '';
 let selectedUploadGenre = '';
+let isSongUploadInProgress = false;
 
 window.swarLiveMediaFiles = window.swarLiveMediaFiles || {};
 
@@ -85,6 +86,7 @@ function getUploadDropdownOptions() {
 }
 
 function renderUploadSongPage(currentRole) {
+    isSongUploadInProgress = false;
     const rawAccountName = typeof getCurrentLoggedInAccountName === 'function'
         ? getCurrentLoggedInAccountName(currentRole)
         : (currentRole === 'sub_label' ? 'Yuraj Pandat' : 'Swar Films Originals');
@@ -561,7 +563,7 @@ function renderUploadSongPage(currentRole) {
 
             <!-- BOTTOM SUBMIT CARD -->
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 text-center">
-                <button type="submit"
+                <button type="submit" id="up54_submitBtn"
                     class="px-8 py-3 rounded-lg bg-[#4a89dc] hover:bg-[#3b77c7] text-white text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition cursor-pointer">
                     <i class="fa-solid fa-upload"></i>
                     <span>Upload Song</span>
@@ -640,6 +642,7 @@ function validate3000PosterFile(input) {
 
 function handleFull54FieldSongSubmit(e) {
     e.preventDefault();
+    if (isSongUploadInProgress) return;
 
     const form = document.getElementById('swarUpload54Form');
     const requiredEls = form.querySelectorAll('[required]');
@@ -656,6 +659,13 @@ function handleFull54FieldSongSubmit(e) {
             alert(`Kripya ye Required field bharein:\n"${el.getAttribute('data-label') || 'Mandatory Field'}"`);
             return;
         }
+    }
+
+    isSongUploadInProgress = true;
+    const submitBtn = document.getElementById('up54_submitBtn');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Uploading...</span>`;
     }
 
     const audioFileObj = document.getElementById('up54_audioFile').files[0];
@@ -730,7 +740,8 @@ function handleFull54FieldSongSubmit(e) {
     const igLink = document.getElementById('up54_igLink').value.trim();
 
     const posterSrc = uploadedPosterDataUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=300&q=80';
-    const songUniqueId = 'SNG-' + Date.now();
+    const nowMs = Date.now();
+    const songUniqueId = 'SNG-' + nowMs;
 
     window.swarLiveMediaFiles[songUniqueId] = {
         audioFile: audioFileObj,
@@ -742,123 +753,139 @@ function handleFull54FieldSongSubmit(e) {
             ? getSongsCatalog()
             : JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
 
-        songsList.unshift({
-            id: songUniqueId,
-            crbtCutName,
-            title,
-            album,
-            language,
-            albumType,
-            contentType,
-            genre,
-            subGenre,
-            mood,
-            description,
-            upc,
-            isrc,
-            uploadedBy: accountName,
-            iprsLabel,
-            ipiLabel,
-            publisher,
-            albumArtist,
-            artist: trackArtist,
-            featArtist,
-            remixer,
-            composer,
-            iprsComposer,
-            ipiComposer,
-            lyricist,
-            ipiLyricist,
-            iprsLyricist,
-            dolbyIsrc,
-            trackNo,
-            duration,
-            crbtTime,
-            movieReleaseDate,
-            musicReleaseDate,
-            goLiveDate,
-            releaseTime,
-            expiryDate,
-            cLine,
-            pLine,
-            filmBanner,
-            filmDirector,
-            filmProducer,
-            filmCast,
-            parental,
-            instrumental,
-            spMain,
-            spFeat,
-            apMain,
-            apRemixer,
-            apComposer,
-            apLyricist,
-            apProducer,
-            apDirector,
-            apStarcast,
-            fbLink,
-            igLink,
-            audioFileName: audioFileObj ? audioFileObj.name : `${title}.wav`,
-            audioFileSize: audioFileObj ? audioFileObj.size : 2440320,
-            posterFileName: posterFileObj ? posterFileObj.name : `${title}.jpg`,
-            posterFileSize: posterFileObj ? posterFileObj.size : 278050,
-            status: 'Pending Approval',
-            pdlStatus: '',
-            pdlSentAt: '',
-            pdlTxnId: '',
-            takedownReason: '',
-            takedownDate: '',
-            takedownBy: '',
-            uploadedDate: today,
-            ownerTier: currentUser.role === 'sub_label' ? 'sub_label' : 'label',
-            parentLabel: currentUser.role === 'label' ? accountName : 'Swar Films Originals',
-            coverUrl: posterSrc
-        });
+        // Duplicate submission guard (within 10 seconds for same title & label)
+        const isDuplicateRecent = songsList.some(s =>
+            s.title.toLowerCase() === title.toLowerCase() &&
+            s.uploadedBy.toLowerCase() === accountName.toLowerCase() &&
+            s.createdAtMs && (nowMs - s.createdAtMs) < 10000
+        );
 
-        localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(songsList));
+        if (!isDuplicateRecent) {
+            songsList.unshift({
+                id: songUniqueId,
+                createdAtMs: nowMs,
+                crbtCutName,
+                title,
+                album,
+                language,
+                albumType,
+                contentType,
+                genre,
+                subGenre,
+                mood,
+                description,
+                upc,
+                isrc,
+                uploadedBy: accountName,
+                iprsLabel,
+                ipiLabel,
+                publisher,
+                albumArtist,
+                artist: trackArtist,
+                featArtist,
+                remixer,
+                composer,
+                iprsComposer,
+                ipiComposer,
+                lyricist,
+                ipiLyricist,
+                iprsLyricist,
+                dolbyIsrc,
+                trackNo,
+                duration,
+                crbtTime,
+                movieReleaseDate,
+                musicReleaseDate,
+                goLiveDate,
+                releaseTime,
+                expiryDate,
+                cLine,
+                pLine,
+                filmBanner,
+                filmDirector,
+                filmProducer,
+                filmCast,
+                parental,
+                instrumental,
+                spMain,
+                spFeat,
+                apMain,
+                apRemixer,
+                apComposer,
+                apLyricist,
+                apProducer,
+                apDirector,
+                apStarcast,
+                fbLink,
+                igLink,
+                audioFileName: audioFileObj ? audioFileObj.name : `${title}.wav`,
+                audioFileSize: audioFileObj ? audioFileObj.size : 2440320,
+                posterFileName: posterFileObj ? posterFileObj.name : `${title}.jpg`,
+                posterFileSize: posterFileObj ? posterFileObj.size : 278050,
+                status: 'Pending Approval',
+                pdlStatus: '',
+                pdlSentAt: '',
+                pdlTxnId: '',
+                takedownReason: '',
+                takedownDate: '',
+                takedownBy: '',
+                uploadedDate: today,
+                ownerTier: currentUser.role === 'sub_label' ? 'sub_label' : 'label',
+                parentLabel: currentUser.role === 'label' ? accountName : 'Swar Films Originals',
+                coverUrl: posterSrc
+            });
 
-        const aprQueue = typeof getPendingApprovalsQueue === 'function'
-            ? getPendingApprovalsQueue()
-            : JSON.parse(localStorage.getItem('swarFilmsPendingApprovalsV2') || '[]');
+            localStorage.setItem('swarFilmsSongsCatalogV3', JSON.stringify(songsList));
 
-        aprQueue.unshift({
-            id: 'APR-' + songUniqueId,
-            songRefId: songUniqueId,
-            title,
-            album,
-            crbtCutName,
-            language,
-            albumType,
-            contentType,
-            genre,
-            subGenre,
-            mood,
-            mainArtistAlbum: albumArtist,
-            mainArtistTrack: trackArtist,
-            featuringArtist: featArtist || '-',
-            composer,
-            lyricist,
-            label: accountName,
-            uploadedByEmail: currentUser.email,
-            isrc,
-            upc,
-            parentalAdvisory: parental,
-            isInstrumental: instrumental,
-            goLiveDate,
-            cLine,
-            pLine,
-            submittedDate: today,
-            daysAgoText: '0 days ago',
-            isOverdue: false,
-            coverUrl: posterSrc
-        });
+            const aprQueue = typeof getPendingApprovalsQueue === 'function'
+                ? getPendingApprovalsQueue()
+                : JSON.parse(localStorage.getItem('swarFilmsPendingApprovalsV2') || '[]');
 
-        localStorage.setItem('swarFilmsPendingApprovalsV2', JSON.stringify(aprQueue));
+            aprQueue.unshift({
+                id: 'APR-' + songUniqueId,
+                songRefId: songUniqueId,
+                title,
+                album,
+                crbtCutName,
+                language,
+                albumType,
+                contentType,
+                genre,
+                subGenre,
+                mood,
+                mainArtistAlbum: albumArtist,
+                mainArtistTrack: trackArtist,
+                featuringArtist: featArtist || '-',
+                composer,
+                lyricist,
+                label: accountName,
+                uploadedByEmail: currentUser.email,
+                isrc,
+                upc,
+                parentalAdvisory: parental,
+                isInstrumental: instrumental,
+                goLiveDate,
+                cLine,
+                pLine,
+                submittedDate: today,
+                daysAgoText: '0 days ago',
+                isOverdue: false,
+                coverUrl: posterSrc
+            });
+
+            localStorage.setItem('swarFilmsPendingApprovalsV2', JSON.stringify(aprQueue));
+        }
 
         uploadedPosterDataUrl = '';
-        alert(`"${title}" successfully uploaded under ${accountName}!\n\n• Aapke "My Songs" mein add ho gaya hai.\n• Super Admin ke "Approvals" queue mein bhej diya gaya hai.`);
+        isSongUploadInProgress = false;
+        alert('Song successfully upload');
         navigateTo('my_songs');
     } catch (err) {
+        isSongUploadInProgress = false;
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = `<i class="fa-solid fa-upload"></i> <span>Upload Song</span>`;
+        }
         alert('Storage limit full hone ki wajah se error aaya. Kripya thodi chhoti poster file try karein.');
     }
 }
