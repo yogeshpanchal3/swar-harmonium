@@ -1,5 +1,5 @@
-// Swar Films - Songs Management (Universal Multi-PC COSMOS Push + Built-in MD5 + Auto Sign-In + All 54 Fields)
-const DEFAULT_COSMOS_BEARER_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjRkMDg1ZTU1NzlmYjkwMjkyMDBiN2E1Iiwic2NvcGUiOlsiQWRtaW4iLCJQZGxUZWFtIiwiVXBkYXRlQWxidW0iLCJSaWdodHNNYW5hZ2VyIiwiTm90aWZpY2F0aW9uIiwiVXBkYXRlQXJ0aXN0Il0sImV4dHJhIjp7fSwiZXhwIjoxNzk3MDk1ODI4LCJpYXQiOjE3NjU5OTE4MjgsImlzcyI6IlRTTSIsInN1YiI6IjY0ZDA4NWU1NTc5ZmI5MDI5MjAwYjdhNSJ9.xaoJbJacwUXmaoXRl8DOXMmANAYFAU1rwp9I0k_28YLnOfAqrpW7HNIZEZ6jXNOB9mx2fJ2HjJkcXwIJRB9jhxULrw0mNXESiZ2QCVxfxSJntNPxUh_nlGtn3oy5IuPsG5tZwQvKRTwWk31sVMV_H60NgF02ldQbbVa6WeRSjopVPLRfAMl124ejmfa6iEENTwoTOT7_iA4sqni0-irGb9Oau7gwMOlMTgnl0lOv1Yv7sOi3zGplXb9D2NrCVNVTDUpA7gUATUvUn8g23e5RDERsG-DzKDfRNhPcsYfnaCF0Tu6Z5yOHaS0DiyWGJsS78M9l0ZLgkR6BB9n1wVovQw';
+// Swar Films - Songs Management (Permanent Multi-PC COSMOS Push + Built-in MD5 + Auto Sign-In + All 54 Fields)
+const DEFAULT_COSMOS_BEARER_TOKEN = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoiNjkzMTJkYTMyZDU2YjYwZWI2YWJjMzBhIiwic2NvcGUiOlsiRHVwbGljYXRlVXBsb2FkZXIiLCJMYWJlbCIsIkFueUdvTGl2ZURhdGUiLCJBbnlEdXJhdGlvbiIsIkFkdmFuY2VNZXRhZGF0YSIsIlJlcXVlc3RTdWJMYWJlbCJdLCJleHRyYSI6eyJjbGllbnRfaXAiOiIxMDMuMjEyLjEzMS44MCIsImRldmljZV90b2tlbiI6ImE3ZDVmMzY1LWM1YjktNDk5YS04NzM4LTNjOTBiMWM3YWNiMSIsImhvc3QiOiJhcGljbXMuaW5maW5pdGVzb3VsLmluIiwib3JpZ2luIjoiaHR0cHM6Ly9jb3Ntb3MucGRsaW5kaWEub3JnIiwicmVmZXJlciI6Imh0dHBzOi8vY29zbW9zLnBkbGluZGlhLm9yZy8iLCJ1c2VyX2FnZW50IjoiTW96aWxsYS81LjAgKFdpbmRvd3MgTlQgMTAuMDsgV2luNjQ7IHg2NCkgQXBwbGVXZWJLaXQvNTM3LjM2IChLSFRNTCwgbGlrZSBHZWNrbykgQ2hyb21lLzE1OS4wLjAuMCBTYWZhcmkvNTM3LjM2In0sImV4cCI6MTc5ODYwNTY4OCwiaWF0IjoxNzk3NzQxNjg4LCJpc3MiOiJUU00iLCJzdWIiOiI2OTMxMmRhMzJkNTZiNjBlYjZhYmMzMGEifQ.MOjbD_-0rree4FYmTw_QiXRI9JrJon2Jr1Nf-F2KpICW6ylXIwBob_gfMWifylt420ntoCD_WLL6GFa9--iqUoYMv3TEbqNkesepRugAuUW_U3UfOILECMTwGouYIAMssuEHAiUlPWGuNW0eIdhY0gxzxHszf3pewliv4sAsKcjbgDYT9w1mxGoEiGyuZrAsBb8tmg_a09mpn_k6jSkQTad3zzinlCSpsRwCnU7_9u3uoeCWM-sKtbmY-d0DAV_nBy-bBCDho4kvk0QM9jBVCAmsD_pRip9mWluxOgx4OjO0DTLBGbiYrSDBIuWvaiCfEo81D75as3hoEkdRC1GBfQ';
 
 function computeFileMd5Hex(file) {
     return new Promise((resolve, reject) => {
@@ -154,7 +154,8 @@ function getPdlApiConfig() {
         return defaultCfg;
     }
     const parsed = JSON.parse(saved);
-    if (!parsed.apiKey || !parsed.apiKey.trim()) {
+    const oldDemoSub = 'eyJ1c2VyX2lkIjoiNjRkMDg1ZTU1NzlmYjkwMjkyMDBiN2E1Ig';
+    if (!parsed.apiKey || !parsed.apiKey.trim() || parsed.apiKey.includes(oldDemoSub)) {
         parsed.apiKey = DEFAULT_COSMOS_BEARER_TOKEN;
         localStorage.setItem('swarFilmsPdlApiConfigV2', JSON.stringify(parsed));
     }
