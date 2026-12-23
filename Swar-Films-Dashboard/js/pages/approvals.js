@@ -1,4 +1,4 @@
-// Swar Films - Approvals Queue (Sequential ISRC Pool on Approve + No Auto-UPC + All-DSP Live & Cover Version Check with Direct Link)
+// Swar Films - Approvals Queue (Sequential ISRC Pool on Approve + No Auto-UPC + Real Audio Composition/Cover Scanner with Direct Link)
 const DEFAULT_PENDING_APPROVALS = [];
 
 function getPendingApprovalsQueue() {
@@ -10,7 +10,6 @@ function getPendingApprovalsQueue() {
         queue = [...DEFAULT_PENDING_APPROVALS];
     }
 
-    // Auto-sync Pending Approval songs from Songs Catalog
     try {
         const songsCatalog = JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
         const pendingFromCatalog = songsCatalog.filter(s => s && s.status === 'Pending Approval');
@@ -80,6 +79,22 @@ let viewingApprovalSongId = null;
 let dspScanResultsByApprovalId = {};
 let dspScanningApprovalId = null;
 
+function sliceWavToBase64Sample(file) {
+    return new Promise((resolve, reject) => {
+        // Read first ~1.8 MB (~10-12 seconds of WAV audio including RIFF header) for fast fingerprint scan
+        const maxBytes = Math.min(file.size, 1800000);
+        const blobSlice = file.slice(0, maxBytes);
+        const reader = new FileReader();
+        reader.onload = function () {
+            const dataUrl = reader.result || '';
+            const base64 = dataUrl.split(',')[1] || '';
+            resolve(base64);
+        };
+        reader.onerror = () => reject(new Error('Audio file read failed'));
+        reader.readAsDataURL(blobSlice);
+    });
+}
+
 function renderApprovalsPage(currentRole) {
     const queue = getPendingApprovalsQueue();
 
@@ -147,23 +162,13 @@ function renderApprovalsPage(currentRole) {
         <!-- MAIN APPROVALS TABLE CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
-                <div class="flex flex-wrap items-center gap-3">
-                    <div class="flex flex-col text-xs text-gray-600">
-                        <select onchange="changeApprovalLimit(this.value)" class="border border-gray-300 rounded-md px-3 py-1.5 w-20 bg-white font-medium text-gray-700 focus:outline-none mb-1">
-                            <option value="25" ${approvalEntriesLimit == 25 ? 'selected' : ''}>25</option>
-                            <option value="50" ${approvalEntriesLimit == 50 ? 'selected' : ''}>50</option>
-                            <option value="100" ${approvalEntriesLimit == 100 ? 'selected' : ''}>100</option>
-                        </select>
-                        <span>entries per page</span>
-                    </div>
-
-                    ${queue.length > 0 ? `
-                        <button type="button" onclick="scanAllPendingSongsOnDsp()"
-                            class="px-3.5 py-2 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold flex items-center gap-1.5 transition">
-                            <i class="fa-solid fa-satellite-dish"></i>
-                            <span>Scan All on DSPs (Live / Cover Check)</span>
-                        </button>
-                    ` : ''}
+                <div class="flex flex-col text-xs text-gray-600">
+                    <select onchange="changeApprovalLimit(this.value)" class="border border-gray-300 rounded-md px-3 py-1.5 w-20 bg-white font-medium text-gray-700 focus:outline-none mb-1">
+                        <option value="25" ${approvalEntriesLimit == 25 ? 'selected' : ''}>25</option>
+                        <option value="50" ${approvalEntriesLimit == 50 ? 'selected' : ''}>50</option>
+                        <option value="100" ${approvalEntriesLimit == 100 ? 'selected' : ''}>100</option>
+                    </select>
+                    <span>entries per page</span>
                 </div>
 
                 <div class="flex flex-col text-xs">
@@ -182,7 +187,7 @@ function renderApprovalsPage(currentRole) {
                             <th class="py-3 px-4">Song Details</th>
                             <th class="py-3 px-4">Artist</th>
                             <th class="py-3 px-4">Genre</th>
-                            <th class="py-3 px-4">All-DSP &amp; Cover Check</th>
+                            <th class="py-3 px-4">Audio Composition / Cover Check</th>
                             <th class="py-3 px-4">Uploaded By</th>
                             <th class="py-3 px-4">Submitted</th>
                             <th class="py-3 px-4">Actions</th>
@@ -218,51 +223,61 @@ function renderApprovalsPage(currentRole) {
                                         ${song.genre}
                                     </td>
 
-                                    <td class="py-4 px-4 max-w-[250px]">
+                                    <td class="py-4 px-4 max-w-[260px]">
                                         ${isScanning ? `
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold text-[11px]">
-                                                <i class="fa-solid fa-spinner fa-spin"></i> Checking Spotify / Apple / YT...
+                                                <i class="fa-solid fa-wave-square fa-beat"></i> Scanning Audio Melody...
                                             </span>
                                         ` : !scanRes ? `
-                                            <button type="button" onclick="checkSingleApprovalOnDsp('${song.id}')"
-                                                class="px-3 py-1.5 rounded-md bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 font-semibold text-[11px] inline-flex items-center gap-1.5 transition">
-                                                <i class="fa-solid fa-magnifying-glass"></i>
-                                                <span>Check Live / Cover</span>
-                                            </button>
+                                            <div class="space-y-1.5">
+                                                <button type="button" onclick="triggerAudioCompositionScan('${song.id}')"
+                                                    class="px-3 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px] inline-flex items-center gap-1.5 transition">
+                                                    <i class="fa-solid fa-wave-square"></i>
+                                                    <span>Scan Audio / Composition</span>
+                                                </button>
+                                                <input type="file" id="aprWavInput_${song.id}" accept=".wav,audio/*" class="hidden"
+                                                    onchange="handleApprovalManualWavScan('${song.id}', this)">
+                                            </div>
+                                        ` : scanRes.error ? `
+                                            <div class="p-2 rounded bg-red-50 border border-red-200 text-red-700 text-[10px]">
+                                                ${scanRes.error}
+                                            </div>
                                         ` : scanRes.matchStatus === 'exact_live' ? `
-                                            <div class="p-2 rounded-lg bg-red-50 border border-red-200 text-red-800 space-y-1">
+                                            <div class="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 space-y-1">
                                                 <div class="font-bold text-[11px] flex items-center gap-1">
                                                     <i class="fa-solid fa-triangle-exclamation text-red-600"></i>
-                                                    <span>Already Live on ${scanRes.platformName}</span>
+                                                    <span>Same Audio Already Live!</span>
                                                 </div>
                                                 <div class="text-[10px] text-red-700 leading-snug">
-                                                    Track: <strong>${scanRes.matchedTitle}</strong> (${scanRes.matchedArtist})
+                                                    Original: <strong>${scanRes.matchedTitle}</strong> (${scanRes.matchedArtist})
+                                                    ${scanRes.matchedLabel ? `<br>Label: <strong>${scanRes.matchedLabel}</strong>` : ''}
                                                 </div>
-                                                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                                <div class="flex flex-wrap gap-1.5 pt-1">
                                                     ${scanRes.directUrl ? `
                                                         <a href="${scanRes.directUrl}" target="_blank"
                                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-red-600 text-white font-bold text-[10px] hover:bg-red-700">
-                                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Live Link
+                                                            <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Live Track
                                                         </a>
                                                     ` : ''}
                                                     ${scanRes.odesliPageUrl ? `
                                                         <a href="${scanRes.odesliPageUrl}" target="_blank"
-                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-red-300 text-red-700 font-bold text-[10px] hover:bg-red-100">
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-red-300 text-red-700 font-bold text-[10px]">
                                                             All DSP Links &nearr;
                                                         </a>
                                                     ` : ''}
                                                 </div>
                                             </div>
-                                        ` : scanRes.matchStatus === 'cover_match' ? `
-                                            <div class="p-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 space-y-1">
+                                        ` : scanRes.matchStatus === 'composition_match' ? `
+                                            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 space-y-1">
                                                 <div class="font-bold text-[11px] flex items-center gap-1">
                                                     <i class="fa-solid fa-music text-amber-600"></i>
-                                                    <span>Cover / Composition Match</span>
+                                                    <span>Composition / Cover Match!</span>
                                                 </div>
                                                 <div class="text-[10px] text-amber-800 leading-snug">
-                                                    Original: <strong>${scanRes.matchedTitle}</strong> by <strong>${scanRes.matchedArtist}</strong>
+                                                    Matched Dhun: <strong>${scanRes.matchedTitle}</strong> by <strong>${scanRes.matchedArtist}</strong>
+                                                    ${scanRes.matchedLabel ? `<br>Original Label: <strong>${scanRes.matchedLabel}</strong>` : ''}
                                                 </div>
-                                                <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                                <div class="flex flex-wrap gap-1.5 pt-1">
                                                     ${scanRes.directUrl ? `
                                                         <a href="${scanRes.directUrl}" target="_blank"
                                                             class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-600 text-white font-bold text-[10px] hover:bg-amber-700">
@@ -271,8 +286,8 @@ function renderApprovalsPage(currentRole) {
                                                     ` : ''}
                                                     ${scanRes.odesliPageUrl ? `
                                                         <a href="${scanRes.odesliPageUrl}" target="_blank"
-                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-amber-400 text-amber-900 font-bold text-[10px] hover:bg-amber-100">
-                                                            All Platforms &nearr;
+                                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-amber-400 text-amber-900 font-bold text-[10px]">
+                                                            All DSPs &nearr;
                                                         </a>
                                                     ` : ''}
                                                 </div>
@@ -280,7 +295,7 @@ function renderApprovalsPage(currentRole) {
                                         ` : `
                                             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[11px]">
                                                 <i class="fa-solid fa-circle-check"></i>
-                                                <span>Clear — Original (Not Live)</span>
+                                                <span>Original Audio — No Match</span>
                                             </div>
                                         `}
                                     </td>
@@ -359,39 +374,51 @@ function renderApprovalsPage(currentRole) {
     document.getElementById('mainContent').innerHTML = html;
 }
 
-async function checkSingleApprovalOnDsp(approvalId) {
+async function triggerAudioCompositionScan(approvalId) {
     const queue = getPendingApprovalsQueue();
     const item = queue.find(x => x.id === approvalId);
     if (!item) return;
 
+    const cached = window.swarLiveMediaFiles && item.songRefId && window.swarLiveMediaFiles[item.songRefId];
+    if (cached && cached.audioFile) {
+        await runAudioFingerprintScanWithFile(approvalId, item, cached.audioFile);
+    } else {
+        const fileInput = document.getElementById(`aprWavInput_${approvalId}`);
+        if (fileInput) fileInput.click();
+    }
+}
+
+async function handleApprovalManualWavScan(approvalId, inputEl) {
+    const file = inputEl.files && inputEl.files[0];
+    if (!file) return;
+    const queue = getPendingApprovalsQueue();
+    const item = queue.find(x => x.id === approvalId);
+    if (!item) return;
+    await runAudioFingerprintScanWithFile(approvalId, item, file);
+}
+
+async function runAudioFingerprintScanWithFile(approvalId, item, audioFile) {
     dspScanningApprovalId = approvalId;
     renderApprovalsPage(currentUser.role);
 
     try {
+        const audioBase64 = await sliceWavToBase64Sample(audioFile);
         const res = await fetch('/api/pdl-proxy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                action: 'check_dsp_and_cover',
-                title: item.title,
-                artist: item.mainArtistTrack || item.mainArtistAlbum || '',
-                isrc: item.isrc || ''
+                action: 'scan_audio_composition',
+                audioBase64,
+                artist: item.mainArtistTrack || item.mainArtistAlbum || ''
             })
         });
         const data = await res.json();
         dspScanResultsByApprovalId[approvalId] = data;
     } catch (err) {
-        dspScanResultsByApprovalId[approvalId] = { matchStatus: 'clear' };
+        dspScanResultsByApprovalId[approvalId] = { error: err.message };
     } finally {
         dspScanningApprovalId = null;
         renderApprovalsPage(currentUser.role);
-    }
-}
-
-async function scanAllPendingSongsOnDsp() {
-    const queue = getPendingApprovalsQueue();
-    for (const item of queue) {
-        await checkSingleApprovalOnDsp(item.id);
     }
 }
 
@@ -528,14 +555,12 @@ function approveAndMoveToSongs(songId) {
         artist: approvedSong.mainArtistTrack
     };
 
-    // Keep UPC blank ('-') if not manually entered — real UPC comes from PDL COSMOS on Send to PDL
     const finalUPC = (approvedSong.upc && approvedSong.upc !== '-')
         ? approvedSong.upc
         : (existingIdx !== -1 && songsCatalog[existingIdx].upc && songsCatalog[existingIdx].upc !== '-'
             ? songsCatalog[existingIdx].upc
             : '-');
 
-    // Assign Sequential ISRC from ISRC Pool (IN5SK2600001 -> IN5SK2600002...) if not manually provided
     let finalISRC = (approvedSong.isrc && approvedSong.isrc !== '-')
         ? approvedSong.isrc
         : (existingIdx !== -1 && songsCatalog[existingIdx].isrc && songsCatalog[existingIdx].isrc !== '-'
