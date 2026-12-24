@@ -1,5 +1,32 @@
-// Swar Films - Approvals Queue (Sequential ISRC Pool on Approve + No Auto-UPC + Real Audio Composition/Cover Scanner with Direct Link)
+// Swar Films - Approvals Queue (Sequential ISRC Pool on Approve + No Auto-UPC + Direct Stored Audio Composition/Cover Scanner)
 const DEFAULT_PENDING_APPROVALS = [];
+
+function getAudioSampleFromIndexedDB(songId) {
+    return new Promise((resolve) => {
+        if (!songId || !window.indexedDB) return resolve('');
+        try {
+            const req = indexedDB.open('SwarFilmsMediaDB', 1);
+            req.onupgradeneeded = function (ev) {
+                const db = ev.target.result;
+                if (!db.objectStoreNames.contains('audioSamples')) {
+                    db.createObjectStore('audioSamples', { keyPath: 'songId' });
+                }
+            };
+            req.onsuccess = function (ev) {
+                const db = ev.target.result;
+                const tx = db.transaction('audioSamples', 'readonly');
+                const getReq = tx.objectStore('audioSamples').get(songId);
+                getReq.onsuccess = function () {
+                    resolve((getReq.result && getReq.result.audioBase64) || '');
+                };
+                getReq.onerror = () => resolve('');
+            };
+            req.onerror = () => resolve('');
+        } catch (e) {
+            resolve('');
+        }
+    });
+}
 
 function getPendingApprovalsQueue() {
     let queue = [];
@@ -81,8 +108,7 @@ let dspScanningApprovalId = null;
 
 function sliceWavToBase64Sample(file) {
     return new Promise((resolve, reject) => {
-        // Read first ~1.8 MB (~10-12 seconds of WAV audio including RIFF header) for fast fingerprint scan
-        const maxBytes = Math.min(file.size, 1800000);
+        const maxBytes = Math.min(file.size, 1500000);
         const blobSlice = file.slice(0, maxBytes);
         const reader = new FileReader();
         reader.onload = function () {
@@ -226,18 +252,14 @@ function renderApprovalsPage(currentRole) {
                                     <td class="py-4 px-4 max-w-[260px]">
                                         ${isScanning ? `
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-50 text-indigo-700 font-semibold text-[11px]">
-                                                <i class="fa-solid fa-wave-square fa-beat"></i> Scanning Audio Melody...
+                                                <i class="fa-solid fa-wave-square fa-beat"></i> Scanning Uploaded Audio...
                                             </span>
                                         ` : !scanRes ? `
-                                            <div class="space-y-1.5">
-                                                <button type="button" onclick="triggerAudioCompositionScan('${song.id}')"
-                                                    class="px-3 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px] inline-flex items-center gap-1.5 transition">
-                                                    <i class="fa-solid fa-wave-square"></i>
-                                                    <span>Scan Audio / Composition</span>
-                                                </button>
-                                                <input type="file" id="aprWavInput_${song.id}" accept=".wav,audio/*" class="hidden"
-                                                    onchange="handleApprovalManualWavScan('${song.id}', this)">
-                                            </div>
+                                            <button type="button" onclick="triggerAudioCompositionScan('${song.id}')"
+                                                class="px-3 py-1.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer">
+                                                <i class="fa-solid fa-wave-square"></i>
+                                                <span>Scan Audio / Composition</span>
+                                            </button>
                                         ` : scanRes.error ? `
                                             <div class="p-2 rounded bg-red-50 border border-red-200 text-red-700 text-[10px]">
                                                 ${scanRes.error}
@@ -379,30 +401,25 @@ async function triggerAudioCompositionScan(approvalId) {
     const item = queue.find(x => x.id === approvalId);
     if (!item) return;
 
-    const cached = window.swarLiveMediaFiles && item.songRefId && window.swarLiveMediaFiles[item.songRefId];
-    if (cached && cached.audioFile) {
-        await runAudioFingerprintScanWithFile(approvalId, item, cached.audioFile);
-    } else {
-        const fileInput = document.getElementById(`aprWavInput_${approvalId}`);
-        if (fileInput) fileInput.click();
-    }
-}
-
-async function handleApprovalManualWavScan(approvalId, inputEl) {
-    const file = inputEl.files && inputEl.files[0];
-    if (!file) return;
-    const queue = getPendingApprovalsQueue();
-    const item = queue.find(x => x.id === approvalId);
-    if (!item) return;
-    await runAudioFingerprintScanWithFile(approvalId, item, file);
-}
-
-async function runAudioFingerprintScanWithFile(approvalId, item, audioFile) {
     dspScanningApprovalId = approvalId;
     renderApprovalsPage(currentUser.role);
 
     try {
-        const audioBase64 = await sliceWavToBase64Sample(audioFile);
+        let audioBase64 = '';
+        const cached = window.swarLiveMediaFiles && item.songRefId && window.swarLiveMediaFiles[item.songRefId];
+        if (cached && cached.audioFile) {
+            audioBase64 = await sliceWavToBase64Sample(cached.audioFile);
+        } else if (item.songRefId) {
+            audioBase64 = await getAudioSampleFromIndexedDB(item.songRefId);
+        }
+
+        if (!audioBase64) {
+            dspScanResultsByApprovalId[approvalId] = {
+                error: 'Is purane song ka audio sample stored nahi hai. Naye upload hone wale har song ka audio automatic scan hoga.'
+            };
+            return;
+        }
+
         const res = await fetch('/api/pdl-proxy', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
