@@ -1,9 +1,45 @@
-// Swar Films - Full 54-Field Upload New Song Form (Saves All 54 Fields for Super Admin Edit in View Details)
+// Swar Films - Full 54-Field Upload New Song Form (Auto-Saves Audio Sample in IndexedDB for Super Admin Composition Scan)
 let uploadedPosterDataUrl = '';
 let selectedUploadGenre = '';
 let isSongUploadInProgress = false;
 
 window.swarLiveMediaFiles = window.swarLiveMediaFiles || {};
+
+// IndexedDB Helper to persist audio snippet across role switches & page reloads
+function saveAudioSampleToIndexedDB(songId, audioFile) {
+    return new Promise((resolve) => {
+        if (!audioFile || !window.indexedDB) return resolve(false);
+        try {
+            // Slice first ~1.5 MB (~8-10 seconds of WAV audio with header)
+            const blobSlice = audioFile.slice(0, Math.min(audioFile.size, 1500000));
+            const reader = new FileReader();
+            reader.onload = function () {
+                const base64 = (reader.result || '').split(',')[1] || '';
+                if (!base64) return resolve(false);
+
+                const req = indexedDB.open('SwarFilmsMediaDB', 1);
+                req.onupgradeneeded = function (ev) {
+                    const db = ev.target.result;
+                    if (!db.objectStoreNames.contains('audioSamples')) {
+                        db.createObjectStore('audioSamples', { keyPath: 'songId' });
+                    }
+                };
+                req.onsuccess = function (ev) {
+                    const db = ev.target.result;
+                    const tx = db.transaction('audioSamples', 'readwrite');
+                    tx.objectStore('audioSamples').put({ songId, audioBase64: base64 });
+                    tx.oncomplete = () => resolve(true);
+                    tx.onerror = () => resolve(false);
+                };
+                req.onerror = () => resolve(false);
+            };
+            reader.onerror = () => resolve(false);
+            reader.readAsDataURL(blobSlice);
+        } catch (e) {
+            resolve(false);
+        }
+    });
+}
 
 function toSmartTitleCase(str) {
     if (!str) return '';
@@ -226,13 +262,13 @@ function renderUploadSongPage(currentRole) {
                         <div>
                             <label class="block font-semibold text-gray-700 mb-1.5">11. UPC ID ${optBadge}</label>
                             <input type="text" id="up54_upc" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-md font-mono focus:outline-none focus:border-indigo-500">
-                            <p class="text-[11px] text-gray-400 mt-1">Leave blank to auto-generate</p>
+                            <p class="text-[11px] text-gray-400 mt-1">Leave blank (PDL se automatic aayega)</p>
                         </div>
 
                         <div>
                             <label class="block font-semibold text-gray-700 mb-1.5">12. ISRC ID ${optBadge}</label>
                             <input type="text" id="up54_isrc" class="w-full px-3.5 py-2.5 border border-gray-300 rounded-md font-mono focus:outline-none focus:border-indigo-500">
-                            <p class="text-[11px] text-gray-400 mt-1">Leave blank to auto-generate</p>
+                            <p class="text-[11px] text-gray-400 mt-1">Leave blank (Approve hone par ISRC Pool se milega)</p>
                         </div>
 
                         <div>
@@ -640,7 +676,7 @@ function validate3000PosterFile(input) {
     reader.readAsDataURL(file);
 }
 
-function handleFull54FieldSongSubmit(e) {
+async function handleFull54FieldSongSubmit(e) {
     e.preventDefault();
     if (isSongUploadInProgress) return;
 
@@ -749,11 +785,13 @@ function handleFull54FieldSongSubmit(e) {
     };
 
     try {
+        // Persist audio snippet in IndexedDB so Super Admin Approvals Queue can scan it without opening file picker
+        await saveAudioSampleToIndexedDB(songUniqueId, audioFileObj);
+
         const songsList = typeof getSongsCatalog === 'function'
             ? getSongsCatalog()
             : JSON.parse(localStorage.getItem('swarFilmsSongsCatalogV3') || '[]');
 
-        // Duplicate submission guard (within 10 seconds for same title & label)
         const isDuplicateRecent = songsList.some(s =>
             s.title.toLowerCase() === title.toLowerCase() &&
             s.uploadedBy.toLowerCase() === accountName.toLowerCase() &&
